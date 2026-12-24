@@ -30,7 +30,14 @@ class Look:
         s.line=(0,0,0); s.P=[]; s._skin=(col,gl,neck,arms,legs,ec_tint(eyetint)); s.eye=eye; s.lash=lash; s.bf=bf; s.browc=browc
     def photo(s):
         """Pelle da foto: niente trucco dipinto sopra, sopracciglia comprese."""
-        c,g,n,a,l,e=s._skin; s._skin=(lambda P,N:np.ones((len(P),3)),g,n,a,l,e); s.foto=True
+        c,g,n,a,l,e=s._skin; from face import MAP,earpts; A_=s.h.PA; q=lambda i:(A_[MAP['I'][i]]*MAP['W'][i][:,None]).sum(0); lb=np.array([(q(i)+q(j))/2 for i,j in((78,78),(81,178),(13,14),(311,402),(308,308))]); ea=A_[earpts(s.h.V0)]
+        def cavo(P,N):                           # orlo interno delle labbra e conca dell'orecchio: la luce di taglio non deve entrarci
+            x=P[:,0]; o_=np.argsort(lb[:,0]); y=np.interp(x,lb[o_,0],lb[o_,1]); z=np.interp(x,lb[o_,0],lb[o_,2]); d=P[:,1]-y; k=ss(lb[:,0].min()-.001,lb[:,0].min()+.003,x)*ss(lb[:,0].max()+.001,lb[:,0].max()-.003,x)*(P[:,2]>z-.03)
+            m=k*np.maximum(ss(.35,.70,N[:,1])*ss(-.0045,-.0025,d)*ss(.003,.001,d),ss(-.35,-.70,N[:,1])*ss(.0045,.0025,d)*ss(-.003,-.001,d))
+            for r in(ea[:5],ea[5:]):
+                sg=np.sign(r[0,0]); c=V3(r[3,0]*.5+r[4,0]*.5,r[0,1]*.42+r[1,1]*.58,r[3,2]*.62+r[2,2]*.38); w=ss(1.15,.55,np.sqrt(((P[:,1]-c[1])/.0125)**2+((P[:,2]-c[2])/.0085)**2))*(P[:,0]*sg>s.h.hw-.02); m=np.maximum(m,w*.85)
+            return np.repeat((1-.82*m)[:,None],3,1)
+        s._skin=(cavo,g,n,a,l,e); s.foto=True
     def flesh(s,hands=True):
         h=s.h; col,gl,neck,arms,legs,et=s._skin
         P=[h.part(lambda P,W:((W[:,ix('Head')]+W[:,ix('neck_01')]>.30)|((P[:,1]>neck)&(np.abs(P[:,0])<.13)&(P[:,2]>-.12))),lev=2,lo_tris=4400,color=col,gloss=gl,dens=2.9,bump=(1300,.05))]
@@ -127,13 +134,16 @@ RF=os.path.join(os.path.dirname(os.path.abspath(__file__)),'refs/')
 def testa_tobia():
     """Volto dalla foto: forma da tre viste, pelle proiettata, capelli mossi."""
     import face
-    L=Look(('young','caucasian','male'),'brownlight',9,'#22170f',sex='male',age=.30,weight=-.02,muscle=.05,photo=RF+'tobia_volto.npz',size=.95,collo=.026,eyetint=(.50,.40,.37),lash='#1d1512',grip=(1.,.55))
-    L.line=(-.012,.0,-.002); m=lambda P:scalp_line(L,P,*L.line); L.h.skinf=face.photoskin(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',L.h.skinf,os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'pelle_tobia.png'),scalp=m,patch=(700,95,900,250)); L.photo()
-    def flow(p,n):                               # dalla vertigine in avanti e di lato, lati verso l'orecchio, nuca in giu'
-        d=p-V3(.012,L.top-.012,L.hz-.055); f=V3(d[0]*1.1,-.02,d[2]); f/=np.linalg.norm(f)+1e-9; s_=ss(L.top-.045,L.top-.095,p[1]); fr=ss(L.hz+.03,L.hz+.075,p[2]); return f*(1-s_)+V3(.10*np.sign(p[0]),-1.,-.35)*s_*(1-fr)+V3(.55,.10,.55)*fr
-    th=lambda P:.005+.011*ss(L.ey+.01,L.ey+.085,P[:,1])+.004*np.exp(-((P[:,2]-L.hz-.055)/.035)**2)*ss(L.ey+.05,L.ey+.09,P[:,1])
-    cap=haircap(L,m,th,flow,1500,seed=2,scale=(24,6),amp=.30); L.P.append(cap); bv=cap.base; hl=lambda p:(.034+.030*ss(L.ey+.02,L.ey+.09,p[1]))*(1-.30*ss(L.hz+.055,L.hz+.085,p[2]))
-    for sd,n,off,lift,w,ln in((1,300,(-.002,.002),.10,.023,1.),(5,190,(.002,.006),.24,.019,1.05),(8,46,(.005,.010),.55,.008,1.0)): L.P.append(Cards(L.h,bv,roots(L,n,m,sd),flow,lambda p:hl(p)*ln,'#33231a',width=w,lift=lift,seg=7,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.50,5.5),coh=.65))
+    L=Look(('young','caucasian','male'),'brownlight',9,'#22170f',sex='male',age=.30,weight=-.02,muscle=.05,morph={'lr:eyes/eye-bag-incr':.8},photo=RF+'tobia_volto.npz',size=.95,collo=.026,eyetint=(.66,.60,.57),lash=None,grip=(1.,.55))
+    L.line=(-.012,.0,-.002)
+    def m(P):                                    # attaccatura letta nel profilo: tempie arretrate, basetta stretta
+        z=np.clip(P[:,2]-L.hz,-.12,.12); return P[:,1]-L.ey-np.interp(z,[-.11,-.05,-.024,-.004,.010,.022,.040,.060,.100],[-.097,-.070,.000,-.004,.012,.044,.066,.069,.074])-.003*np.sin(P[:,0]*160+P[:,2]*90)
+    L.h.skinf=face.photoskin(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',L.h.skinf,os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'pelle_tobia.png'),scalp=lambda P:m(P)-.018,patch=(665,861,840,1006),grigi=True); L.photo(); *k_,et=L._skin; L._skin=(*k_,lambda P,N:et(P,N)*(1-ss(.0068,.0058,np.hypot(np.abs(P[:,0])-L.e[0],P[:,1]-L.e[1]))[:,None]*V3(.42,.46,.40)))   # iride scura
+    def flow(p,n):                               # dalla vertigine in avanti, frangia spazzata verso la sua destra, lati e nuca in giu'
+        d=p-V3(.012,L.top-.012,L.hz-.055); f=V3(d[0]*1.1-.03,-.02,d[2]); f/=np.linalg.norm(f)+1e-9; s_=ss(L.top-.045,L.top-.095,p[1]); fr=ss(L.hz+.03,L.hz+.075,p[2]); return f*(1-s_)+V3(.06*np.sign(p[0]),-1.,-.40)*s_*(1-fr)+V3(-.55,-.10,.45)*fr
+    im=os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'capelli_tobia.png'); t=face.capelli(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',756,m,im,(665,861,840,1006)); cap=chioma(L,lambda P:m(P)-.011,t,im); L.P.append(cap); bv=cap.base; mh=lambda P:m(P)-.003; hl=lambda p:.017+.032*ss(L.ey+.035,L.ey+.095,p[1])
+    su=lambda P:np.minimum(mh(P),P[:,1]-L.ey-.075)   # in cima: ciocche piu' lunghe e spettinate
+    for sd,n,off,lift,w,ln,mk in((1,330,(.000,.003),.08,.010,1.,mh),(5,170,(.001,.005),.20,.008,1.05,mh),(7,150,(.002,.007),.38,.010,1.15,su),(8,90,(.003,.008),.50,.005,1.2,mh)): L.P.append(Cards(L.h,bv,roots(L,n,mk,sd),flow,lambda p:hl(p)*ln,'#1f1813',width=w,lift=lift,seg=6,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.35,5.0),coh=.45))
     return L,L.flesh()
 def tobia():
     """Il commesso 0417: un dipendente qualunque. Felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche, mani nude."""

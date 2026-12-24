@@ -43,7 +43,12 @@ export function dress(mat, o = {}) {
             normal = normalize(normal + (tbn * vec3(wn.xy, 0.)) * .42);
           #endif
           diffuseColor.rgb *= .76 + .39 * wv.a; }`}`)
-      .replace('#include <opaque_fragment>', `float rm = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${hair ? '' : `(vFab > .1 ? diffuseColor.rgb * rm * .55 : vec3(0.)) +`} uRim * rm; outgoingLight = mix(outgoingLight, vec3(1., .62, .42), uHit * (.25 + rm)); if (uGone > 0. && gn < uGone + .07) outgoingLight = vec3(2.2, .75, .18);
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        float cav = 1.;
+        #ifdef USE_AOMAP
+          cav = smoothstep(.10, .62, texture2D(aoMap, vAoMapUv).r); reflectedLight.directDiffuse *= mix(.22, 1., cav); reflectedLight.directSpecular *= cav; // bocca, orecchie, colletti: niente luce di taglio nelle cavita'
+        #endif`)
+      .replace('#include <opaque_fragment>', `float rm = cav * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${hair ? '' : `(vFab > .1 ? diffuseColor.rgb * rm * .55 : vec3(0.)) +`} uRim * rm; outgoingLight = mix(outgoingLight, vec3(1., .62, .42), uHit * (.25 + rm)); if (uGone > 0. && gn < uGone + .07) outgoingLight = vec3(2.2, .75, .18);
         #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'ms' + mat.name + (o.msaa ? 1 : 0); return mat;

@@ -3,7 +3,7 @@
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { weld, prune, reorder } from '@gltf-transform/functions'; import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import fs from 'node:fs'; await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
-const T = { tobia: 17000, direttore: 17000, ornella: 15000, righetti: 14000, nando: 12500, wanda: 12500, ivo: 12500, samira: 8500, gino: 8500, pensionato: 14000, pensionata: 14000, reclamo: 14500, bigodini: 14000 }, SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
+const T = { tobia:20000, direttore: 17000, ornella: 15000, righetti: 14000, nando: 12500, wanda: 12500, ivo: 12500, samira: 8500, gino: 8500, pensionato: 14000, pensionata: 14000, reclamo: 14500, bigodini: 14000 }, SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS); const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(SRC).map(f => f.replace('.glb', ''));
 // Centri di rotazione per src/skin.js: media dei triangoli con pesi simili, vertice per vertice.
 const COR = 2.5, NB = 32;
