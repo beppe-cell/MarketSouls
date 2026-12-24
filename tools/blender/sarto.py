@@ -56,7 +56,28 @@ def pelle(h,o,it=20,lam=.075,fix=None):
     if fix: W=fix(P,W)
     L=laplace(o)
     for _ in range(it): W=.35*W+.65*(L@W)
-    W[W<.004]=0; return W/W.sum(1)[:,None]
+    W=diffondi(o,W); W[W<.004]=0; return W/W.sum(1)[:,None]
+# giunto, raggio della zona, quanto si spalma il peso (metri), scostamento del centro
+PIEGHE=[(b+q,r,k,d) for q,s in(('l',1),('r',-1)) for b,r,k,d in(('upperarm_',.20,.105,(-.035*s,-.055,0)),('lowerarm_',.085,.026,(0,0,0)),('calf_',.10,.032,(0,0,0)),('thigh_',.13,.040,(0,-.03,0)))]+[('pelvis',.14,.075,'cavallo'),('spine_01',.14,.070,(0,0,0)),('spine_02',.14,.070,(0,0,0)),('spine_03',.14,.060,(0,0,0))]
+def piega(P):
+    """Per ogni punto: quanto lontano si spalma il peso (metri) e quanto sta dentro una zona che si piega (0..1)."""
+    k=np.full(len(P),.004); z=np.zeros(len(P))
+    for b,r,q,d in PIEGHE:
+        c=V3(0,.79,0) if isinstance(d,str) else JA[b]+V3(*d); D=P-c
+        if b.startswith('spine'): D=D*V3(.55,1.3,.4)
+        g=np.exp(-((D**2).sum(1)/r**2)); k=np.maximum(k,q*g); z=np.maximum(z,ss(.25,.60,g)*(0 if b.startswith('spine') else 1))
+    return k,z
+def diffondi(o,W):
+    """Calore sulla stoffa: vicino ai giunti il peso passa da un osso all'altro su molti centimetri e nessun triangolo si stira."""
+    from scipy.sparse.linalg import splu
+    P=pts(o); e=np.empty(len(o.data.edges)*2,np.int32); o.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); n=len(P); l2=np.maximum(((P[e[:,0]]-P[e[:,1]])**2).sum(1),4e-6); k=piega(P)[0]; q=(k[e[:,0]]*k[e[:,1]])/l2
+    A=sp.coo_matrix((np.r_[q,q],(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsc(); g=np.asarray(A.sum(1)).ravel(); return np.maximum(0,splu((sp.eye(n)+sp.diags(g)-A).tocsc()).solve(W))
+def alleggerisci(lo,tris):
+    """Meno triangoli dove il pezzo e' rigido, maglia fitta dove si piega."""
+    mod(lo,'TRIANGULATE'); bakemods(lo); n=len(lo.data.polygons)
+    if n<=tris: return lo
+    g=lo.vertex_groups.new(name='giunti'); z=piega(pts(lo))[1]; [g.add([i],float(.05+.85*z[i]),'REPLACE') for i in range(len(z))]; mod(lo,'DECIMATE',ratio=tris/n,vertex_group='giunti',vertex_group_factor=GIUNTI_K,invert_vertex_group=True); bakemods(lo); return lo
+GIUNTI_K=.002
 def fuori(h,o,gap,it=2,bv=None):
     """Nessun punto del capo sta dentro il corpo o piu' vicino di gap."""
     bv=bv or corpo(h)['bv']; L=laplace(o)
@@ -102,12 +123,11 @@ def isola(o):
     e=np.empty(len(o.data.edges)*2,np.int32); o.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); n=len(o.data.vertices); _,l=connected_components(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)),directed=False); big=np.bincount(l).argmax(); return scava(o,lambda P:l!=big)
 def capo(h,o,o0,tris,colfn,rough=.9,bump=(520,.16),it=20,fix=None,levels=1,lodisp=1.,ext=.012):
     """Dal guscio al pezzo finito: pesi, versione densa con le pieghe della foto, versione leggera."""
-    W=pelle(h,o,it,fix=fix); base=pts(o); t0=cKDTree(base)
-    def w(Q): d,i=t0.query(Q,k=4); q=1/(d+1e-5)**2; return (W[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
+    W=pelle(h,o,it,fix=fix); base=pts(o); w=vicini(base,nrm(o),W,4)
     hi=copy(o); sub(hi,levels) if levels else None; P,N=pts(hi),nrm(hi); Wh=w(P); C,disp=colfn(P,N,Wh); print('  !! nan',np.isnan(P).sum(),np.isnan(Wh).sum(),np.isnan(C).sum(),np.isnan(disp).sum()) if np.isnan(disp).any() or np.isnan(C).any() else None; setpts(hi,P+N*disp[:,None])
     L=laplace(hi); D=disp.copy()
     for _ in range(10): D=.4*D+.6*(L@D)              # la versione leggera segue solo le pieghe grandi
-    lo=copy(o0); sub(lo,levels) if levels else None; o0.hide_render=True; PL,NL=pts(lo),nrm(lo); setpts(lo,PL+NL*(D[cKDTree(P).query(PL)[1]]*lodisp)[:,None]); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,tris/len(lo.data.polygons))); bakemods(lo)
+    lo=copy(o0); sub(lo,levels) if levels else None; o0.hide_render=True; PL,NL=pts(lo),nrm(lo); setpts(lo,PL+NL*(D[cKDTree(P).query(PL)[1]]*lodisp)[:,None]); alleggerisci(lo,int(tris*1.45))
     p=Piece(hi,tris,lambda P_,N_:C,rough,w=w,lo=lo,bump=bump); p.space='A'; p.ext=ext; p.shell=o; p.guscio=o0; o.hide_render=True; return p
 
 # ---------------------------------------------------------------- divisa: cartamodello misurato sul foglio (metri, statura 1.80)
@@ -223,18 +243,20 @@ def collo(h,p,col,giro,hgt=.021):
         e.to_mesh(k.data); e.free(); fixn(k); return k
     hi=sub(cor(72,pr),2); lo=cor(28,[pr[i] for i in(0,1,3,5,7,8)]); mod(lo,'TRIANGULATE'); bakemods(lo); an=lambda P:np.arctan2(P[:,2]-zn,P[:,0]); P,N=pts(hi),nrm(hi); setpts(hi,P+N*(.0007*costine(an(P),120,1.))[:,None])
     t=cKDTree(pts(o)); w0=p.w; q=Piece(hi,460,lambda P_,N_:np.tile(col,(len(P_),1))*(.95+.22*costine(an(P_),120,1.))[:,None],.92,w=lambda Q:w0(pts(o)[t.query(Q)[1]]),lo=lo,bump=(520,.16)); q.space='A'; q.dens=1.4; return q
+interno=lambda y:float(np.interp(y,[.55,.66,.765,.795],[.0,.018,.017,.0065]))   # le due gambe restano staccate fino al cavallo
+cavallo=lambda P:np.where((np.abs(P[:,0])<.045)&(P[:,1]<.80)&(P[:,1]>.55),-1.,.004)
 def calzoni(h,tint=None,tris=3000,ease=1.,y0=.108,top=.925):
     """Pantaloni da lavoro coi tasconi."""
-    T=np.array(h.TORSO); T=T[T[:,0].argsort()]; B0=np.array(h.LEG); B0=B0[B0[:,0].argsort()]; L=[torso_shell(h,.80,top+.03,ease),ell((0,.785,-.022),(.060,.050,.088))]; P=pts(L[0]); k=.955-.10*ss(.84,.90,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(L[0],P)
+    T=np.array(h.TORSO); T=T[T[:,0].argsort()]; B0=np.array(h.LEG); B0=B0[B0[:,0].argsort()]; L=[torso_shell(h,.80,top+.03,ease),ell((0,.803,.002),(.058,.040,.070))]; P=pts(L[0]); k=.955-.10*ss(.84,.90,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(L[0],P)
     for s in(1,-1):
         R=[]
         for y in np.r_[np.arange(y0-.03,.90,.03),.90]:
             cx=I1(LF,y); rx=I1(LF,y,2); rz=I1(LS,y,2); bcz=np.interp(y,B0[:,0],B0[:,3]); br=np.interp(y,B0[:,0],B0[:,4])
             if ease!=1.: rx=max(rx*.9,br+.014); rz=max(rz*.9,br+.014)
             q=[corpo(h)['bv'].ray_cast(Vector((s*x_,y,z_*.5)),Vector((0,0,-z_)))[0] for z_ in(1,-1) for x_ in(.075,.10)]; zf=max(a.z for a in q[:2] if a) if any(q[:2]) else .05; zb=min(a.z for a in q[2:] if a) if any(q[2:]) else -.1; hb=ss(.56,.72,y)
-            cz=(bcz-.008*ss(.55,.2,y))*(1-hb)+(zf+zb)/2*hb; rz=rz*(1-hb)+((zf-zb)/2+.0125)*hb; a=np.linspace(0,2*np.pi,36,endpoint=False); kk=lambda q:np.sign(q)*np.abs(q)**(2/2.15); x=cx+rx*kk(np.cos(a)); x=np.maximum(x,.0065+.0*y) if y>.70 else x; R.append(np.stack([s*x,np.full(36,y),cz+rz*kk(np.sin(a))],1))
+            cz=(bcz-.008*ss(.55,.2,y))*(1-hb)+(zf+zb)/2*hb; rz=rz*(1-hb)+((zf-zb)/2+.0125)*hb; a=np.linspace(0,2*np.pi,36,endpoint=False); kk=lambda q:np.sign(q)*np.abs(q)**(2/2.15); x=cx+rx*kk(np.cos(a)); x=np.maximum(x,interno(y)); R.append(np.stack([s*x,np.full(36,y),cz+rz*kk(np.sin(a))],1))
         L.append(loft(R))
-    o=fuse(L,.0075,8); cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,top,0),(0,1,0)); P=pts(o); k=1-.065*ss(.862,.900,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(o,P); fuori(h,o,.004); isola(o); outward(o); o0=copy(o); orlo(o); _,gr=stoffe(); I=BN.index
+    o=fuse(L,.0075,8); cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,top,0),(0,1,0)); P=pts(o); k=1-.065*ss(.862,.900,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(o,P); fuori(h,o,cavallo); isola(o); outward(o); o0=copy(o); orlo(o); _,gr=stoffe(); I=BN.index
     def fix(P,W):
         for q in 'lr':
             for a,b in(('foot_','calf_'),('ball_','calf_')): W[:,I(b+q)]+=W[:,I(a+q)]; W[:,I(a+q)]=0

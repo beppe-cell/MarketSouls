@@ -1,7 +1,8 @@
 // Scheletro condiviso: due canali (gambe e busto), moto della radice estratto, IK delle braccia, sguardo e curvatura.
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { dress, Sway } from './cloth.js';
+import { dress, shade, Sway } from './cloth.js';
+import { skin } from './skin.js';
 import { lit } from './world.js';
 import { twister } from './twist.js';
 import { Legs } from './legs.js';
@@ -38,8 +39,8 @@ const q1 = new T.Quaternion, q2 = new T.Quaternion, q3 = new T.Quaternion, v1 = 
 export class Rig {
   constructor(src, { scale = 1, glow, glowK, rim } = {}) {
     this.g = new T.Group; const o = this.o = clone(src); this.g.add(o); this.scale = scale; this.g.scale.setScalar(scale); this.bones = {}; this.mats = []; this.meshes = []; this.ax = {}; const M = new Map;
-    o.traverse(b => { if (b.isBone || /^(root|pelvis|spine|neck|Head|clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball|fore)/.test(b.name)) this.bones[b.name] = b; if (b.isMesh) { let m = M.get(b.material); if (!m) { m = b.material.clone(); m.userData = {}; m.name = b.material.name; if (m.name != 'eyes') { if (m.normalMap) m.normalMap.anisotropy = 2; } if (m.map) m.map.anisotropy = 4; lit(dress(m, { glow, glowK, rim, msaa: env.msaa })); M.set(b.material, m); this.mats.push(m); } b.material = m; b.castShadow = m.name != 'eyes'; b.receiveShadow = true; b.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.2); this.meshes.push(b); } });
-    o.updateMatrixWorld(true); this.rest = {}; this.untwist = twister(o); this.shoulders = shoulders(o); this.bend = hunch(o); this.hk = 1; this.relax = 1; for (const n in this.bones) { this.rest[n] = this.bones[n].matrixWorld.clone().invert(); const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1)]; }
+    o.traverse(b => { if (b.isBone || /^(root|pelvis|spine|neck|Head|clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball|fore)/.test(b.name)) this.bones[b.name] = b; if (b.isMesh) { let m = M.get(b.material); if (!m) { m = b.material.clone(); m.userData = {}; m.name = b.material.name; if (m.name != 'eyes') { if (m.normalMap) m.normalMap.anisotropy = 2; } if (m.map) m.map.anisotropy = 4; lit(dress(m, { glow, glowK, rim, msaa: env.msaa })); if (m.name == 'body') m.userData.shade = shade(m); M.set(b.material, m); this.mats.push(m); } b.material = m; if (m.userData.shade) b.customDepthMaterial = m.userData.shade; b.castShadow = m.name != 'eyes'; b.receiveShadow = true; b.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.2); this.meshes.push(b); } });
+    skin(o, this.mats); o.updateMatrixWorld(true); this.rest = {}; this.untwist = twister(o); this.shoulders = shoulders(o); this.bend = hunch(o); this.hk = 1; this.relax = 1; for (const n in this.bones) { this.rest[n] = this.bones[n].matrixWorld.clone().invert(); const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1)]; }
     this.sk = this.meshes.find(m => m.isSkinnedMesh)?.skeleton; this.mixer = new T.AnimationMixer(o); this.lo = new Channel(this.mixer, 'lo'); this.up = new Channel(this.mixer, 'up'); this.sway = new Sway(this.mats); this.legs = new Legs(o, this.mats); this.hunch = 0; this.twist = 0; this.look = 0; this.lookP = 0; this.n = null; this.t = 0; this.r = 1; this.props = [];
     const eyes = this.meshes.find(m => m.material.name == 'eyes'); if (eyes && this.sk) { const p = eyes.geometry.attributes.position, L = [0, 0, 0, 0], R = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), S = x > 0 ? L : R; S[0] += x; S[1] += p.getY(i); S[2] = Math.max(S[2], p.getZ(i)); S[3]++; } const inv = this.inverse('Head'); this.eyes = [L, R].filter(s => s[3]).map(s => new T.Vector3(s[0] / s[3], s[1] / s[3], s[2] + .015).applyMatrix4(inv)); }
   }

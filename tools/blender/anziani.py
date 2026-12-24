@@ -112,7 +112,7 @@ def taglia_polso(o,q,d,sd):
     P=pts(o); s,r,_=arm_coord(P,sd); k=(P[:,0]*(1 if sd=='l' else -1)>.27)&(r<.10); f=(P-q)@d; near=k&(np.abs(f)<.0042); P[near]-=f[near][:,None]*d; setpts(o,P); f=(P-q)@d; scava(o,lambda P:k&(f>1e-5)); return o
 def sotto(h,sc,cl,off,y0,collo_m=.010,front_m=.0,apre=None,rilievo=.006,tris=700,bump=(520,.2),rough=.9,x1=.17,dens=1.3,tinta=None,visto=None,alto_=None):
     """Strato interno (camicia, maglione): segue il corpo, si vede solo nelle aperture."""
-    o=corpo_su(h,off,False); [cut(o,(s*x1,1.3,0),(s,.0,0)) for s in(1,-1)]; cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,1.512,0),(0,1,0)); visto and scava(o,lambda P:visto(P)>.022); nr,nd,zn=gola(h); m=collo_m
+    o=corpo_su(h,off,False); [cut(o,(s*x1,1.3,0),(s,.0,0)) for s in(1,-1)]; cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,1.512,0),(0,1,0)); visto and scava(o,lambda P:visto(P)>.050); nr,nd,zn=gola(h); m=collo_m
     f=lambda P:np.where(P[:,1]>1.36,(np.sqrt((P[:,0]/(nr+m))**2+((P[:,2]-zn-front_m/2)/(nd+m+front_m/2))**2)-1)*(nr+m),.2); f0=f; f=(lambda P:np.minimum(f0(P),np.where(P[:,2]>zn+.004,apre(P),.2))) if apre else f; scava(o,lambda P:(P[:,2]<zn-.035)|((np.abs(P[:,0])>.118)&(P[:,1]>1.32))); isola(o); sub(o,1); fuori(h,o,off*.8); outward(o); apri(o,f,.0055); isola(o); bordi(o); outward(o); o0=copy(o); orlo(o)
     def colfn(P,N,W_):
         p_=sc.px('f',P[:,0]*.97,P[:,1]); C,d=camp(cl,p_); C,d=triplo(cl,p_,P,N,C,d)
@@ -122,14 +122,14 @@ def sotto(h,sc,cl,off,y0,collo_m=.010,front_m=.0,apre=None,rilievo=.006,tris=700
     p=capo(h,o,o0,tris,colfn,rough,bump,18,None); p.dens=dens; return p
 def braghe(h,sc,cl,G,y0=.100,top=.895,tris=2400,rilievo=.024,bump=(700,.25),extra=None,agio=.012,cima=0):
     """Pantaloni: G=(riga, sinistra, destra) della gamba in foto (quella a destra nell'immagine)."""
-    G=np.array(sorted((float(sc.Y(r)),((a+b)/2-sc.cx)*sc.k,(b-a)/2*sc.k) for r,a,b in G)); B0=np.array(h.LEG); B0=B0[B0[:,0].argsort()]; L=[busto(h,np.array([(.7,.0),(1.2,.0)]),np.array([(.7,.0),(1.2,.0)]),.80,top+.03,agio),ell((0,.797,.004),(.058,.044,.066))]; P=pts(L[0]); k=.965-.08*ss(.84,.90,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(L[0],P)
+    G=np.array(sorted((float(sc.Y(r)),((a+b)/2-sc.cx)*sc.k,(b-a)/2*sc.k) for r,a,b in G)); B0=np.array(h.LEG); B0=B0[B0[:,0].argsort()]; L=[busto(h,np.array([(.7,.0),(1.2,.0)]),np.array([(.7,.0),(1.2,.0)]),.80,top+.03,agio),ell((0,.803,.004),(.058,.040,.066))]; P=pts(L[0]); k=.965-.08*ss(.84,.90,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(L[0],P)
     for s in(1,-1):
         R=[]
         for y in np.r_[np.arange(y0-.03,.90,.03),.90]:
             cx=I1(LF,y); br=np.interp(y,B0[:,0],B0[:,4]); rx=max(I1(G,y,2)*(1.03 if y<.70 else 1),br+.010); rz=max(rx*1.06,br+.012); bcz=np.interp(y,B0[:,0],B0[:,3]); q=[corpo(h)['bv'].ray_cast(Vector((s*x_,y,z_*.5)),Vector((0,0,-z_)))[0] for z_ in(1,-1) for x_ in(.075,.10)]; zf=max([a.z for a in q[:2] if a] or [.05]); zb=min([a.z for a in q[2:] if a] or [-.1]); hb=ss(.56,.72,y)
-            cz=(bcz-.008*ss(.55,.2,y))*(1-hb)+(zf+zb)/2*hb; rz=rz*(1-hb)+((zf-zb)/2+.0125)*hb; a=np.linspace(0,2*np.pi,36,endpoint=False); kk=lambda q:np.sign(q)*np.abs(q)**(2/2.15); x=cx+rx*kk(np.cos(a)); x=np.maximum(x,.0055 if y>.785 else .0125) if y>.66 else x; R.append(np.stack([s*x,np.full(36,y),cz+rz*kk(np.sin(a))],1))
+            cz=(bcz-.008*ss(.55,.2,y))*(1-hb)+(zf+zb)/2*hb; rz=rz*(1-hb)+((zf-zb)/2+.0125)*hb; a=np.linspace(0,2*np.pi,36,endpoint=False); kk=lambda q:np.sign(q)*np.abs(q)**(2/2.15); x=cx+rx*kk(np.cos(a)); x=np.maximum(x,interno(y)); R.append(np.stack([s*x,np.full(36,y),cz+rz*kk(np.sin(a))],1))
         L.append(loft(R))
-    o=fuse(L,.0075,8); cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,top,0),(0,1,0)); fuori(h,o,.004); isola(o); outward(o); o0=copy(o); orlo(o); I=BN.index
+    o=fuse(L,.0075,8); cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,top,0),(0,1,0)); fuori(h,o,cavallo); isola(o); outward(o); o0=copy(o); orlo(o); I=BN.index
     def fix(P,W_):
         for q in 'lr':
             for a,b in(('foot_','calf_'),('ball_','calf_')): W_[:,I(b+q)]+=W_[:,I(a+q)]; W_[:,I(a+q)]=0
@@ -307,7 +307,7 @@ def a_pensionato():
     L=volto('pensionato',('old','caucasian','male'),2,eye='brownlight',eyetint=(.74,.70,.67),age=.92,weight=.05); h=L.h
     sc=Scatto((70,350),215,.00263,[(0,718),(.10,677),(.745,455),(.838,408),(1.26,243),(1.445,172),(1.495,152),(1.55,132)])
     V=[(184,146),(188,160),(196,183),(204,210),(211,236),(215,246),(219,236),(227,210),(235,183),(243,160),(247,146)]; N_=[(216,366),(202,409),(229,410)]
-    lana=sc.stoffa(sc.poli([(70,130),(345,130),(345,402),(296,398),(296,420),(140,420),(135,398),(126,374),(70,372)],no=[V,N_,[(80,100),(184,100),(184,146),(80,146)]]),trama=(142,240,204,300),fine=3.)
+    lana=sc.stoffa(sc.poli([(70,130),(345,130),(345,402),(296,398),(296,420),(140,420),(135,398),(126,374),(70,372)],no=[V,N_,[(80,100),(184,100),(184,146),(80,146)]]),trama=(152,240,206,300),fine=3.,contrast=.56)
     qua=sc.stoffa(sc.poli([(184,145),(189,150),(203,172),(217,193),(230,172),(243,147),(247,145),(243,165),(236,185),(227,210),(215,242),(204,210),(194,185),(187,165)]),1); vel=sc.stoffa(sc.poli([(137,412),(200,412),(283,412),(283,455),(287,520),(284,672),(230,678),(231,560),(219,470),(204,560),(203,672),(158,678),(143,560)]),3)
     V_=largo(sc,((250,-3),(243,0),(236,4),(210,11.5),(183,19.),(160,24.5),(150,25.),(130,25.))); B_=largo(sc,((362,-4),(372,0),(390,6),(409,13.5),(430,20)))
     def apre(P): x=np.abs(P[:,0]); return np.minimum(np.where(P[:,1]>1.15,x-I1(V_,P[:,1]),.2),np.where(P[:,1]<.96,x-I1(B_,P[:,1]),.2))

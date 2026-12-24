@@ -1,6 +1,7 @@
 // Materiali dei personaggi: trama dei tessuti, inerzia dei lembi, occhi accesi e dissolvenza.
 import * as T from 'three';
 import { LEGS_VERT, LEGS_MOVE } from './legs.js';
+import { SKIN_VERT, SKIN_NORMAL, SKIN_MOVE } from './skin.js';
 const N = 128;
 function weave() { // tre altezze: maglia, saia, lana -> normali in un DataArrayTexture
   const H = [(x, y) => { const u = (x * 8) % 1, v = (y * 8 + Math.abs(u - .5) * 1.1) % 1; return Math.sin(u * Math.PI) ** .7 * (.45 + .55 * Math.sin(v * Math.PI)); }, (x, y) => { const d = ((x + y) * 16) % 1; return .5 + .5 * Math.sin(d * 6.283) + .25 * Math.sin(x * 32 * 6.283); }, null];
@@ -20,14 +21,20 @@ const DEPTH = `
 #ifdef USE_SKINNING
 if (_cloth.w > .0) { vec4 b = projectionMatrix * (mvPosition + vec4(0., 0., _cloth.w * .06, 0.)); gl_Position.z = b.z / b.w * gl_Position.w; }
 #endif`;
+const moves = v => v.replace('#include <common>', '#include <common>\n' + VERT + SKIN_VERT).replace('#include <skinnormal_vertex>', SKIN_NORMAL).replace('#include <skinning_vertex>', SKIN_MOVE + '\n vFab = _cloth.y;' + LEGS_MOVE + MOVE).replace('#include <project_vertex>', '#include <project_vertex>' + DEPTH);
+// l'ombra segue la stessa deformazione del corpo
+export function shade(mat) {
+  const d = new T.MeshDepthMaterial; d.onBeforeCompile = s => { Object.assign(s.uniforms, mat.userData.u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + SKIN_VERT).replace('#include <begin_vertex>', 'vec3 objectNormal = vec3(normal);' + SKIN_NORMAL + '\n#include <begin_vertex>').replace('#include <skinning_vertex>', SKIN_MOVE + '\n vFab = _cloth.y;' + LEGS_MOVE + MOVE); };
+  d.customProgramCacheKey = () => 'msd'; return d;
+}
 export function dress(mat, o = {}) {
   W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
-  const hair = mat.name == 'hair'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; }
+  const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
   mat.normalScale?.set(1.15, 1.15);
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = _cloth.y;' + LEGS_MOVE + MOVE).replace('#include <project_vertex>', '#include <project_vertex>' + DEPTH);
+    s.vertexShader = body ? moves(s.vertexShader) : s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = _cloth.y;' + LEGS_MOVE + MOVE);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform highp sampler2DArray uWeave; uniform float uGone, uHit; uniform vec3 uRim; varying float vFab; float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n float gn = 1.; if (uGone > 0.) { gn = h21(floor(vMapUv * 210.)) * .55 + h21(floor(vMapUv * 60.)) * .45; if (gn < uGone) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

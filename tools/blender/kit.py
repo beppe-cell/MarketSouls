@@ -183,21 +183,34 @@ def clothattr(p,v,w=None,i=0):
     c[:,2]=min(255,i*10); sc_=getattr(p,'scosta',0)
     if sc_ and w is not None: from glb import BN; arm=w[:,[k for k,b in enumerate(BN) if b.startswith(('upperarm','lowerarm','hand','clavicle'))]].sum(1); c[:,3]=np.where((arm<.15)&(v[:,1]<1.02),np.clip(sc_/.04*255,1,255),0)
     return c
+def vicini(P,N,W,k):
+    """Pesi interpolati dai punti vicini, solo quelli rivolti dalla stessa parte: manica e fianco, o le due cosce, non si mescolano."""
+    from scipy.spatial import cKDTree
+    t=cKDTree(P)
+    def w(Q): d,i=t.query(Q,k=k+3); q=1/(d+1e-5)**2*((N[i]*N[i[:,:1]]).sum(2)>.1); q[:,k:]*=(q[:,:k]>0).sum(1)[:,None]<k; q[:,0]+=1e-12; return (W[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
+    return w
 PELLE=('part','piece','flesh','volto')
 def strati(ps):
     """Strati a contatto, stessi pesi: chi sta sotto prende quelli di chi lo copre, cosi' si muovono insieme e non si bucano."""
     from scipy.spatial import cKDTree
     C=[p for p in ps if p.nome not in PELLE and p.nome not in('braghe','calzoni','trousers')]; D=[]
     for p in C[::-1]:
-        P=pts(p.lo); W=np.asarray(p.w(P),float)
+        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float)
         if D:
-            A=np.concatenate([a for a,_ in D]); B=np.concatenate([b for _,b in D]); d,i=cKDTree(A).query(P,k=4); q=1/(d+1e-4)**2; T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.080,.038,d[:,0])
+            A=np.concatenate([a for a,_,_ in D]); B=np.concatenate([b for _,b,_ in D]); NA=np.concatenate([c for _,_,c in D]); d,i=cKDTree(A).query(P,k=12); n_=(NA[i]*N[:,None]).sum(2)>.1; d=np.where(n_,d,9.); q=1/(d+1e-4)**2; d=np.sort(d,1); T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.080,.038,d[:,0])
             e=np.empty(len(p.lo.data.edges)*2,np.int32); p.lo.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); g=np.maximum(1,np.bincount(e.ravel(),minlength=len(P)))
             for _ in range(3): z=np.zeros(len(P)); np.add.at(z,e[:,0],c[e[:,1]]); np.add.at(z,e[:,1],c[e[:,0]]); c=.5*c+.5*z/g
             W=W*(1-c)[:,None]+T_*c[:,None]
-        W/=W.sum(1)[:,None]+1e-9; D.append((P,W)); t=cKDTree(P)
-        def w(Q,t=t,W=W): d,i=t.query(Q,k=3); q=1/(d+1e-5)**2; return (W[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
-        p.w=w
+        W/=W.sum(1)[:,None]+1e-9; D.append((P,W,N)); p.w=vicini(P,N,W,3)
+    if not D: return                             # la pelle del busto, dove un capo la copre, segue il capo
+    A,B,NA=[np.concatenate([q[k] for q in D]) for k in range(3)]; t=cKDTree(A)
+    from glb import BN
+    for p in ps:
+        if p.nome not in PELLE: continue
+        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; z=(P[:,1]>1.0)&(P[:,1]<1.56)&(W[:,BN.index('Head')]<.5)&(W[:,[BN.index('hand_l'),BN.index('hand_r')]].sum(1)<.05)
+        if z.sum()<8: continue
+        d,i=t.query(P,k=8); n_=(NA[i]*N[:,None]).sum(2)>.1; d=np.where(n_,d,9.); q=1/(d+1e-4)**2; T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.060,.022,d.min(1))*z*ss(1.56,1.50,P[:,1])
+        p.w=vicini(P,N,W*(1-c)[:,None]+T_*c[:,None],3)
 def rientra(ps,quanto=.014):
     """Cio' che un altro capo copre per bene rientra di qualche millimetro: non si vede e nel movimento non buca chi sta sopra."""
     from mathutils.bvhtree import BVHTree
@@ -415,4 +428,4 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     hi=None
     if hairs: G_['hair'],hi=hair_atlas(hairs)
     print(name,'visibili',sum(len(g[5]) for q in G_.values() for g in q),'tri',flush=True)
-    write(name,G_,([] if hi is None else [])+[enc(col),enc(n[...,:3]),enc(orm,size//2)]+([hi] if hi else []),path or f'{ROOT}/assets/'+('hi/' if skinned else '')+name+'.glb',skinned,EX)
+    write(name,G_,([] if hi is None else [])+[enc(col),enc(n[...,:3]),enc(orm,size//2)]+([hi] if hi else []),path or (os.environ.get('USCITA') or f'{ROOT}/assets/'+('hi' if skinned else ''))+'/'+name+'.glb',skinned,EX)

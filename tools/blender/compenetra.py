@@ -6,7 +6,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 import numpy as np
 import bpy  # rende disponibile mathutils
 from mathutils.bvhtree import BVHTree
-from mathutils import Vector
+from mathutils import Vector,Matrix
 A=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../assets/')
 def leggi(f):
     b=open(f,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; return json.loads(b[20:20+n]),b[28+n:]
@@ -33,7 +33,7 @@ class Modello:
     spalle=True; gobba=0.
     def __init__(s,f):
         s.j,d=leggi(f); j=s.j; s.n=j['nodes']; s.par={c:i for i,n in enumerate(s.n) for c in n.get('children',[])}; s.ix={n.get('name'):i for i,n in enumerate(s.n)}; m=next(m for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); p=next(p for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); a=p['attributes']; sk=j['skins'][0]; s.J=sk['joints']; s.I=acc(j,d,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
-        s.P=acc(j,d,a['POSITION']).astype(float); s.N=acc(j,d,a['NORMAL']).astype(float); s.ji=acc(j,d,a['JOINTS_0']).astype(int); s.w=acc(j,d,a['WEIGHTS_0']).astype(float); s.w/=s.w.sum(1)[:,None]; s.F=acc(j,d,p['indices']).reshape(-1,3).astype(int); c=acc(j,d,a['_CLOTH']).astype(float); c=c/255 if c.max()>1 else c; s.C=c; s.strato=np.round(c[:,2]*25.5).astype(int); s.gambe()
+        s.P=acc(j,d,a['POSITION']).astype(float); s.N=acc(j,d,a['NORMAL']).astype(float); s.ji=acc(j,d,a['JOINTS_0']).astype(int); s.w=acc(j,d,a['WEIGHTS_0']).astype(float); s.w/=s.w.sum(1)[:,None]; s.F=acc(j,d,p['indices']).reshape(-1,3).astype(int); c=acc(j,d,a['_CLOTH']).astype(float); c=c/255 if c.max()>1 else c; s.C=c; s.strato=np.round(c[:,2]*25.5).astype(int); s.gambe(); s.cor=acc(j,d,a['_COR'])[:,:3]*2.5 if '_COR' in a and '--lineare' not in sys.argv else None
     def mondo(s,pose=None):
         M={}; R=[]; pose=dict(pose or {})
         if pose and s.spalle:                    # spalle rilassate, come src/shoulders.js
@@ -71,7 +71,11 @@ class Modello:
     def gambe(s):
         e=s.j['meshes'][0].get('extras',{}); s.nomi=['']+e.get('strati',[]); s.L=[(b,np.array([x,y,z]),r) for b,x,y,z,r in e['gambe']] if 'gambe' in e else None
     def posa(s,pose,spinta=True):
-        G,B=s.mondo(pose); K=G@s.I; M=np.einsum('nk,nkij->nij',s.w,K[s.ji]); P=np.einsum('nij,nj->ni',M[:,:3,:3],s.P)+M[:,:3,3]; N=np.einsum('nij,nj->ni',M[:,:3,:3],s.N); N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
+        G,B=s.mondo(pose); K=G@s.I; M=np.einsum('nk,nkij->nij',s.w,K[s.ji]); P=np.einsum('nij,nj->ni',M[:,:3,:3],s.P)+M[:,:3,3]; N=np.einsum('nij,nj->ni',M[:,:3,:3],s.N)
+        if s.cor is not None:                    # centri di rotazione, come src/skin.js
+            Q=np.array([list(Matrix(k[:3,:3].tolist()).to_quaternion()) for k in K])[:,[1,2,3,0]]; q=Q[s.ji]; g=np.where((q*q[:,:1]).sum(2)<0,-1,1); q=(q*(g*s.w)[...,None]).sum(1); q/=np.linalg.norm(q,axis=1)[:,None]; r=lambda v:v+2*np.cross(q[:,:3],np.cross(q[:,:3],v)+q[:,3:]*v)
+            P=np.einsum('nij,nj->ni',M[:,:3,:3],s.cor)+M[:,:3,3]+r(s.P-s.cor); N=r(s.N)
+        N/=np.linalg.norm(N,axis=1)[:,None]+1e-9
         k=np.nonzero(s.C[:,3]>0)[0]
         if spinta and s.L and len(k):
             U=[(B[b][:3,:3]@c+B[b][:3,3],r) for b,c,r in s.L]; p=P[k].copy()
@@ -94,7 +98,7 @@ def albero(P,F): return BVHTree.FromPolygons(P.tolist(),F.tolist())
 GOBBA=float(next((a[8:] for a in sys.argv if a.startswith('--gobba=')),.4))
 CLIP=[('Stanco_Idle_Loop',(.0,.5)),('Stanco_Walk_Loop',(.1,.35,.6,.85)),('Stanco_Passo_Loop',(.2,.5,.8)),('Idle_Loop',(.3,)),('Zombie_Walk_Fwd_Loop',(.5,)),('Jog_Fwd_Loop',(.15,.45,.7)),('Sword_Attack',(.25,.5)),('Zombie_Scratch',(.4,)),('Hit_Chest',(.4,)),('Push_Loop',(.5,)),('Roll',(.45,))]
 def prova(n,ott=False,spinta=True,verbo=True):
-    m=Modello(A+('' if ott else 'hi/')+n+'.glb'); S=m.strato; fs=S[m.F[:,0]]; L=sorted(set(S)); P0,N0=m.P,m.N; cop=np.zeros(len(P0),int); T0={}
+    m=Modello((os.environ.get('MODELLI') or A+('' if ott else 'hi'))+'/'+n+'.glb'); S=m.strato; fs=S[m.F[:,0]]; L=sorted(set(S)); P0,N0=m.P,m.N; cop=np.zeros(len(P0),int); T0={}
     for a in L[:-1]:
         k=fs>a; T0[a]=m.F[k]; b=albero(P0,T0[a]); i=np.nonzero(S==a)[0]
         for v in i:

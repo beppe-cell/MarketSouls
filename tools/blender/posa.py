@@ -7,7 +7,7 @@ import numpy as np
 from glb import BN, BX, skeleton
 V3=lambda *a:np.array(a,float)
 _n,_i=skeleton(); TB=np.array([np.linalg.inv(_i[k].reshape(4,4).T.astype(float)) for k in range(len(BN))]); JT={b:TB[k][:3,3] for k,b in enumerate(BN)}
-DROP,FWD,BEND,LEG=65.,5.,10.,2.6                 # gradi: braccia giu', avanti, gomito, gambe divaricate
+DROP,FWD,BEND,LEG=50.,5.,10.,2.6                 # gradi: braccia giu', avanti, gomito, gambe divaricate
 def _rot(c,ax,a):
     ax=np.asarray(ax,float); a=math.radians(a); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); R=np.eye(4); R[:3,:3]=np.eye(3)+math.sin(a)*K+(1-math.cos(a))*K@K; R[:3,3]=np.asarray(c)-R[:3,:3]@np.asarray(c); return R
 def _ap():
