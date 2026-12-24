@@ -29,12 +29,12 @@ export function shade(mat) {
 }
 export function dress(mat, o = {}) {
   W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
-  const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; }
+  const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; mat.roughness = .74; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
-  mat.normalScale?.set(1.15, 1.15);
+  mat.normalScale?.set(1.15, 1.15 * Math.sign(mat.normalScale.y || 1)); // GLTFLoader inverte il verde quando mancano le tangenti: il segno va tenuto
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = body ? moves(s.vertexShader) : s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = _cloth.y;' + LEGS_MOVE + MOVE);
+    s.vertexShader = body ? moves(s.vertexShader) : s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = _cloth.y;' + MOVE);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform highp sampler2DArray uWeave; uniform float uGone, uHit; uniform vec3 uRim; varying float vFab; float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n float gn = 1.; if (uGone > 0.) { gn = h21(floor(vMapUv * 210.)) * .55 + h21(floor(vMapUv * 60.)) * .45; if (gn < uGone) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -46,7 +46,7 @@ export function dress(mat, o = {}) {
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         float cav = 1.;
         #ifdef USE_AOMAP
-          cav = smoothstep(.10, .62, texture2D(aoMap, vAoMapUv).r); reflectedLight.directDiffuse *= mix(.22, 1., cav); reflectedLight.directSpecular *= cav; // bocca, orecchie, colletti: niente luce di taglio nelle cavita'
+          cav = smoothstep(.10, .62, texture2D(aoMap, vAoMapUv).r); cav = mix(cav, .62 + .38 * cav, step(.1, vFab)); /* stoffa su stoffa: solo un'ombra di contatto */ reflectedLight.directDiffuse *= mix(.22, 1., cav); reflectedLight.directSpecular *= cav; // bocca, orecchie, colletti: niente luce di taglio nelle cavita'
         #endif`)
       .replace('#include <opaque_fragment>', `float rm = cav * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${hair ? '' : `(vFab > .1 ? diffuseColor.rgb * rm * .55 : vec3(0.)) +`} uRim * rm; outgoingLight = mix(outgoingLight, vec3(1., .62, .42), uHit * (.25 + rm)); if (uGone > 0. && gn < uGone + .07) outgoingLight = vec3(2.2, .75, .18);
         #include <opaque_fragment>`);

@@ -143,7 +143,7 @@ def testa_tobia():
     bs=lambda p:float(ss(L.ey-.015,L.ey-.055,p[1])*ss(z0-.01,z0-.03,p[2]))
     def flow(p,n):                               # dalla vertigine in avanti, frangia spazzata verso la sua destra, lati e nuca in giu'
         d=p-V3(.012,L.top-.012,z0-.045); f=V3(d[0]*1.1-.03,-.02,d[2]); f/=np.linalg.norm(f)+1e-9; s_=ss(L.top-.045,L.top-.095,p[1]); fr=ss(z0+.03,z0+.075,p[2]); return f*(1-s_)+V3(.06*np.sign(p[0]),-1.,-.40+.75*bs(p))*s_*(1-fr)+V3(-.55,-.10,.45)*fr
-    im=os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'capelli_tobia.png'); t=face.capelli(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',756,m,im,(665,861,840,1006)); cap=chioma(L,lambda P:m(P)-.011,t,im); L.P.append(cap); bv=cap.base; mh=lambda P:m(P)-.003; hl=lambda p:(.017+.032*ss(L.ey+.035,L.ey+.095,p[1]))*(1-.45*bs(p))   # sfumatura bassa sulla nuca
+    im=os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'capelli_tobia.png'); t=face.capelli(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',756,m,im,(665,861,840,1006)); cap=chioma(L,lambda P:m(P)-.011,t,im); L.P.append(cap); bv=cap.base; mh=lambda P:m(P)-.003-.012*ss(L.ey-.015,L.ey-.055,P[:,1])*ss(z0-.004,z0-.024,P[:,2]); hl=lambda p:(.026+.023*ss(L.ey+.035,L.ey+.095,p[1]))*(1-.62*bs(p))   # sfumatura bassa sulla nuca
     su=lambda P:np.minimum(mh(P),P[:,1]-L.ey-.075)   # in cima: ciocche piu' lunghe e spettinate
     for sd,n,off,lift,w,ln,mk in((1,330,(.000,.003),.08,.010,1.,mh),(5,170,(.001,.005),.20,.008,1.05,mh),(7,150,(.002,.007),.38,.010,1.15,su),(8,90,(.003,.008),.50,.005,1.2,mh)): L.P.append(Cards(L.h,bv,roots(L,n,mk,sd),flow,lambda p:hl(p)*ln,'#1f1813',width=w,lift=lambda p,q=lift:q*(1-.75*bs(p)),seg=6,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.35,5.0),coh=.45))
     return L,L.flesh()

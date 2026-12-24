@@ -20,7 +20,7 @@ cj=lambda q:q*np.array([-1,-1,-1,1.])
 class Clip:
     J,D=leggi(A+'anims.glb'); N=[n.get('name') for n in J['nodes']]
     def __init__(s,nome):
-        a=next(a for a in s.J['animations'] if a['name']==nome); s.c=[(s.N[c['target']['node']],c['target']['path'],acc(s.J,s.D,a['samplers'][c['sampler']]['input'])[:,0],acc(s.J,s.D,a['samplers'][c['sampler']]['output'])) for c in a['channels']]; s.d=max(t[-1] for _,_,t,_ in s.c)
+        s.nome=nome; a=next(a for a in s.J['animations'] if a['name']==nome); s.c=[(s.N[c['target']['node']],c['target']['path'],acc(s.J,s.D,a['samplers'][c['sampler']]['input'])[:,0],acc(s.J,s.D,a['samplers'][c['sampler']]['output'])) for c in a['channels']]; s.d=max(t[-1] for _,_,t,_ in s.c)
     def __call__(s,t):
         r={}
         for n,p,T,V in s.c:
@@ -28,11 +28,13 @@ class Clip:
             if p=='rotation': b=b if a@b>0 else -b; q=a*(1-f)+b*f; q/=np.linalg.norm(q)
             else: q=a*(1-f)+b*f
             r[n,p]=q
-        return r
+        r['clip','nome']=s.nome; return r
+VACUI=('pensionato','pensionata','volantini','bigodini','umarell','anguria','vedova','reclamo','gattara','assaggi')
+TERRA=('Knockback','Roll','Death','Lay','Kneel')
 class Modello:
-    spalle=True; gobba=0.
+    spalle=True; gobba=0.; passo=0.
     def __init__(s,f):
-        s.j,d=leggi(f); j=s.j; s.n=j['nodes']; s.par={c:i for i,n in enumerate(s.n) for c in n.get('children',[])}; s.ix={n.get('name'):i for i,n in enumerate(s.n)}; m=next(m for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); p=next(p for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); a=p['attributes']; sk=j['skins'][0]; s.J=sk['joints']; s.I=acc(j,d,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
+        s.passo=float(os.path.basename(f)[:-4] in VACUI); s.gonna=os.path.basename(f)[:-4] in('pensionata','bigodini','vedova','gattara'); s.j,d=leggi(f); j=s.j; s.n=j['nodes']; s.par={c:i for i,n in enumerate(s.n) for c in n.get('children',[])}; s.ix={n.get('name'):i for i,n in enumerate(s.n)}; m=next(m for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); p=next(p for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); a=p['attributes']; sk=j['skins'][0]; s.J=sk['joints']; s.I=acc(j,d,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
         s.P=acc(j,d,a['POSITION']).astype(float); s.N=acc(j,d,a['NORMAL']).astype(float); s.ji=acc(j,d,a['JOINTS_0']).astype(int); s.w=acc(j,d,a['WEIGHTS_0']).astype(float); s.w/=s.w.sum(1)[:,None]; s.F=acc(j,d,p['indices']).reshape(-1,3).astype(int); c=acc(j,d,a['_CLOTH']).astype(float); c=c/255 if c.max()>1 else c; s.C=c; s.strato=np.round(c[:,2]*25.5).astype(int); s.gambe(); s.cor=acc(j,d,a['_COR'])[:,:3]*2.5 if '_COR' in a and '--lineare' not in sys.argv else None
     def mondo(s,pose=None):
         M={}; R=[]; pose=dict(pose or {})
@@ -61,6 +63,26 @@ class Modello:
             C=dict(spine_01=.10,spine_02=.62,spine_03=.80,neck_01=.38,Head=-1.36); aa=lambda v,a:np.append(v*np.sin(a/2),np.cos(a/2)); g0=lambda b:pose.get((b,'rotation'),np.array(s.n[s.ix[b]].get('rotation',[0,0,0,1.]),float))
             for b,k in C.items(): pose[b,'rotation']=qx(aa(su(b),k*s.gobba),g0(b))
             for q in 'lr': c,u=g0('clavicle_'+q),g0('upperarm_'+q); pose['upperarm_'+q,'rotation']=qx(cj(c),qx(aa(su('clavicle_'+q),-1.52*s.gobba),qx(c,u)))
+        if pose and s.passo and not any(t in str(pose.get(('clip','nome'),'')) for t in TERRA):   # passo da anziano, come src/stance.js
+            X_=.58 if s.gonna and 'Loop' not in str(pose.get(('clip','nome'),'')) else .78; O_,L_,B_=min(.62,X_*.8),.82,.72; mor=lambda x,a,b:x if x<=a else a+(b-a)*(1-math.exp((a-x)/(b-a))); un=lambda v:v/np.linalg.norm(v)
+            loc=lambda b,w:np.array(pose.get((b,w),s.n[s.ix[b]].get(w,[0,0,0,1.] if w=='rotation' else [0,0,0.])),float)
+            def cat(b):
+                i=s.ix[b]; r_=[]
+                while True:
+                    r_.append(s.n[i].get('name'))
+                    if i not in s.par: return r_[::-1]
+                    i=s.par[i]
+            def dove(b):
+                T_,Q=np.zeros(3),np.array([0,0,0,1.])
+                for c in cat(b): T_=T_+qm(Q)@(loc(c,'translation') if c!='root' else np.zeros(3)); Q=qx(Q,loc(c,'rotation'))
+                return T_,Q
+            def mira(b,a,c): z=np.append(np.cross(a,c),1+a@c); z=un(z); Q=dove(cat(b)[-2])[1]; pose[b,'rotation']=qx(cj(Q),qx(z,qx(Q,loc(b,'rotation'))))
+            G=[[dove(x+q)[0] for x in('thigh_','calf_','foot_')]+[dove('foot_'+q)[1],q] for q in 'lr']; y=dove('pelvis')[0]; su_=s.passo*(L_-mor(L_-y[1],0,L_-B_)-y[1] if y[1]<L_ else 0); d=(G[0][2]-G[1][2])*[1,0,1]; w=np.linalg.norm(d); k_=s.passo*(1-mor(w,O_,X_)/w)/2 if w>O_ else 0
+            if su_>1e-4 or k_>1e-4:
+                tp,Qp=dove(cat('pelvis')[-2]); pose['pelvis','translation']=qm(Qp).T@(y+[0,su_,0]-tp)
+                for (A_,K_,F_,Qf,q),g_ in zip(G,(-1,1)):
+                    F_=F_+d*k_*g_; l1,l2=np.linalg.norm(loc('calf_'+q,'translation')),np.linalg.norm(loc('foot_'+q,'translation')); u=K_-A_; A_=A_+[0,su_,0]; v=F_-A_; e=min(np.linalg.norm(v),(l1+l2)*.998); v=un(v); h=(l1*l1+e*e-l2*l2)/(2*l1*e); K_=A_+v*h*l1+un(u-v*(u@v))*math.sqrt(max(0,1-h*h))*l1
+                    mira('thigh_'+q,un(u),un(K_-A_)); mira('calf_'+q,un(dove('foot_'+q)[0]-K_),un(A_+v*e-K_)); pose['foot_'+q,'rotation']=qx(cj(dove('calf_'+q)[1]),Qf)
         if pose:                                 # torsione distribuita, come src/twist.js
             for q in 'lr':
                 b='lowerarm_'+q; r=np.array(s.n[s.ix[b]].get('rotation',[0,0,0,1.]),float); h=np.array(s.n[s.ix['hand_'+q]]['translation'],float); h/=np.linalg.norm(h); dq=qx(cj(r),pose.get((b,'rotation'),r)); k=dq[:3]@h; tw=np.append(h*k,dq[3]); tw=tw/np.linalg.norm(tw) if np.linalg.norm(tw)>1e-5 else np.array([0,0,0,1.]); tw=-tw if tw[3]<0 else tw; f0=qx(r,qx(dq,cj(tw))); me=tw+np.array([0,0,0,1.]); me/=np.linalg.norm(me); pose['fore0_'+q,'rotation']=f0; pose['fore1_'+q,'rotation']=qx(f0,me)
@@ -86,12 +108,12 @@ class Modello:
                     for i in(a,a+1): (x,r0),(y,r1)=U[i],U[i+1]; ab=y-x; h=np.clip((p-x)@ab/(ab@ab),0,1); q=x+ab*h[:,None]; e=np.linalg.norm(p-q,axis=1); z=e<best; best[z]=e[z]; c[z]=q[z]; R[z]=(r0+(r1-r0)*h)[z]; up[z]=abs(ab[1])/np.linalg.norm(ab)
                     cs.append(c); Rs.append(R); us.append(up)
                 return cs,Rs,us
-            cs,Rs,us=vicino(p); m=(cs[0]+cs[1])/2; m[:,1]=p[:,1]; d=p-m; l=np.linalg.norm(d,axis=1); d/=np.maximum(l,1e-4)[:,None]; o=l.copy(); mg=s.C[k,3]*.04-.003*((N[k]*d).sum(1)<0)
-            for c,R,u in zip(cs,Rs,us): v=c-m; al=(v*d).sum(1); pe=np.linalg.norm(v-d*al[:,None],axis=1); r=R+mg; t=np.where(pe<r,al+np.sqrt(np.maximum(0,r*r-pe*pe)),al-(pe-r)*1.6); u=np.clip((u-.45)/.4,0,1); u=u*u*(3-2*u); o=np.maximum(o,l+(t-l)*u)
-            p=p+d*(o-l)[:,None]
-            for _ in range(2):
-                cs,Rs,us=vicino(p)
-                for c,R in zip(cs,Rs): v=p-c; e=np.maximum(np.linalg.norm(v,axis=1),1e-4); p=p+v/e[:,None]*np.maximum(0,R+mg-e)[:,None]
+            D=s.P[k]*[1,0,1]+[0,0,.01]; D/=np.maximum(np.linalg.norm(D,axis=1),1e-4)[:,None]; D=np.einsum('nij,nj->ni',M[k][:,:3,:3],D) if s.cor is None else D+2*np.cross(q[k][:,:3],np.cross(q[k][:,:3],D)+q[k][:,3:]*D); D/=np.linalg.norm(D,axis=1)[:,None]   # verso di fuori del telo, senza le pieghe
+            mg=.007+s.C[k,3]*.04-.003*((N[k]*D).sum(1)<0)
+            for _ in range(3):
+                cs,Rs,us=vicino(p); t=np.zeros(len(p))
+                for c,R in zip(cs,Rs): v=c-p; al=(v*D).sum(1); pe=np.linalg.norm(v-D*al[:,None],axis=1); r_=R+mg; t=np.maximum(t,al+np.where(pe<r_*.7071,np.sqrt(np.maximum(0,r_*r_-pe*pe)),r_*1.4142-pe))
+                p=p+D*t[:,None]
             g=p-P[k]; n=np.linalg.norm(g,axis=1); f=np.clip((1-s.P[k,1])/.1,0,1); f=f*f*(3-2*f); P[k]+=g*(np.minimum(1,.35/np.maximum(n,1e-4))*f)[:,None]
         return P,N
 def albero(P,F): return BVHTree.FromPolygons(P.tolist(),F.tolist())

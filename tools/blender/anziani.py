@@ -75,8 +75,7 @@ def spalle(h,o,off,giri=2):
     for _ in range(giri): P=pts(o); X=np.abs(P[:,0]); top=np.array([P[np.abs(X-x)<.007][:,1].max() for x in gx]); d=gaussian_filter(np.clip(top-tg,-.03,.08),.7); t_=np.interp(X,gx,top); P[:,1]-=np.interp(X,gx,d)*ss(t_-.17,t_-.02,P[:,1])*ss(1.20,1.30,P[:,1])*ss(.05,.08,X); setpts(o,P); mod(o,'SMOOTH',iterations=2,factor=.5); bakemods(o)
 def gonna_w(P,W,y0=.98,y1=.70):
     """Sotto il bacino un telo solo: peso condiviso fra bacino e cosce, sfumato fra le due gambe."""
-    I=BN.index; k=ss(y0,y1,P[:,1]); s=ss(-.10,.10,P[:,0]); low=ss(.55,.25,P[:,1]); Q=np.zeros_like(W); Q[:,I('pelvis')]=.10; Q[:,I('thigh_l')]=.90*s; Q[:,I('thigh_r')]=.90*(1-s); m=.35*low
-    for q in 'lr': t=Q[:,I('thigh_'+q)]*m; Q[:,I('thigh_'+q)]-=t; Q[:,I('calf_'+q)]+=t
+    I=BN.index; k=ss(y0,y1,P[:,1]); s=np.clip(.5+P[:,0]/.44,0,1); Q=np.zeros_like(W); Q[:,I('pelvis')]=.40; Q[:,I('thigh_l')]=.60*s; Q[:,I('thigh_r')]=.60*(1-s)   # da un fianco all'altro in modo uniforme: il telo non si stira in mezzo, alle gambe pensa src/legs.js
     arm=W[:,[I(x+q) for x in('upperarm','lowerarm','hand') for q in('_l','_r')]].sum(1); k=k*ss(.5,.1,arm); return W*(1-k)[:,None]+Q*k[:,None]
 def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0),(2,.0)),off=.012,agio=.018,apre=None,collo_m=.0205,dietro=.45,lato=1,rilievo=.022,tris=3200,bump=(420,.35),rough=.92,gonna=False,extra=None,sotto=(),specchio=0.,dens=1.15,larghe=0.,lev=1,piu=0.):
     """Capo con maniche: busto e lembi dalla foto; apre(P) e' la distanza con segno dall'apertura davanti (<0 = aperto)."""
@@ -195,18 +194,20 @@ def fascia(h,p,sc,cl,W,larg=.018,alto=.0050,orlo_y=0.,colore=None,coste=0.,tris=
         return gf(R+m*z,1.2,axis=0,mode=md)
     k=larg; X=[(.006,-.0030),(-.0015,-.0030),(-.0032,.0004),(-.0018,alto*.85),(.003,alto*1.15)]+[(x,alto*1.1) for x in np.linspace(.003,k-.004,max(2,int(k/.007)))[1:-1]]+[(k-.0035,alto),(k-.0008,alto*.55),(k,-.0012)]; R_=[riga(*x) for x in X]
     def tess(st): idx=np.unique(np.r_[np.arange(0,n,st),n-1]); r=[r[idx] for r in R_]; r=r if st<4 else [r[i] for i in sorted(set([0,2,4,len(r)-3,len(r)-1]+list(range(6,len(r)-3,3))))]; return loft(r,(0,0),closed=ciclo)
-    hi=sub(tess(1),1); lo=tess(5); [fixn(x) for x in(hi,lo)]
+    hi=sub(tess(1),1); lo=tess(5 if orlo_y>.6 else 7); [fixn(x) for x in(hi,lo)]
     for x in(hi,lo):
         v,w=pts(x),nrm(x); i=cKDTree(q).query(v)[1]
         if ((v-q[i]-B_[i]*k*.5)*w).sum(1).mean()<0: x.data.flip_normals()
     v=pts(hi); tq=cKDTree(q); i=tq.query(v)[1]; dd=((v-q[i])*B_[i]).sum(1); w0=p.w; zn=gola(h)[2]
     if coste: setpts(hi,v+nrm(hi)*(coste*np.sin(dd*2*np.pi/.0046))[:,None])
-    def cf(P,N):
-        j=tq.query(P)[1]; d=((P-q[j])*B_[j]).sum(1); p_=sc.px('f',P[:,0]*W,P[:,1]); C,_=camp(cl,p_); C=C if colore is None else colore(t[j],d,C); w=ss(1.395,1.43,P[:,1]) if colore is None else 0*d; C=C*(1-w)[:,None]+(np.clip(cl.col,0,1)*(ripeti(cl,t[j],d)[0] if cl.T is not None else 1.))*w[:,None]; r=np.exp(-((d-k+.0035)/.0012)**2)
+    def cf(P,N):                                 # dove nella foto c'e' la mano il nastro torna stoffa
+        j=tq.query(P)[1]; d=((P-q[j])*B_[j]).sum(1); p_=sc.px('f',P[:,0]*W,P[:,1]); C,_=camp(cl,p_); C=C if colore is None else colore(t[j],d,C); w=np.maximum(ss(1.395,1.43,P[:,1]),ss(.008,.035,(C[:,0]-C[:,2])-(cl.col[0]-cl.col[2]))*(P[:,1]<1.)) if colore is None else 0*d; C=C*(1-w)[:,None]+(np.clip(cl.col,0,1)*(ripeti(cl,t[j],d)[0] if cl.T is not None else 1.))*w[:,None]; r=np.exp(-((d-k+.0035)/.0012)**2)
         return C*(1-.30*r-(.22*(.5-.5*np.sin(d*2*np.pi/.0046)) if coste else 0))[:,None]
     for x in(p.hi,p.lo):                         # sotto il nastro il capo rientra: niente sfarfallio
         z=pts(x); d_,j=tq.query(z); a=((z-q[j])*B_[j]).sum(1); u=ss(-.010,-.002,a)*ss(k-.001,k-.006,a)*(d_<k+.012); setpts(x,z-m[j]*(.0035*u)[:,None])
-    mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,tris/len(lo.data.polygons))); bakemods(lo); r=Piece(hi,tris,cf,rough or p.rough,w=w0,lo=lo,bump=p.bump); r.space='A'; r.dens=1.35; r.ext=.005; r.loose=getattr(p,'loose',None); r.scosta=getattr(p,'scosta',0)+.004 if getattr(p,'scosta',0) else 0; return r
+    mod(lo,'TRIANGULATE'); bakemods(lo)
+    if orlo_y>.6: mod(lo,'DECIMATE',ratio=min(1,tris/len(lo.data.polygons))); bakemods(lo)   # sui capi lunghi il nastro resta fitto: deve piegarsi col telo
+    r=Piece(hi,max(tris,len(lo.data.polygons)),cf,rough or p.rough,w=w0,lo=lo,bump=p.bump); r.space='A'; r.dens=1.35; r.ext=.005; r.loose=getattr(p,'loose',None); r.scosta=getattr(p,'scosta',0)+.004 if getattr(p,'scosta',0) else 0; return r
 def volto(nome,skin,seed,box=None,morph={},**k):
     """Testa dalla foto: i lineamenti deformano la base, la pelle anziana ad alta definizione prende luci e colori della foto."""
     npz=RF+nome+'_volto.npz'; d=dict(neck=1.36,brow=9,browc='#a9a498',lash='#8a8478',eyetint=(.80,.78,.72),grip=(1.,.45),moles=0,muscle=-.35,size=1.); d.update(k); L=Look(skin,d.pop('eye','grey'),seed=seed,photo=npz,sex=skin[2],race=skin[1],morph={'lr:eyes/eye-bag-incr':.6,'lr:ears/ear-scale-incr':.6 if skin[2]=='male' else .25,'lr:ears/ear-wing-incr':.4 if skin[2]=='male' else .0,**morph},**d); eyes_at(L)

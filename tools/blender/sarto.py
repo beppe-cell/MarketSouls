@@ -247,12 +247,12 @@ def busto(W,k):
 def collo(h,p,col,giro,hgt=.021):
     """Girocollo a costine: nasce dal bordo dello scollo, lo sormonta fuori e lo chiude dentro."""
     zn=gola(h)[2]; H=hgt; o=p.shell
-    pr=[(0,-.0150,.0020,0),(0,-.0080,.0080,0),(.25,0,.0084,1),(.60,0,.0076,1),(.90,0,.0052,1),(1.,0,.0018,1),(.90,0,-.0016,1),(.45,0,-.0026,1),(0,-.004,-.0040,0)]
+    pr=[(0,-.0085,-.0040,0),(0,-.0080,.0060,0),(0,-.0040,.0078,0),(.25,0,.0084,1),(.60,0,.0076,1),(.90,0,.0052,1),(1.,0,.0018,1),(.90,0,-.0016,1),(.45,0,-.0026,1),(0,-.004,-.0040,0)]
     def cor(n,pr):
         t=np.linspace(0,2*np.pi,n,endpoint=False); q,m,b,u=giro(t); R=[q+u*(H*a_)-b*b_+m*c_ for a_,b_,c_,_ in pr]; k=loft(R,(0,0)); j=len(pr); e=bmesh.new(); e.from_mesh(k.data); e.verts.ensure_lookup_table()
         for i in range(n): e.faces.new([e.verts[(j-1)*n+i],e.verts[(j-1)*n+(i+1)%n],e.verts[(i+1)%n],e.verts[i]])
         e.to_mesh(k.data); e.free(); fixn(k); return k
-    hi=sub(cor(72,pr),2); lo=cor(28,[pr[i] for i in(0,1,3,5,7,8)]); mod(lo,'TRIANGULATE'); bakemods(lo); an=lambda P:np.arctan2(P[:,2]-zn,P[:,0]); P,N=pts(hi),nrm(hi); setpts(hi,P+N*(.0007*costine(an(P),120,1.))[:,None])
+    hi=sub(cor(72,pr),2); lo=cor(28,[pr[i] for i in(0,1,3,4,6,8,9)]); mod(lo,'TRIANGULATE'); bakemods(lo); an=lambda P:np.arctan2(P[:,2]-zn,P[:,0]); P,N=pts(hi),nrm(hi); setpts(hi,P+N*(.0007*costine(an(P),120,1.))[:,None])
     t=cKDTree(pts(o)); w0=p.w; q=Piece(hi,460,lambda P_,N_:np.tile(col,(len(P_),1))*(.95+.22*costine(an(P_),120,1.))[:,None],.92,w=lambda Q:busto(w0(giro(an(Q))[0]),1.),lo=lo,bump=(520,.16)); q.space='A'; q.dens=1.4; return q
 interno=lambda y:float(np.interp(y,[.55,.66,.765,.795],[.0,.018,.017,.0065]))   # le due gambe restano staccate fino al cavallo
 cavallo=lambda P:np.where((np.abs(P[:,0])<.045)&(P[:,1]<.80)&(P[:,1]>.55),-1.,.004)

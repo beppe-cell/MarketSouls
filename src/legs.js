@@ -1,15 +1,12 @@
 // Le gambe spingono fuori gonne, falde e orli: due catene anca-ginocchio-caviglia misurate sul modello. Stessa formula in tools/blender/compenetra.py.
 import * as T from 'three';
 export const LEGS_VERT = 'uniform vec4 uLeg[6];';
-const NEAR = `for (int s = 0; s < 2; s++) { float best = 1e9; for (int k = 0; k < 2; k++) { vec4 A = uLeg[s * 3 + k], B = uLeg[s * 3 + k + 1]; vec3 ab = B.xyz - A.xyz; float h = clamp(dot(p - A.xyz, ab) / dot(ab, ab), 0., 1.); vec3 q = A.xyz + ab * h; float e = distance(p, q); if (e < best) { best = e; c[s] = q; R[s] = mix(A.w, B.w, h); up[s] = abs(ab.y) / length(ab); } } }`;
-// 1) gambe dritte: il telo si allarga in orizzontale e resta teso fra le due; 2) sempre: fuori da ogni gamba lungo il raggio
+const NEAR = `for (int s = 0; s < 2; s++) { float best = 1e9; for (int k = 0; k < 2; k++) { vec4 A = uLeg[s * 3 + k], B = uLeg[s * 3 + k + 1]; vec3 ab = B.xyz - A.xyz; float h = clamp(dot(p - A.xyz, ab) / dot(ab, ab), 0., 1.); vec3 q = A.xyz + ab * h; float e = distance(p, q); if (e < best) { best = e; c[s] = q; R[s] = mix(A.w, B.w, h); } } }`;
+// il telo esce lungo il suo verso di fuori (raggio a riposo ruotato con la pelle, senza le pieghe): sopra la gamba segue il cilindro, ai lati scende a 45 gradi. Cosi' il ginocchio non lo buca e la stoffa non si stira
 export const LEGS_MOVE = `
 #ifdef USE_SKINNING
-if (_cloth.w > .0 && uLeg[0].w > .0) { vec3 p = transformed, c[2]; float R[2], up[2]; ${NEAR}
-  vec3 m = (c[0] + c[1]) * .5; m.y = p.y; vec3 d = p - m; float l = length(d), o; d /= max(l, 1e-4); o = l; float mg = _cloth.w * .04 - (dot(objectNormal, d) < 0. ? .003 : 0.);
-  for (int s = 0; s < 2; s++) { vec3 v = c[s] - m; float al = dot(v, d), pe = length(v - d * al), r = R[s] + mg; o = max(o, mix(l, pe < r ? al + sqrt(r * r - pe * pe) : al - (pe - r) * 1.6, smoothstep(.45, .85, up[s]))); }
-  p += d * (o - l);
-  for (int it = 0; it < 2; it++) { ${NEAR} for (int s = 0; s < 2; s++) { vec3 v = p - c[s]; float e = max(length(v), 1e-4); p += v / e * max(0., R[s] + mg - e); } }
+if (_cloth.w > .0 && uLeg[0].w > .0) { vec3 p = transformed, c[2]; float R[2]; vec3 d = normalize((bindMatrixInverse * vec4(qrot(bq, (bindMatrix * vec4(position.x, 0., position.z + .01001, 0.)).xyz), 0.)).xyz); float mg = .007 + _cloth.w * .04 - (dot(objectNormal, d) < 0. ? .003 : 0.);
+  for (int it = 0; it < 3; it++) { ${NEAR} float t = 0.; for (int s = 0; s < 2; s++) { vec3 v = c[s] - p; float al = dot(v, d), pe = length(v - d * al), r = R[s] + mg; t = max(t, al + (pe < r * .7071 ? sqrt(r * r - pe * pe) : r * 1.4142 - pe)); } p += d * t; }
   vec3 g = p - transformed; float n = length(g); transformed += g * min(1., .35 / max(n, 1e-4)) * smoothstep(1., .9, position.y); }
 #endif`;
 const M = new T.Matrix4, L = new T.Matrix4, v = new T.Vector3;

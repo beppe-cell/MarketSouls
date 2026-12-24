@@ -93,14 +93,14 @@ const vacuo = { walk: 'Stanco_Walk_Loop', idle: 'Stanco_Idle_Loop', speed: 1.05,
 export const FOES = {
   // ---- dieci clienti vacui: persone consumate, armate di quello che hanno in mano
   pensionato: { ...vacuo, name: 'Il Quarantasei', hp: 74, ore: 55, weapon: 'bastone', hunch: .44, atk: [D.bastonata, poi(D.rovescio, 2, .35), solo(D.bastonata)] },
-  pensionata: { ...vacuo, name: 'La Signora del Deambulatore', hp: 88, ore: 75, speed: 1.0, poise: 34, walker: true, hunch: .46, scale: .97, atk: [D.spinta, D.sbarra] },
+  pensionata: { ...vacuo, gonna: .58, name: 'La Signora del Deambulatore', hp: 88, ore: 75, speed: 1.0, poise: 34, walker: true, hunch: .46, scale: .97, atk: [D.spinta, D.sbarra] },
   volantini: { ...vacuo, name: 'Il Volantinaio', hp: 66, ore: 60, speed: 1.2, weapon: 'cestino', idle: 'Idle_Talking_Loop', hunch: .36, atk: [poi(D.cestino, 1, .4), D.cestata] },
-  bigodini: { ...vacuo, name: 'La Permanente', hp: 70, ore: 60, speed: 1.55, walk: 'Stanco_Passo_Loop', scale: .96, atk: [poi(D.schiaffo, 1), poi(solo(D.schiaffo), 2, .7), solo(D.schiaffo), D.graffio] },
+  bigodini: { ...vacuo, gonna: .58, name: 'La Permanente', hp: 70, ore: 60, speed: 1.55, walk: 'Stanco_Passo_Loop', scale: .96, atk: [poi(D.schiaffo, 1), poi(solo(D.schiaffo), 2, .7), solo(D.schiaffo), D.graffio] },
   umarell: { ...vacuo, name: 'L’Umarell', hp: 90, ore: 75, see: 17, poise: 24, idle: 'Idle_FoldArms_Loop', speed: 1.3, scale: 1.03, weapon: 'bastone', hunch: .34, atk: [poi(D.rovescio, 1, .55), D.bastonata] },
   anguria: { ...vacuo, name: 'Quello dell’Anguria', hp: 150, ore: 110, speed: .95, poise: 55, scale: 1.08, hunch: .24, atk: [D.pugno, { ...D.spallata, dmg: 30 }, { ...D.graffio, dmg: 22 }] },
-  vedova: { ...vacuo, name: 'La Vedova', hp: 56, ore: 60, speed: .8, see: 6, poise: 10, scale: 1.02, weapon: 'bastone', hunch: .52, atk: [{ ...D.bastonata, wu: 1.0, dmg: 29 }, poi(D.rovescio, 0, .3)] },
+  vedova: { ...vacuo, gonna: .58, name: 'La Vedova', hp: 56, ore: 60, speed: .8, see: 6, poise: 10, scale: 1.02, weapon: 'bastone', hunch: .52, atk: [{ ...D.bastonata, wu: 1.0, dmg: 29 }, poi(D.rovescio, 0, .3)] },
   reclamo: { ...vacuo, name: 'Il Reclamo', hp: 84, ore: 80, see: 12, poise: 22, speed: 1.6, weapon: 'cestino', hunch: .30, atk: [poi(D.cestino, 1, .7), solo(D.cestata), D.cestata] },
-  gattara: { ...vacuo, name: 'La Gattara', hp: 82, ore: 80, speed: 1.45, see: 11, poise: 30, walker: true, hunch: .46, scale: .98, atk: [poi(D.spinta, 1, .4), { ...D.sbarra, wu: .7 }] },
+  gattara: { ...vacuo, gonna: .58, name: 'La Gattara', hp: 82, ore: 80, speed: 1.45, see: 11, poise: 30, walker: true, hunch: .46, scale: .98, atk: [poi(D.spinta, 1, .4), { ...D.sbarra, wu: .7 }] },
   assaggi: { ...vacuo, name: 'L’Assaggiatore', hp: 125, ore: 95, speed: 1.1, walk: 'Stanco_Passo_Loop', poise: 40, scale: 1.05, hunch: .28, atk: [D.graffio, poi(D.pugno, 2, .5), solo(D.schiaffo)] },
   // ---- dipendenti
   scaffalista: { model: ['scaffalista', 'scaffalista2'], name: 'Scaffalista Responsabile', glow: '#9ad4ff', hp: 115, ore: 120, speed: 3.0, walk: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 11, poise: 26, weapon: 'taglierino', scale: 1, strafe: true,

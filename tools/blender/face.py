@@ -127,10 +127,12 @@ def photoskin(h,npz,img,base,out,size=2048,scalp=None,patch=None,grana=0.,grigi=
     for mir in(0,1):
         A_,B_n=(M_,NM) if mir else (V,N); px=pixels(h.info,A_); pm=pixels(h.info,mk)
         for k,name in enumerate(vk):
-            if mir and abs(float(d['y_'+name]))<10: PX.append(None); WT.append(None); continue
+            gola=ss(.004,-.018,A_[:,1]-(mk[152,1]-.012+.42*(mk[152,2]-A_[:,2]))) if grigi and mir and abs(float(d['y_'+name]))<10 else None   # la gola usa la foto di fronte anche specchiata: luce uguale sui due lati
+            if gola is None and mir and abs(float(d['y_'+name]))<10: PX.append(None); WT.append(None); continue
             w=d['w_'+name]; m=(w>.5)&(np.arange(len(w))<468); r=d['p_'+name][m]-pm[k][m]; m2=np.linalg.norm(r,axis=1)<14; q=px[k]+RBFInterpolator(pm[k][m][m2]+np.random.RandomState(0).normal(0,.01,(m2.sum(),2)),r[m2],kernel='thin_plate_spline',smoothing=400.,degree=1)(np.clip(px[k],pm[k][m][m2].min(0),pm[k][m][m2].max(0)))
             Rv=Ro.from_euler('yxz',C[k][1:4]).as_matrix(); nz_=((B_n@R)@Rv.T)[:,2]; side=1. if not float(d['y_'+name]) else np.clip(ss(-.012,.012,A_[:,0]),0,1)
-            PX.append(q); collo=ss(-.085,-.050,A_[:,1]-(mk[152,1]-.012+.42*(mk[152,2]-A_[:,2]))) if grigi else 1.; WT.append(collo*np.clip(nz_,0,1)**(3 if not float(d['y_'+name]) else 4)*side*(1. if not float(d['y_'+name]) else .55 if name=='q' else .8))
+            dietro=ss(-.090,-.060,A_[:,2]-mk[152,2])+ss(.030,.045,A_[:,1]-mk[152,1]) if grigi and not float(d['y_'+name]) else 1.   # di fronte, dietro la mandibola si vedono i capelli della nuca: quella pelle la da' il profilo
+            PX.append(q); collo=ss(-.085,-.050,A_[:,1]-(mk[152,1]-.012+.42*(mk[152,2]-A_[:,2]))) if grigi else 1.; WT.append(np.minimum(dietro,1.)*collo*np.clip(nz_,0,1)**(3 if not float(d['y_'+name]) else 4)*side*(1. if not float(d['y_'+name]) else .55 if name=='q' else .8)*(1. if gola is None else gola))
     b=Image.open(base).convert('RGB').resize((size,size),3); B0=np.asarray(b,float)/255; acc=np.zeros((size,size,3)); wa=np.zeros((size,size)); uv=h.uv; cov=np.zeros((size,size),bool)
     for f,t in zip(F,T):
         r=raster(uv[t],size)
@@ -155,7 +157,16 @@ def photoskin(h,npz,img,base,out,size=2048,scalp=None,patch=None,grana=0.,grigi=
         for f,t_ in zip(F,T):
             z_=raster(uv[t_],size)
             if z_ is not None: y,x,bc=z_; yy[y,x]=ss(.0,-.022,bc@jy[f])
-        lp=P_.mean(2); ok=((wa>.02)&(lp>.20)&(yy>.02)).astype(float); lb=gaussian_filter(lp*ok,size*.010)/np.maximum(gaussian_filter(ok,size*.010),1e-3); rif=np.percentile(lp[(ok>0)&(wa>.3)],62); P_=np.clip(P_*(1+(np.clip(rif/np.maximum(lb,.05),.8,2.)**.75-1)*yy*(ok>0))[...,None],0,1)
+        lp=P_.mean(2); ok=((wa>.02)&(lp>.20)&(yy>.02)).astype(float); rif=np.percentile(lp[(ok>0)&(wa>.3)],62); vi=(ok>0)&(np.abs(lp-rif)<.05); so=np.maximum(gaussian_filter(ok,size*.010),1e-3)
+        P_=np.clip(P_*np.stack([1+(np.clip(np.median(P_[...,k][vi])/np.maximum(gaussian_filter(P_[...,k]*ok,size*.010)/so,.05),.7,2.)**.9-1)*yy*(ok>0) for k in range(3)],2),0,1)   # canale per canale: anche la tinta torna uniforme
+        if scalp is not None:                    # sotto l'attaccatura i pixel scuri sono capelli o bordo della foto: li' torna la pelle
+            sv_=scalp(h.P)+.018; mm=np.zeros((size,size)); die=np.zeros((size,size)); sfu=np.zeros((size,size)); fz=ss(h.eye[2]-.040,h.eye[2]-.065,h.P[:,2]); ea=np.zeros(len(V),bool)
+            for sd in 'lr': i_,q_=target(f'ears/{sd}-ear-scale-incr'); q_=np.linalg.norm(q_,axis=1); ea[i_[q_>.40*q_.max()]]=True
+            dv=ss(h.eye[2]-.070,h.eye[2]-.095,h.P[:,2])*~ea*(h.P[:,1]>h.chin-.075)
+            for f,t_ in zip(F,T):
+                z_=raster(uv[t_],size)
+                if z_ is not None: y,x,bc=z_; mm[y,x]=ss(.002,-.004,bc@sv_[f]); die[y,x]=bc@dv[f]; k_=bc@sv_[f]; sfu[y,x]=(bc@fz[f])*(.18+.60*ss(.024,.0,k_))*(k_>-.004)   # nuca rasata a sfumare: la pelle traspare sempre di piu' verso l'attaccatura
+            lp=P_.mean(2)/rif; buio=gaussian_filter(np.maximum(yy*ss(.74,.52,lp),die*ss(.92,.72,lp))*mm*(wa>.01),size*.0025)/np.maximum(gaussian_filter(cov.astype(float),size*.0025),.05); t=t*(1-np.clip(buio*1.6,0,1))*(1-gaussian_filter(sfu,size*.0015))
         g=lambda A,q:gaussian_filter(A,q); sk=skin.astype(float); q=size*.022; D=g(sk,q); vic=ss(.02,.22,D)[...,None]; cv=cov.astype(float); O=O*(1-vic)+vic*np.clip(O*np.stack([g(P_[...,k]*sk,q)/np.maximum(D,1e-4)/np.maximum(g(O[...,k]*cv,q)/np.maximum(g(cv,q),1e-3),.05) for k in range(3)],2),0,1)   # la pelle base prende il tono della foto vicina
     if grana:                                    # i pori, le rughe e le macchie sotto la risoluzione della foto vengono dalla pelle base
         m=(wa>.02).astype(float); sg=size*.0030*grana; bl=lambda A:np.stack([gaussian_filter(A[...,k]*m,sg)/np.maximum(gaussian_filter(m,sg),1e-3) for k in range(3)],2); r=np.clip(B0/np.maximum(bl(B0),.02),.55,1.5); ed=skin&(wa<.75); gain=np.median(P_[ed],0)/np.median(B0[ed],0) if ed.sum()>500 else gain; O=np.clip(B0*gain,0,1); t=np.clip(wa/.55,0,1)**1.3; t=t*t*(3-2*t); wide=np.stack([gaussian_filter(P_[...,k]*m,sg*1.7)/np.maximum(gaussian_filter(m,sg*1.7),1e-3) for k in range(3)],2); P_=np.clip(P_+.75*(P_-wide),.02,1)*(1+(r-1)*.9)   # le rughe della foto, rese piu' incise
@@ -167,7 +178,7 @@ def photoskin(h,npz,img,base,out,size=2048,scalp=None,patch=None,grana=0.,grigi=
             if sv[f].max()<-.004: continue
             r=raster(uv[t_],size)
             if r is None: continue
-            y,x,bc=r; q=bc@hx[f]; k=bc@sv[f]; a=np.arctan2(q[:,0],q[:,1]-(h.eye[1]+.02)); u=np.abs(((q[:,2]+.12)/.24*1.0)%2-1); v=np.abs((a/1.9+.03*np.sin(q[:,2]*40))%2-1); c=sample(HP,np.stack([(1-u)*(x1-x0-1),v*(y1-y0-1)],1)); g=ss(-.002,.010,k)[:,None]; O[y,x]=O[y,x]*(1-g)+c*g
+            y,x,bc=r; q=bc@hx[f]; k=bc@sv[f]; a=np.arctan2(q[:,0],q[:,1]-(h.eye[1]+.02)); u=np.abs(((q[:,2]+.12)/.24*1.0)%2-1); v=np.abs((a/1.9+.03*np.sin(q[:,2]*40))%2-1); c=sample(HP,np.stack([(1-u)*(x1-x0-1),v*(y1-y0-1)],1)); g=ss(-.002,.010,k)[:,None]; nz=ss(h.eye[2]-.040,h.eye[2]-.065,q[:,2])*ss(h.eye[1]+.02,h.eye[1]-.02,q[:,1]) if grigi else np.zeros(len(k)); g=g*(1-nz*(.05+.42*ss(.022,.0,k)))[:,None]; O[y,x]=O[y,x]*(1-g)+np.minimum(c*(1+.3*nz[:,None]),1-nz[:,None]*V3(.76,.80,.83))*g
     O=O*(1-t[...,None])+P_*t[...,None]; Image.fromarray((O*255+.5).astype(np.uint8)).save(out); print('  pelle da foto: copertura %.2f guadagno'%(t[cov].mean()),np.round(gain,2),flush=True); return out
 
 def mean_hair(img,box):
@@ -184,7 +195,7 @@ def capelli(h,npz,img,dy,mask,out,patch,size=2048,vista=0):
     F=[];T=[]; mP=mask(P)
     for i in h.g['body']:
         f,t=h.F[i],h.T[i]
-        if max(h.W[j,BN.index('Head')] for j in f)>.4 and max(mP[j] for j in f)>-.03: F+=[(f[0],f[k],f[k+1]) for k in range(1,len(f)-1)]; T+=[(t[0],t[k],t[k+1]) for k in range(1,len(t)-1)]
+        if max(h.W[j,BN.index('Head')]+.6*h.W[j,BN.index('neck_01')] for j in f)>.4 and max(mP[j] for j in f)>-.03: F+=[(f[0],f[k],f[k+1]) for k in range(1,len(f)-1)]; T+=[(t[0],t[k],t[k+1]) for k in range(1,len(t)-1)]
     F,T=np.array(F),np.array(T); fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros_like(V); [np.add.at(N,F[:,k],fn) for k in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; us=np.unique(F); us=us[(np.abs(P[us,0])<h.hw+.006)]
     kk=P[us].std(0).sum()/V[us].std(0).sum(); sat=I.max(2)-I.min(2); mI=I.mean(2); testa=binary_opening(~((sat<.085)&(mI>.58)),iterations=5); pelle=((I[...,0]-I[...,2]>.15)&(mI>.30))|(I[...,0]-I[...,1]>.17); buona=gaussian_filter(binary_erosion(~((sat<.085)&(mI>.50))&~pelle,iterations=2).astype(float),1.2)
     c0=V3(0,V[MAP['I'][33,0],1]+.012,V[us,2].mean()); num=np.zeros(nb); den=np.zeros(nb); PX=pixels(h.info,V); pc=pixels(h.info,c0[None])
