@@ -146,6 +146,8 @@ def testa_tobia():
     im=os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'capelli_tobia.png'); t=face.capelli(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',756,m,im,(665,861,840,1006)); cap=chioma(L,lambda P:m(P)-.011,t,im); L.P.append(cap); bv=cap.base; mh=lambda P:m(P)-.003-.012*ss(L.ey-.015,L.ey-.055,P[:,1])*ss(z0-.004,z0-.024,P[:,2]); hl=lambda p:(.026+.023*ss(L.ey+.035,L.ey+.095,p[1]))*(1-.62*bs(p))   # sfumatura bassa sulla nuca
     su=lambda P:np.minimum(mh(P),P[:,1]-L.ey-.075)   # in cima: ciocche piu' lunghe e spettinate
     for sd,n,off,lift,w,ln,mk in((1,330,(.000,.003),.08,.010,1.,mh),(5,170,(.001,.005),.20,.008,1.05,mh),(7,150,(.002,.007),.38,.010,1.15,su),(8,90,(.003,.008),.50,.005,1.2,mh)): L.P.append(Cards(L.h,bv,roots(L,n,mk,sd),flow,lambda p:hl(p)*ln,'#1f1813',width=w,lift=lambda p,q=lift:q*(1-.75*bs(p)),seg=6,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.35,5.0),coh=.45))
+    te=lambda P:np.min([P[:,1]-L.ey+.016,L.ey+.050-P[:,1],np.abs(P[:,0])-.050,z0+.034-P[:,2],P[:,2]-z0+.012,m(P)+.026],0)-.004   # tempie e basette: peli corti dove la foto sfuma
+    L.P.append(Cards(L.h,bv,roots(L,230,te,11),lambda p,n:V3(.05*np.sign(p[0]),-1.,-.45),lambda p:.0085+.006*float(ss(-.012,.0,m(p[None])[0])),'#1f1813',width=.0045,lift=lambda p:.05,seg=2,curl=.02,grav=.2,off=(.0,.0012),seed=11,tight=4.,wave=(.1,5.0),coh=.7))
     return L,L.flesh()
 def tobia():
     """Il commesso 0417: un dipendente qualunque. Felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche, mani nude."""
