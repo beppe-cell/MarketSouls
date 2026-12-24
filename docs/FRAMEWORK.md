@@ -1,0 +1,102 @@
+# Market Souls: framework di produzione
+
+Come si porta il gioco dalla base attuale all'uscita. Ogni cosa passa da cancelli misurabili: se un cancello è rosso, non si va avanti.
+
+## 1. Regole fisse
+
+Valgono per ogni modello, stanza e meccanica.
+
+**Personaggi**
+- Realistici, espressione naturale e un po' abbattuta, nessun effetto uncanny.
+- Clienti: vacui, consumati dalla vita, mai mostrificati. Attaccano con bastone, deambulatore, mani nude o cestino.
+- Colleghi, responsabili e direttore: deformati dal proprio lavoro.
+- Protagonista: dipendente qualunque, niente di strano.
+- Divisa: felpa rossa senza cappuccio, logo bianco piccolo sul petto a sinistra e al centro della schiena, pantaloni da lavoro, scarpe antinfortunistiche.
+- Spalle basse e non tirate indietro, clienti ingobbiti.
+
+**Corpo e vestiti**
+- Nessuna deformazione, disarticolazione o compenetrazione in nessuna animazione.
+- Articolazioni con maglia fitta. Tessuti con pieghe e fisica.
+- Mani curate. Ogni oggetto ha la sua presa, con tutte le dita avvolte, mignolo compreso.
+
+**Gioco**
+- Combattimento alla Dark Souls classico, mappa unica con scorciatoie, tono tragicomico e cupo, due finali.
+- Prima di tutto il telefono: tocco, orizzontale.
+
+**Metodo**
+- Prima di ogni parte nuova si cercano guide e riferimenti, e si citano.
+- Si guarda sempre il gioco vero, non solo il visualizzatore.
+
+## 2. Catena di un personaggio
+
+| # | Passo | Chi | Si passa se |
+|---|---|---|---|
+| 1 | Scheda: essenza, sagoma, oggetto, attacchi | Claude | si riconosce dalla sola sagoma |
+| 2 | Riferimenti: guide cercate e prompt per Gemini | Claude | prompt pronto |
+| 3 | Due tavole: figura intera su più lati, volto e texture | Utente | tavole consegnate |
+| 4 | Bozza (`BOZZA=1`) in posa e in camminata | Claude | **sì dell'utente** |
+| 5 | Versione piena, prese, controlli: `tools/personaggio.sh nome oggetto:lato` | Claude | cancelli della sezione 3 |
+| 6 | Foto nel gioco: fermo, cammina, ogni attacco (`tools/test/foto.cjs`) | Claude | **sì dell'utente** |
+| 7 | Via la controfigura da `CONTROFIGURE` in `src/data.js`, prova intera, commit | Claude | `npm run prova` verde |
+
+Il passo 5 dura circa 6 minuti di calcolo a personaggio. Un difetto si corregge nel passo che lo ha creato, non a valle.
+
+## 3. Cancelli
+
+| Cosa | Limite | Oggi | Strumento |
+|---|---|---|---|
+| Avvio, boss, porte, due finali | tutto ok, zero errori | ok | `npm run prova` |
+| Mano dentro l'oggetto | 0,3 mm | 0,3 mm | `tools/blender/prese.py` |
+| Vestiti: punti coperti che sbucano, media | 1,5% | 1,32% | `tools/blender/compenetra.py --ott` |
+| Vestiti: fotogramma peggiore | 4% | 3,94% | come sopra |
+| Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
+| File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
+| Chiamate di disegno per fotogramma | 300 | 261 | `tools/test/bilancio.cjs` |
+| Triangoli per fotogramma | 800 mila | 705 mila | come sopra |
+| Scaricato prima del titolo | 20 MB | 17,4 MB | come sopra |
+| Fluidità su telefono vero | 30 al secondo | **mai misurata** | prova dell'utente |
+
+Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato.
+
+## 4. Fasi
+
+### Fase 0. Base
+- [x] Il gioco si avvia e si finisce, con controfigure al posto degli 8 modelli mancanti.
+- [x] Strumenti e prove dentro il repository.
+- [ ] Pagina privata da aprire sul telefono e prima misura di fluidità.
+- [ ] Ginocchio sotto gonne e cappotto entro il limite.
+
+### Fase 1. Fetta verticale: dal magazzino a Nando
+Un giro completo a qualità finale: magazzino, corsie, freschi, primo mini boss, chiave, serranda.
+- [ ] Clienti: umarell, vedova, volantinaio, gattara, anguria, assaggiatore.
+- [ ] Scaffalista, Wanda e Nando con divisa, mani e prese nuove.
+- [ ] Nemici che puniscono chi beve il caffè vicino. Attacchi ritardati.
+
+Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e difficoltà.
+
+### Fase 2. Alfa: tutto dentro
+- [ ] Cassiera, Ivo, Ornella, Righetti, Direttore, Samira, Gino.
+- [ ] `CONTROFIGURE` vuoto, vecchi modelli eliminati.
+- [ ] Animazioni proprie per colpo alle spalle e contrattacco, peso dell'equipaggiamento, attacco in caduta.
+- [ ] Modelli caricati e scaricati per zona: a lavoro finito i file peseranno circa 68 MB.
+
+### Fase 3. Beta: niente di nuovo
+- [ ] Bilanciamento di danni, vita e ricompense, zona per zona.
+- [ ] Suoni definitivi.
+- [ ] Partite intere sul telefono, correzione dei difetti.
+
+### Fase 4. Uscita
+- [ ] Crediti e licenze (MakeHuman CC0, Quaternius CC0, suoni), README, pagina pubblica.
+
+## 5. Ordine di lavoro nella fase 1
+
+Prima chi riusa di più ciò che esiste.
+
+1. Umarell: bastone, come il pensionato.
+2. Vedova: bastone e gonna.
+3. Volantinaio: cestino, come Reclamo.
+4. Gattara: deambulatore, come la pensionata.
+5. Anguria e assaggiatore: corporature grosse, mani nude.
+6. Scaffalista: prima divisa rossa su un nemico, taglierino.
+7. Wanda: spazzolone, prima collega deformata.
+8. Nando: chiude la fetta.
