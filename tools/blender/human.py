@@ -42,7 +42,7 @@ def rot_between(a,b):
 def axrot(ax,t):
     ax=ax/np.linalg.norm(ax); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+math.sin(t)*K+(1-math.cos(t))*K@K
 class Human:
-    def __init__(s,sex='male',age=0.,weight=0.,muscle=0.,height=0.,race='caucasian',skin=None,morph={},grip=1.):
+    def __init__(s,sex='male',age=0.,weight=0.,muscle=0.,height=0.,race='caucasian',skin=None,morph={},grip=1.,photo=None,size=1.):
         V,s.uv,s.F,s.T,s.g=base(); V=V.copy(); s.sex=sex
         def add(n,k):
             if abs(k)>1e-4: i,d=target(n); V[i]+=d*k
@@ -59,10 +59,12 @@ class Human:
                 f=n[3:]
                 for q in ([f.replace('*',z) for z in('left','right')] if '*' in f else [f]): add(f'expression/units/{race}/{q}',k)
             else: add(n,k)
-        s.V0=V*.1; s.skinf=skin; s.pose(grip)
+        s.V0=V*.1; s.VJ=s.V0; s.skinf=skin; s.info=None
+        if photo: import face; s.V0,s.info=face.warp(s.V0,photo,size)
+        s.pose(grip)
     # -------------------------------------------------- posa a T sul rig di gioco
     def pose(s,grip):
-        V=s.V0; d,w=rig(); J=lambda n:V[d['joints'][n]].mean(0); hd=lambda b:J(d['bones'][b]['head']); tl=lambda b:J(d['bones'][b]['tail'])
+        V=s.V0; d,w=rig(); J=lambda n:s.VJ[d['joints'][n]].mean(0); hd=lambda b:J(d['bones'][b]['head']); tl=lambda b:J(d['bones'][b]['tail'])
         W=np.zeros((len(V),len(BN)),np.float32); fing={}
         for b,l in w.items():
             a=np.array(l); 
@@ -78,6 +80,7 @@ class Human:
         B0={n:i for i,n in enumerate(BN)}; tgt=lambda n:RIGP[n]
         sh,hp=hd('upperarm01.L'),hd('upperleg01.L'); s.k=k=(tgt('upperarm_l')[1]-tgt('thigh_l')[1])/(sh[1]-hp[1])
         tors=(W[:nb,[B0[x] for x in('pelvis','spine_01','spine_02','spine_03')]].sum(1)>.6); TV=V[:nb][tors]
+        TV=s.VJ[:nb][tors]
         def mid(y): q=TV[np.abs(TV[:,1]-y)<.02]; return (q[:,2].min()+q[:,2].max())/2
         M=np.zeros((len(BN),3,4)); T=np.eye(3)
         def aff(b,hs,ht,L): M[B0[b],:,:3]=L; M[B0[b],:,3]=ht-L@hs
@@ -99,7 +102,8 @@ class Human:
         # pugno: dita chiuse attorno a un manico lungo Z
         if grip:
             pj=lambda b,e:(M[B0['hand_'+('l' if b.endswith('L') else 'r')]]@np.append((hd if e==0 else tl)(b),1))
-            for S,x in(('L',1),('R',-1)):
+            gr=grip if isinstance(grip,tuple) else (grip,grip)     # (destra, sinistra)
+            for S,x,grip in(('L',1,gr[1]),('R',-1,gr[0])):
                 for n in range(2,6):
                     c=(0,0,-1.); acc=[]
                     for q,deg in((1,(62,66,68,70)[n-2]),(2,88),(3,48)): acc.append((f'finger{n}-{q}.{S}',math.radians(deg)*grip,V3(0,0,-x)))

@@ -13,15 +13,18 @@ def strand_sheet(curl=0.,seed=0,W=1024,H=1024,cols=4,n=58):
             for j in range(39): q=max(1,int(round(w*(1-.75*(t[j]/ln)**2)))); dl.line([pt[j],pt[j+1]],fill=int(lum*(.62+.38*min(1,t[j]*5))),width=q+1); da.line([pt[j],pt[j+1]],fill=255,width=q)
     return np.asarray(L,np.float32)/255,np.asarray(A,np.float32)/255
 class Cards(Hair):
-    def __init__(s,h,bvh,roots,flow,length,tint,width=.011,lift=.25,seg=6,curl=0.,grav=.6,off=(.0015,.010),seed=0,w=None,grey=0.,tight=1.,centre=None):
-        rs=np.random.RandomState(seed); L_,A_=strand_sheet(curl,seed%3); c=lin(tint)**(1/2.2); g=np.random.RandomState(9); im=np.zeros(L_.shape+(4,),np.float32); im[...,:3]=np.clip(c*(L_[...,None]*1.75),0,1)
+    def __init__(s,h,bvh,roots,flow,length,tint,width=.011,lift=.25,seg=6,curl=0.,grav=.6,off=(.0015,.010),seed=0,w=None,grey=0.,tight=1.,centre=None,wave=None,coh=0.,sheet=None):
+        rs=np.random.RandomState(seed); L_,A_=strand_sheet(curl if sheet is None else sheet,seed%3); c=lin(tint)**(1/2.2); g=np.random.RandomState(9); im=np.zeros(L_.shape+(4,),np.float32); im[...,:3]=np.clip(c*(L_[...,None]*1.75),0,1)
         if grey: im[...,:3]=np.where((L_>.66)[...,None],im[...,:3]*(1-grey)+np.clip(L_*1.0,0,.85)[...,None]*grey,im[...,:3])
         im[...,3]=A_; s.img=im; s.slot='hair'; V,U,N_,F=[],[],[],[]; Z=[]
         for k,(p,n) in enumerate(roots):
-            ln=length(p) if callable(length) else length; ln*=rs.uniform(.78,1.15); d=np.asarray(flow(p,n),float)+rs.normal(0,.16/tight,3); o0=rs.uniform(*off); q=p.copy(); nn=n.copy(); st=ln/seg; pts_=[]; lf=(lift(p) if callable(lift) else lift)*rs.uniform(.6,1.4)
+            ln=length(p) if callable(length) else length; ln*=rs.uniform(.78,1.15); d=np.asarray(flow(p,n),float)+rs.normal(0,.16/tight,3); ph=0.
+            if coh: nq=Vector((p*17).tolist()); d=d/(np.linalg.norm(d)+1e-9)+coh*np.array(mnoise.noise_vector(nq)); ph=7*mnoise.noise(nq*.8)+rs.normal(0,.35)
+            o0=rs.uniform(*off); q=p.copy(); nn=n.copy(); st=ln/seg; pts_=[]; lf=(lift(p) if callable(lift) else lift)*rs.uniform(.6,1.4)
             for i in range(seg+1):
                 t=i/seg; pts_.append((q.copy(),nn.copy())); f=d+V3(0,-1,0)*grav*t*1.6; f-=nn*(f@nn)*(1 if t<.65 else .4); f/=np.linalg.norm(f)+1e-9; f=f+nn*lf*(1-t)**1.2; f/=np.linalg.norm(f); q=q+f*st
-                if curl: q=q+np.cross(f,nn)*math.sin(t*9+k)*curl*st*.5
+                if wave: q=q+np.cross(f,nn)*math.cos(t*wave[1]+ph)*wave[0]*st+nn*math.sin(t*wave[1]*.8+ph)*wave[0]*.5*st
+                elif curl: q=q+np.cross(f,nn)*math.sin(t*9+k)*curl*st*.5
                 hit=bvh.find_nearest(Vector(q.tolist())); loc,no=np.array(hit[0]),np.array(hit[1]); sd=(q-loc)@no; m=o0*(.35+.65*min(1,t*2.5))
                 if sd<m: q=loc+no*m
                 nn=no*.7+nn*.3; nn/=np.linalg.norm(nn)
@@ -46,3 +49,17 @@ def roots(L,n,mask,seed=0,edge=.35):
         f=h.F[i]
         if all(m[j] for j in f): T+=[(f[0],f[j],f[j+1]) for j in range(1,len(f)-1)]
     T=np.array(T); P=h.P; t=P[T]; g=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0]); a=np.linalg.norm(g,axis=1); c=t.mean(1); k=mask(c); a=a*(k>-.004)*(1+2.5*edge*(k<.018))*(np.abs(c[:,0])<L.hw+.004); i=rs.choice(len(T),n,p=a/a.sum()); r=rs.rand(n,2); r=np.where(r.sum(1)[:,None]>1,1-r,r); p=t[i,0]+(t[i,1]-t[i,0])*r[:,:1]+(t[i,2]-t[i,0])*r[:,1:]; no=g[i]/np.linalg.norm(g[i],axis=1)[:,None]; o=p-V3(0,L.ey+.01,L.hz); no*=np.sign((no*o).sum(1))[:,None]; ok=mask(p)>0; return [(p[j],no[j]) for j in np.nonzero(ok)[0]]
+
+def haircap(L,mask,thick,flow,tris=1500,dens=1.5,amp=.35,seed=0,scale=(46,11),col='#241a13'):
+    """Massa dei capelli: il cuoio capelluto gonfiato in ciocche, scura: la luce la prendono i nastri."""
+    h=L.h; m=mask(h.P[:h.nb]); W=h.W[:h.nb,BN.index('Head')]>.4; p=h.part(lambda P,_:(m>-.012)&W&(np.abs(P[:,0])<L.hw+.004),lev=3,lo_tris=tris,dens=dens,rough=.62,bump=(900,.25)); P=pts(p.hi); N=nrm(p.hi); c=P-V3(0,L.ey+.01,L.hz); N=np.where(((N*c).sum(1)<0)[:,None],-N,N)
+    D=np.array([flow(a,b) for a,b in zip(P[::1],N[::1])]); D-=N*(D*N).sum(1)[:,None]; D/=np.linalg.norm(D,axis=1)[:,None]+1e-9; B2=np.cross(N,D)
+    # rumore stirato lungo il verso: fasce che si accavallano come ciocche
+    R=np.array([mnoise.noise(Vector(((q@b)*scale[0]+3*mnoise.noise(Vector((q*13+seed).tolist())),(q@d)*scale[1],seed*3.1+(q@n)*8))) for q,b,d,n in zip(P,B2,D,N)]); R2=np.array([mnoise.noise(Vector(((q@b)*scale[0]*2.6+2,(q@d)*scale[1]*2.,seed+9.))) for q,b,d in zip(P,B2,D)])
+    e=ss(-.010,.020,mask(P)); t=thick(P)*e; b_=copy(p.hi); setpts(b_,P+N*(t*(1-amp*.6))[:,None]); mod(b_,'SMOOTH',iterations=14,factor=.6); bakemods(b_); p.base=bvh_of(b_); bpy.data.objects.remove(b_); k=1-2.2*np.abs(R); setpts(p.hi,P+N*(t*(1-amp+amp*1.4*np.clip(k,-.4,1))+.0022*R2*e+.0006)[:,None]); mod(p.hi,'SMOOTH',iterations=1,factor=.4); bakemods(p.hi)
+    lo=copy(p.hi); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=tris/len(lo.data.polygons)); bakemods(lo); p.lo=lo; p.image=None; q_=lin(col); kk=np.clip(k,-.4,1); p.color=lambda P,N:q_[None]*(1+.55*kk+.35*R2)[:,None]; return p
+def bvh_of(*objs):
+    from mathutils.bvhtree import BVHTree
+    V=[];F=[];o=0
+    for q in objs: v=pts(q); V+=v.tolist(); F+=[[i+o for i in f.vertices] for f in q.data.polygons]; o+=len(v)
+    return BVHTree.FromPolygons(V,F)

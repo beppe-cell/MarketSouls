@@ -211,7 +211,7 @@ def preview(pieces,path,cams,res=(700,900),samples=24):
     for o in bpy.data.objects:
         if o.type=='MESH' and o not in hs and o not in [p.hi for p in pieces]: o.hide_render=True
     w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.16,.18,.2,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.2
-    for pos,e,c,s in(((-2,-3,3.2),160,(1,.86,.7),.8),((2.6,2,2.6),190,(.5,.9,.85),.8),((2.5,-3,1.2),50,(.8,.85,1),1.5)):
+    for pos,e,c,s in(((-2,-3,3.2),170,(1,.92,.84),1.2),((2.6,2,2.6),90,(.75,.9,.95),1.2),((2.5,-3,1.2),50,(.8,.85,1),1.5)):
         l=bpy.data.lights.new('l','AREA'); l.energy=e; l.color=c; l.size=s; q=bpy.data.objects.new('l',l); sc.collection.objects.link(q); q.location=pos; q.rotation_euler=(Vector((0,0,1.2))-Vector(pos)).to_track_quat('-Z','Y').to_euler()
     sc.render.engine='CYCLES'; sc.cycles.samples=samples; sc.cycles.use_denoising=True; sc.view_settings.view_transform='AgX'; sc.render.resolution_x,sc.render.resolution_y=res
     for i,(pos,tgt,fov) in enumerate(cams):
