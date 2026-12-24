@@ -4,6 +4,7 @@ import numpy as np
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BN=['root','pelvis','spine_01','spine_02','spine_03','neck_01','Head','clavicle_l','upperarm_l','lowerarm_l','hand_l','clavicle_r','upperarm_r','lowerarm_r','hand_r',
     'thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r']
+BX=BN+['fore0_l','fore1_l','fore0_r','fore1_r']   # torsione dell'avambraccio: nessuna e meta'
 
 def write(name,G,ims,path,skinned):
     blob=bytearray(); views=[]; accs=[]
@@ -32,9 +33,14 @@ def write(name,G,ims,path,skinned):
     g=dict(asset=dict(version='2.0',generator='MarketSouls tools/blender'),scene=0,meshes=[dict(name=name,primitives=prims)],materials=mats,extensionsUsed=['EXT_texture_webp'],extensionsRequired=['EXT_texture_webp'],
       samplers=[dict(magFilter=9729,minFilter=9987)],textures=[dict(sampler=0,extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(len(ims))],images=[dict(mimeType='image/webp',bufferView=raw(b)) for b in ims])
     if skinned:
-        nodes,ibm=skeleton(); g['nodes']=nodes+[dict(name=name,mesh=0,skin=0)]
-        g['skins']=[dict(joints=list(range(len(BN))),inverseBindMatrices=add(ibm.astype(np.float32),5126,'MAT4',target=None))]
-        g['scenes']=[dict(nodes=[0,len(BN)])]
+        from posa import IBMX
+        import copy
+        nodes=copy.deepcopy(skeleton()[0]); I=BN.index
+        for k,q in enumerate(BX[len(BN):]):      # stessa origine dell'avambraccio, figlie del braccio: le muove src/twist.js
+            z=nodes[I('lowerarm_'+q[-1])]; nodes.append({'name':q,**{c:z[c] for c in('translation','rotation','scale') if c in z}}); nodes[I('upperarm_'+q[-1])]['children'].append(len(BN)+k)
+        g['nodes']=nodes+[dict(name=name,mesh=0,skin=0)]
+        g['skins']=[dict(joints=list(range(len(BX))),inverseBindMatrices=add(IBMX.transpose(0,2,1).reshape(-1,16).astype(np.float32),5126,'MAT4',target=None))]
+        g['scenes']=[dict(nodes=[0,len(BX)])]
     else: g['nodes']=[dict(name=name,mesh=0)]; g['scenes']=[dict(nodes=[0])]
     g.update(accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(blob))])
     save(g,blob,path); print(f'{name:14} tri {tot:6}  {len(blob)//1024} KB (texture {sum(map(len,ims))//1024})',flush=True)

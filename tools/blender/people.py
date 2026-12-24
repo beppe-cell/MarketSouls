@@ -276,9 +276,9 @@ def workpants(h,coll,wear=.3,**k):
     out=[p]
     for g in(f,dk): o=join([q for q,z in L if z is g]); out.append(Piece(o,420,g,.9,bump=(560,.3)))
     return out
-def safety(h='#26272a',acc='#8f1a1a'):
+def safety(h='#17181a',acc='#202225'):
     """Scarpe antinfortunistiche: puntale bombato, collarino imbottito, suola carrarmato."""
-    P=shoes(h,'#111214',1.12,'sneaker',lace='#7d7a70'); u,so=P; base=u.color; n=len(u.hi.data.vertices)
+    P=shoes(h,'#0f1011',1.12,'sneaker',lace='#0c0c0d'); u,so=P; base=u.color; n=len(u.hi.data.vertices)
     push(u.hi,(.10,.045,.130),(.06,.035,.050),(0,.010,.004),True) if 0 else None
     def cu(Q,N):
         C=base(Q,N); X=np.abs(Q[:,0]); toe=ss(.118,.124,Q[:,2]); C=mixc(C,np.tile(lin('#17181a'),(len(Q),1)),toe); sd=(np.abs(X-.101)>.036)&(Q[:,2]>-.06)&(Q[:,2]<.075)&(np.abs(Q[:,1]-.058-.25*(Q[:,2]-.01))<.0055); C=mixc(C,lin(acc),sd*1.); return mixc(C,C*.5,(np.abs(Q[:,2]-.121)<.0025)*1.)

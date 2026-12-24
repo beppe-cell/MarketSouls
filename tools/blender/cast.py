@@ -3,6 +3,7 @@
 Ogni personaggio porta addosso la propria storia: volto neutro e stanco, silhouette e oggetti parlanti."""
 from hair import *
 import people
+from sarto import divisa, felpa, calzoni
 UNI,GOLD,APR=RED,'#a98a42','#741414'
 ix=BN.index
 EYE=lambda c:f'{A}/eyes/materials/{c}_eye.png'
@@ -94,9 +95,16 @@ def flowers(cs,s=.052):
 def headmesh(L):
     m=(L.h.W[:L.h.nb,ix('Head')]+L.h.W[:L.h.nb,ix('neck_01')])>.4; return obj(L.h.P[:L.h.nb],[L.h.F[i] for i in L.h.g['body'] if all(m[j] for j in L.h.F[i])])
 
-def uniform(L,wear=.12,pants='#2c313a',pat=None,frames=22):
+def uniform(L,wear=.0,pants=None,top=None,**k):
     """Divisa: felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche."""
-    bd=body(L.h); tr=workpants(pants,bd,wear=wear+.1,frames=frames); sw=sweatshirt(None,bd,wear=wear,pat=pat,under=[tr[0].hi]); L.sw,L.tr=sw[0],tr[0]; L.o=[sw[0].hi]; return wear_(L,[*tr,*sw,*safety()])
+    P=divisa(L.h,pants=pants,tint=top,wear=wear,**k); L.tr,L.sw=P[0],P[1]; L.o=[L.sw.hi]
+    return P+safety()
+def sottocollo(L,P):
+    """La pelle sotto lo scollo rientra: niente spalla che buca la felpa."""
+    from sarto import gola
+    nr,nd,zn=gola(L.h)
+    for o in(P[0].hi,P[0].lo): Q=pts(o); r=np.hypot(Q[:,0]/(nr+.008),(Q[:,2]-zn+.003)/(nd+.006)); Q[:,1]-=.020*ss(1.06,1.28,r)*ss(0,-.012,Q[:,1]-1.530+1.15*np.maximum(0,Q[:,2])); setpts(o,Q)
+    return P
 def soft(P,fn): return Piece(P,fn[0],fn[1],.9,w=w_cape)
 def bun(L,c,r,n,tint,seed=3,**k):
     """Crocchia: ciocche avvolte attorno a una sfera."""
@@ -119,17 +127,17 @@ RF=os.path.join(os.path.dirname(os.path.abspath(__file__)),'refs/')
 def testa_tobia():
     """Volto dalla foto: forma da tre viste, pelle proiettata, capelli mossi."""
     import face
-    L=Look(('young','caucasian','male'),'brownlight',9,'#22170f',sex='male',age=.30,weight=-.02,muscle=.05,photo=RF+'tobia_volto.npz',size=.95,eyetint=(.50,.40,.37),lash='#1d1512',grip=(1.,.55))
+    L=Look(('young','caucasian','male'),'brownlight',9,'#22170f',sex='male',age=.30,weight=-.02,muscle=.05,photo=RF+'tobia_volto.npz',size=.95,collo=.026,eyetint=(.50,.40,.37),lash='#1d1512',grip=(1.,.55))
     L.line=(-.012,.0,-.002); m=lambda P:scalp_line(L,P,*L.line); L.h.skinf=face.photoskin(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',L.h.skinf,os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'pelle_tobia.png'),scalp=m,patch=(700,95,900,250)); L.photo()
     def flow(p,n):                               # dalla vertigine in avanti e di lato, lati verso l'orecchio, nuca in giu'
-        d=p-V3(.012,L.top-.012,L.hz-.055); f=V3(d[0]*1.1,-.02,d[2]); f/=np.linalg.norm(f)+1e-9; s_=ss(L.top-.045,L.top-.095,p[1]); fr=ss(L.hz+.03,L.hz+.075,p[2]); return f*(1-s_)+V3(.10*np.sign(p[0]),-1.,-.35)*s_*(1-fr)+V3(.55,-.25,.25)*fr
+        d=p-V3(.012,L.top-.012,L.hz-.055); f=V3(d[0]*1.1,-.02,d[2]); f/=np.linalg.norm(f)+1e-9; s_=ss(L.top-.045,L.top-.095,p[1]); fr=ss(L.hz+.03,L.hz+.075,p[2]); return f*(1-s_)+V3(.10*np.sign(p[0]),-1.,-.35)*s_*(1-fr)+V3(.55,.10,.55)*fr
     th=lambda P:.005+.011*ss(L.ey+.01,L.ey+.085,P[:,1])+.004*np.exp(-((P[:,2]-L.hz-.055)/.035)**2)*ss(L.ey+.05,L.ey+.09,P[:,1])
-    cap=haircap(L,m,th,flow,1500,seed=2,scale=(24,6),amp=.30); L.P.append(cap); bv=cap.base; hl=lambda p:.034+.030*ss(L.ey+.02,L.ey+.09,p[1])
-    for sd,n,off,lift,w,ln in((1,300,(-.002,.002),.10,.023,1.),(5,190,(.002,.006),.24,.019,1.05),(8,46,(.005,.010),.55,.008,1.0)): L.P.append(Cards(L.h,bv,roots(L,n,m,sd),flow,lambda p:hl(p)*ln,'#30241b',width=w,lift=lift,seg=7,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.50,5.5),coh=.65))
+    cap=haircap(L,m,th,flow,1500,seed=2,scale=(24,6),amp=.30); L.P.append(cap); bv=cap.base; hl=lambda p:(.034+.030*ss(L.ey+.02,L.ey+.09,p[1]))*(1-.30*ss(L.hz+.055,L.hz+.085,p[2]))
+    for sd,n,off,lift,w,ln in((1,300,(-.002,.002),.10,.023,1.),(5,190,(.002,.006),.24,.019,1.05),(8,46,(.005,.010),.55,.008,1.0)): L.P.append(Cards(L.h,bv,roots(L,n,m,sd),flow,lambda p:hl(p)*ln,'#33231a',width=w,lift=lift,seg=7,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.50,5.5),coh=.65))
     return L,L.flesh()
 def tobia():
     """Il commesso 0417: un dipendente qualunque. Felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche, mani nude."""
-    L,P=testa_tobia(); return P+uniform(L,.12,'#2a2c30')
+    L,P=testa_tobia(); return sottocollo(L,P)+uniform(L)
 def old_man(alive,v):
     L=Look(('old','caucasian','male') if v==0 else ('old','asian','male'),('grey','bluegreen')[v],9,'#a9a498',tint=(1.0,.93,.86),red=.55,bags=.85,sallow=.2,lips=(.93,.80,.78),lash='#8a8478',seed=2+v,scalp='#8f8a80',moles=10,eyetint=(.82,.80,.74),sex='male',age=(.92,.86)[v],weight=(-.1,.25)[v],muscle=-.45,morph={'nose/nose-volume-incr':.5,'nose/nose-scale-vert-incr':.3,'nose/nose-point-down':.35,'nose/nose-hump-incr':.35,'lr:ears/ear-scale-incr':.6,'lr:ears/ear-wing-incr':.3,'lr:eyes/eye-bag-incr':.9,'neck/neck-double-incr':.2,'mouth/mouth-laugh-lines-in':.5,'ex:eye-*-closure':(.24,.12)[alive],'ex:eyebrows-*-inner-up':.34,'mouth/mouth-angles-down':(.45,.0)[alive]})
     L.line=(0,.03,0); hv=L.bv(); L.P.append(Cards(L.h,hv,roots(L,250,lambda P:np.minimum(scalp_line(L,P,0,.03,0),(L.ey+(.062 if not alive else .2)-P[:,1])),1),lambda p,n:V3(0,-.9,-.55),.034,'#c2bdb1',width=.011,lift=.10,seg=4,curl=.1,grav=.6,off=(.0015,.007),seed=2)); return L

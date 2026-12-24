@@ -3,6 +3,7 @@ import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { dress, Sway } from './cloth.js';
 import { lit } from './world.js';
+import { twister } from './twist.js';
 
 const UP = /^(spine|neck|Head|clavicle|upperarm|lowerarm|hand)/, clips = {}, roots = {};
 export const env = { msaa: true };
@@ -35,13 +36,13 @@ const q1 = new T.Quaternion, q2 = new T.Quaternion, q3 = new T.Quaternion, v1 = 
 export class Rig {
   constructor(src, { scale = 1, glow, glowK, rim } = {}) {
     this.g = new T.Group; const o = this.o = clone(src); this.g.add(o); this.scale = scale; this.g.scale.setScalar(scale); this.bones = {}; this.mats = []; this.meshes = []; this.ax = {}; const M = new Map;
-    o.traverse(b => { if (b.isBone || /^(root|pelvis|spine|neck|Head|clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball)/.test(b.name)) this.bones[b.name] = b; if (b.isMesh) { let m = M.get(b.material); if (!m) { m = b.material.clone(); m.userData = {}; m.name = b.material.name; if (m.name != 'eyes') { if (m.normalMap) m.normalMap.anisotropy = 2; } if (m.map) m.map.anisotropy = 4; lit(dress(m, { glow, glowK, rim, msaa: env.msaa })); M.set(b.material, m); this.mats.push(m); } b.material = m; b.castShadow = m.name != 'eyes'; b.receiveShadow = true; b.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.2); this.meshes.push(b); } });
-    o.updateMatrixWorld(true); for (const n in this.bones) { const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1)]; }
+    o.traverse(b => { if (b.isBone || /^(root|pelvis|spine|neck|Head|clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball|fore)/.test(b.name)) this.bones[b.name] = b; if (b.isMesh) { let m = M.get(b.material); if (!m) { m = b.material.clone(); m.userData = {}; m.name = b.material.name; if (m.name != 'eyes') { if (m.normalMap) m.normalMap.anisotropy = 2; } if (m.map) m.map.anisotropy = 4; lit(dress(m, { glow, glowK, rim, msaa: env.msaa })); M.set(b.material, m); this.mats.push(m); } b.material = m; b.castShadow = m.name != 'eyes'; b.receiveShadow = true; b.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.2); this.meshes.push(b); } });
+    o.updateMatrixWorld(true); this.rest = {}; this.untwist = twister(o); for (const n in this.bones) { this.rest[n] = this.bones[n].matrixWorld.clone().invert(); const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1)]; }
     this.sk = this.meshes.find(m => m.isSkinnedMesh)?.skeleton; this.mixer = new T.AnimationMixer(o); this.lo = new Channel(this.mixer, 'lo'); this.up = new Channel(this.mixer, 'up'); this.sway = new Sway(this.mats); this.hunch = 0; this.twist = 0; this.look = 0; this.lookP = 0; this.n = null; this.t = 0; this.r = 1; this.props = [];
     const eyes = this.meshes.find(m => m.material.name == 'eyes'); if (eyes && this.sk) { const p = eyes.geometry.attributes.position, L = [0, 0, 0, 0], R = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), S = x > 0 ? L : R; S[0] += x; S[1] += p.getY(i); S[2] = Math.max(S[2], p.getZ(i)); S[3]++; } const inv = this.inverse('Head'); this.eyes = [L, R].filter(s => s[3]).map(s => new T.Vector3(s[0] / s[3], s[1] / s[3], s[2] + .015).applyMatrix4(inv)); }
   }
-  inverse(n) { const i = this.sk.bones.findIndex(b => b.name == n); return this.sk.boneInverses[i]; }
-  // impugnatura: punto nella posa di riferimento + rotazione propria
+  inverse(n) { return this.rest[n]; } // posa a T dei nodi: le maglie hanno un'altra posa di bind (tools/blender/posa.py)
+  // impugnatura: punto nella posa a T + rotazione propria
   attach(obj, bone, grip, rot = [0, 0, 0], s = 1) { const h = new T.Group; h.matrixAutoUpdate = false; h.matrix.copy(this.inverse(bone)).multiply(new T.Matrix4().compose(new T.Vector3(...grip), q1.setFromEuler(new T.Euler(...rot)), new T.Vector3(s, s, s))); h.add(obj); obj.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); this.bones[bone].add(h); this.props.push(h); return h; }
   play(n, { r = 1, fade = .15, at = 0, restart = false, part } = {}) {
     if (!clips[n]) throw Error('clip ' + n); if (part == 'up') { this.over = n; return this.up.play(n, r, fade, at, restart); }
@@ -55,13 +56,13 @@ export class Rig {
     if (this.hunch) { turn('spine_01', 0, this.hunch * .45); turn('spine_02', 0, this.hunch * .8); turn('spine_03', 0, this.hunch * .7); turn('neck_01', 0, this.hunch * .25); turn('Head', 0, -this.hunch * .75); }
     if (this.twist) for (const n of ['spine_01', 'spine_02', 'spine_03']) turn(n, 1, this.twist / 3);
     if (this.look || this.lookP) { turn('neck_01', 1, this.look * .4); turn('Head', 1, this.look * .55); turn('Head', 0, this.lookP); }
-    this.g.position.copy(pos); this.g.rotation.y = ry; this.sway.update(pos, ry, dt);
+    this.untwist(); this.g.position.copy(pos); this.g.rotation.y = ry; this.sway.update(pos, ry, dt);
   }
   point(bone, v, out) { this.bones[bone].updateWorldMatrix(true, false); return out.copy(v).applyMatrix4(this.bones[bone].matrixWorld); }
   reach(side, target, pole) { // braccio a due ossa verso un punto del mondo
     const a = this.bones['upperarm_' + side], b = this.bones['lowerarm_' + side], c = this.bones['hand_' + side]; c.updateWorldMatrix(true, false); const A = v1.setFromMatrixPosition(a.matrixWorld), Bp = v2.setFromMatrixPosition(b.matrixWorld), Cp = v3.setFromMatrixPosition(c.matrixWorld), l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(Cp), dir = v4.copy(target).sub(A), d = Math.min(dir.length(), (l1 + l2) * .998); dir.normalize(); const k = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), h = Math.sqrt(Math.max(0, 1 - k * k)) * l1, pl = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), E = A.clone().addScaledVector(dir, k * l1).addScaledVector(pl, h), tip = A.clone().addScaledVector(dir, d);
     const aim = (bone, from, to) => { bone.parent.getWorldQuaternion(q2); q3.copy(q2).invert(); bone.quaternion.premultiply(q3.multiply(q1.setFromUnitVectors(from, to)).multiply(q2)); bone.updateWorldMatrix(false, false); };
-    aim(a, Bp.clone().sub(A).normalize(), E.clone().sub(A).normalize()); b.updateWorldMatrix(false, false); c.updateWorldMatrix(false, false); const B2 = new T.Vector3().setFromMatrixPosition(b.matrixWorld), C2 = new T.Vector3().setFromMatrixPosition(c.matrixWorld); aim(b, C2.sub(B2).normalize(), tip.sub(B2).normalize());
+    aim(a, Bp.clone().sub(A).normalize(), E.clone().sub(A).normalize()); b.updateWorldMatrix(false, false); c.updateWorldMatrix(false, false); const B2 = new T.Vector3().setFromMatrixPosition(b.matrixWorld), C2 = new T.Vector3().setFromMatrixPosition(c.matrixWorld); aim(b, C2.sub(B2).normalize(), tip.sub(B2).normalize()); this.untwist();
   }
   set gone(v) { for (const m of this.mats) m.userData.u.uGone.value = v; } set flash(v) { for (const m of this.mats) m.userData.u.uHit.value = v; }
   dispose() { this.g.removeFromParent(); this.mixer.stopAllAction(); for (const m of this.mats) m.dispose(); this.sk?.dispose(); }

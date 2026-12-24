@@ -5,6 +5,7 @@ MH_ASSETS = pacchetto makehuman_system_assets_cc0 estratto.
 """
 from kit import *
 import json, functools
+from posa import AP, JA, JT, toA, toT
 D=os.environ.get('MH_DATA','/home/user/makehumancommunity/makehuman/makehuman/data')
 A=os.environ.get('MH_ASSETS','/tmp/claude-0/s/846333777859/scratchpad/mh/sys')
 def readobj(f):
@@ -42,7 +43,7 @@ def rot_between(a,b):
 def axrot(ax,t):
     ax=ax/np.linalg.norm(ax); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+math.sin(t)*K+(1-math.cos(t))*K@K
 class Human:
-    def __init__(s,sex='male',age=0.,weight=0.,muscle=0.,height=0.,race='caucasian',skin=None,morph={},grip=1.,photo=None,size=1.):
+    def __init__(s,sex='male',age=0.,weight=0.,muscle=0.,height=0.,race='caucasian',skin=None,morph={},grip=1.,photo=None,size=1.,collo=.012):
         V,s.uv,s.F,s.T,s.g=base(); V=V.copy(); s.sex=sex
         def add(n,k):
             if abs(k)>1e-4: i,d=target(n); V[i]+=d*k
@@ -61,7 +62,7 @@ class Human:
             else: add(n,k)
         s.V0=V*.1; s.VJ=s.V0; s.skinf=skin; s.info=None
         if photo: import face; s.V0,s.info=face.warp(s.V0,photo,size)
-        s.pose(grip)
+        s.collo=collo; s.pose(grip)
     # -------------------------------------------------- posa a T sul rig di gioco
     def pose(s,grip):
         V=s.V0; d,w=rig(); J=lambda n:s.VJ[d['joints'][n]].mean(0); hd=lambda b:J(d['bones'][b]['head']); tl=lambda b:J(d['bones'][b]['tail'])
@@ -85,10 +86,10 @@ class Human:
         M=np.zeros((len(BN),3,4)); T=np.eye(3)
         def aff(b,hs,ht,L): M[B0[b],:,:3]=L; M[B0[b],:,3]=ht-L@hs
         # busto: solo scala verticale a tratti e centratura in profondita'
-        ys=[hp[1],hd('spine03')[1],hd('spine02')[1],hd('spine01')[1],hd('neck01')[1],hd('head')[1]]; f=lambda y:np.interp(y,[hp[1],sh[1]],[.932,1.441]); yt=[f(y) for y in ys[:4]]+[1.482,1.565]; names=['pelvis','spine_01','spine_02','spine_03','neck_01']
+        ys=[hp[1],hd('spine03')[1],hd('spine02')[1],hd('spine01')[1],hd('neck01')[1],hd('head')[1]]; f=lambda y:np.interp(y,[hp[1],sh[1]],[.932,1.441]); yt=[f(y) for y in ys[:4]]+[1.482,1.565+s.collo]; names=['pelvis','spine_01','spine_02','spine_03','neck_01']
         for i,n in enumerate(names):
             sy=(yt[i+1]-yt[i])/(ys[i+1]-ys[i]); z0=mid(ys[i]) if i<4 else hd('neck01')[2]; z1=mid(min(ys[i+1],ys[3])) if i<3 else (hd('neck01')[2] if i==3 else hd('head')[2]); za,zb=[-.010,-.010,-.010,-.012,-.022,-.008][i:i+2]; L=np.diag([k,sy,k]); L[2,1]=((zb-za)-(z1-z0)*k)/(ys[i+1]-ys[i]); aff(n,V3(0,ys[i],z0),V3(0,yt[i],za),L)
-        aff('Head',hd('head'),V3(0,1.565,-.008),np.eye(3)*k*1.04)
+        aff('Head',hd('head'),V3(0,1.565+s.collo,-.008),np.eye(3)*k*1.04)
         for sd,S in(('l','L'),('r','R')):
             x=1 if S=='L' else -1; H=lambda n:hd(f'{n}.{S}')
             def seg(b,hs,ts,ht,tt,tw=0.):
@@ -98,7 +99,7 @@ class Human:
             idx,pk,md=H('finger2-1'),H('finger5-1'),H('finger3-1'); dh=md-wr; tm=V3(x*.1,0,0); R=rot_between(dh,tm); ac=R@(idx-pk); tw=math.atan2(-ac[1],ac[2])*(-1 if 0 else 1); ux=V3(1,0,0); best=min((tw,-tw),key=lambda q:-(axrot(ux,q)@ac)[2]); full=best*x
             seg('upperarm_'+sd,su,el,tu,te,full*.15); seg('lowerarm_'+sd,el,wr,te,th,full*.6); a=axrot(ux,best)@R; aff('hand_'+sd,wr,th,a*k)
             hpj,kn,an=H('upperleg01'),H('lowerleg01'),H('foot'); seg('thigh_'+sd,hpj,kn,tgt('thigh_'+sd),tgt('calf_'+sd)); seg('calf_'+sd,kn,an,tgt('calf_'+sd),tgt('foot_'+sd)); aff('foot_'+sd,an,tgt('foot_'+sd),np.eye(3)*k); aff('ball_'+sd,an,tgt('foot_'+sd),np.eye(3)*k)
-        s.M,s.W=M,W; s.P=s.lbs(V,W)
+        s.M,s.W=M,W; s.P=s.lbs(V,W); H4=np.concatenate([M,np.tile([[[0,0,0,1.]]],(len(M),1,1))],1); s.PA=np.einsum('nb,bij,nj->ni',W,(AP@H4)[:,:3],np.concatenate([V,np.ones((len(V),1))],1)); s.nofist=s.P.copy()
         # pugno: dita chiuse attorno a un manico lungo Z
         if grip:
             pj=lambda b,e:(M[B0['hand_'+('l' if b.endswith('L') else 'r')]]@np.append((hd if e==0 else tl)(b),1))
@@ -109,6 +110,10 @@ class Human:
                     for q,deg in((1,(62,66,68,70)[n-2]),(2,88),(3,48)): acc.append((f'finger{n}-{q}.{S}',math.radians(deg)*grip,V3(0,0,-x)))
                     s.curl(acc,fing,pj)
                 s.curl([(f'finger1-1.{S}',math.radians(34)*grip,V3(0,.15*x,x)),(f'finger1-2.{S}',math.radians(38)*grip,V3(0,.55*x,x)),(f'finger1-3.{S}',math.radians(52)*grip,V3(0,.9*x,.6*x))],fing,pj)
+        fm=np.linalg.norm(s.P-s.nofist,axis=1)>1e-6          # le dita seguono la mano: stessa chiusura in posa di bind
+        for sd,x in(('l',1),('r',-1)): k=fm&(s.P[:,0]*x>0); s.PA[k]=(np.concatenate([s.P[k],np.ones((k.sum(),1))],1)@AP[B0['hand_'+sd]].T)[:,:3]
+        # il deltoide della base e' alto e piatto: spalle che scendono, come nella foto
+        P0=s.PA; x=np.abs(P0[:,0]); g=lambda a,b,q:(lambda t:t*t*(3-2*t))(np.clip((q-a)/(b-a),0,1)); s.PA=P0.copy(); s.PA[:,1]-=np.interp(x,[.075,.09,.10,.11,.13,.15,.17,.19,.21,.23,.25,.27,.31],[0,.005,.011,.018,.023,.032,.036,.033,.031,.030,.028,.018,0])*g(1.27,1.44,P0[:,1])
         s.measure()
     def curl(s,chain,fing,pj):
         T=np.eye(4); Ts=[]
@@ -133,7 +138,7 @@ class Human:
     def part(s,keep,lev=1,lo_tris=2000,name='pelle',**k):
         """Porzione di corpo con la UV e la pelle originali. keep(P,W)->maschera di vertici."""
         m=np.zeros(len(s.P),bool); m[:s.nb]=keep(s.P[:s.nb],s.W[:s.nb]); fs=[i for i in s.g['body'] if all(m[j] for j in s.F[i])]
-        return s.piece(s.P,s.W,s.uv,[s.F[i] for i in fs],[s.T[i] for i in fs],lev,lo_tris,s.skinf,**k)
+        p=s.piece(s.PA,s.W,s.uv,[s.F[i] for i in fs],[s.T[i] for i in fs],lev,lo_tris,s.skinf,**k); p.space='A'; return p
     def piece(s,P,W,uv,F,T,lev,tris,img,**k):
         used=np.unique(np.concatenate([np.array(f) for f in F])); mp=-np.ones(len(P),int); mp[used]=np.arange(len(used)); o=obj(P[used],[[mp[j] for j in f] for f in F]); o.data.uv_layers.new(name='UVMap').data.foreach_set('uv',np.concatenate([uv[t] for t in T]).astype(np.float32).ravel())
         from scipy.spatial import cKDTree

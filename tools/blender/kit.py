@@ -203,11 +203,21 @@ def paint(p):
     P,N=pts(p.hi),nrm(p.hi); c=p.color(P,N) if callable(p.color) else np.tile(lin(p.color),(len(P),1)); c=np.clip(c,0,1 if not getattr(p,'image',None) else 4); me=p.hi.data
     a=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); q=np.ones((len(P),4),np.float32); q[:,:3]=c; a.data.foreach_set('color',q.ravel())
     r=p.gloss(P,N) if p.gloss else np.full(len(P),p.rough); g=me.attributes.new('Rgh','FLOAT','POINT'); g.data.foreach_set('value',np.asarray(r,np.float32)); me.materials.clear(); me.materials.append(material(p)); p.hi.data.shade_smooth()
+def bind(p):
+    """Dalla posa a T alla posa di bind, con gli stessi pesi usati in gioco. I pezzi gia' in bind passano intatti."""
+    from posa import toA
+    if getattr(p,'space','T')=='A': return
+    p.space='A'
+    if p.kind=='hair': p.v=toA(p.v,p.W); return
+    from scipy.spatial import cKDTree
+    L=pts(p.lo); wl=np.asarray(p.w(L),float); wl/=wl.sum(1)[:,None]+1e-9; A=toA(L,wl); H_=pts(p.hi); wh=np.asarray(p.w(H_),float); setpts(p.hi,toA(H_,wh)); setpts(p.lo,A); t=cKDTree(A)
+    def w(Q): d,i=t.query(Q,k=3); q=1/(d+1e-5)**2; return (wl[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
+    p.w=w
 def preview(pieces,path,cams,res=(700,900),samples=24):
     """Render Cycles della versione ad alta definizione: controllo visivo rapido."""
     sc=bpy.context.scene
-    hs=[p.object() for p in pieces if p.kind=='hair']; pieces=[p for p in pieces if p.kind!='hair']
-    for p in pieces: paint(p); p.lo.hide_render=True
+    [bind(p) for p in pieces if p.kind=='hair']; hs=[p.object() for p in pieces if p.kind=='hair']; pieces=[p for p in pieces if p.kind!='hair']
+    for p in pieces: paint(p); bind(p); p.lo.hide_render=True
     for o in bpy.data.objects:
         if o.type=='MESH' and o not in hs and o not in [p.hi for p in pieces]: o.hide_render=True
     w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.16,.18,.2,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.2
@@ -251,7 +261,7 @@ def hair_atlas(L,size=768):
         x,y,w,q=SLOT[h.slot]; u0,u1=np.clip(h.uv.min(0)-.004,0,1),np.clip(h.uv.max(0)+.004,0,1); H,Wd=h.img.shape[:2]; a=h.img[int((1-u1[1])*H):max(int((1-u0[1])*H),1),int(u0[0]*Wd):max(int(u1[0]*Wd),1)]; pr=a.copy(); pr[...,:3]*=a[...,3:]
         im=[np.asarray(Image.fromarray(pr[...,i]).resize((w-8,q-8),Image.LANCZOS)) for i in range(4)]; al=np.clip(im[3],0,1); mean=(a[...,:3]*a[...,3:]).sum((0,1))/a[...,3].sum(); rgb=np.stack([np.where(al>.02,im[i]/np.maximum(al,.02),mean[i]) for i in range(3)],-1)
         c[y:y+q,x:x+w,:3]=mean; c[y+4:y+q-4,x+4:x+w-4,:3]=rgb; c[y+4:y+q-4,x+4:x+w-4,3]=al
-        t=(h.uv-u0)/(u1-u0); uv=np.stack([(x+4+t[:,0]*(w-8))/1024,(y+4+(1-t[:,1])*(q-8))/1024],1); ix=np.argsort(-h.W,1)[:,:4]; ww=np.take_along_axis(h.W,ix,1); ww/=ww.sum(1)[:,None]+1e-9; lo_=np.zeros((len(h.v),4),np.uint8); lo_[:,0]=np.clip(getattr(h,'loose',np.zeros(len(h.v)))/.25*255,0,255); out.append((h.v,h.n,uv,ix,ww,h.F,lo_))
+        t=(h.uv-u0)/(u1-u0); uv=np.stack([(x+4+t[:,0]*(w-8))/1024,(y+4+(1-t[:,1])*(q-8))/1024],1); ix=np.argsort(-h.W,1,kind='stable')[:,:4]; ww=np.take_along_axis(h.W,ix,1); ww/=ww.sum(1)[:,None]+1e-9; lo_=np.zeros((len(h.v),4),np.uint8); lo_[:,0]=np.clip(getattr(h,'loose',np.zeros(len(h.v)))/.25*255,0,255); out.append((h.v,h.n,uv,ix,ww,h.F,lo_))
     im=Image.fromarray((np.clip(c,0,1)*255+.5).astype(np.uint8),'RGBA').resize((size,size),Image.LANCZOS); b=io.BytesIO(); im.save(b,'WEBP',quality=82,alpha_quality=80,method=6,exact=True); return out,b.getvalue()
 def cull(P,blk,n=26,thr=.08):
     """Toglie dalla versione leggera fodere e pelle che nessuno puo' vedere."""
@@ -270,20 +280,25 @@ def cull(P,blk,n=26,thr=.08):
                 if T.ray_cast(q,Vector(e.tolist()))[0] is None:
                     h+=1
                     if h>thr*n: vis[i]=True; break
+        for _ in range(getattr(p,'grow',2)):     # margine: cio' che il movimento puo' scoprire resta
+            kv=np.zeros(len(v),bool); kv[f[vis].ravel()]=True; q=np.unique(np.round(v,5),axis=0,return_inverse=True)[1].ravel(); w_=np.zeros(q.max()+1,bool); w_[q[kv]]=True; vis|=w_[q[f]].any(1)
         mt=[m.name if m else '' for m in p.lo.data.materials]
         if 'FODERA' in mt: mi=np.empty(len(f),np.int32); p.lo.data.polygons.foreach_get('material_index',mi); fod=mi==mt.index('FODERA')
         else: fod=np.zeros(len(f),bool)
         vis&=~fod; kv=np.zeros(len(v),bool); kv[f[vis].ravel()]=True; drop=~kv[f].any(1)|fod
         if drop.any() and not drop.all(): b=bmesh.new(); b.from_mesh(p.lo.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b,geom=[b.faces[i] for i in np.nonzero(drop)[0]],context='FACES'); b.to_mesh(p.lo.data); b.free()
 def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=20):
+    if os.environ.get('BOZZA'): size,ao_samples=768,6      # prova veloce
     import xatlas
+    from posa import split
     from PIL import Image
     hairs=[p for p in pieces if p.kind=='hair']; pieces=[p for p in pieces if p.kind!='hair']
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.use_denoising=False; sc.render.bake.margin=0; sc.render.bake.use_selected_to_active=True; sc.render.bake.use_clear=False; sc.view_settings.view_transform='Standard'
+    for p in pieces+hairs: (paint(p) if p.kind!='hair' else None); bind(p)
     cull([p for p in pieces if p.kind=='body'],pieces)
     at=xatlas.Atlas(); D=[]
     for p in pieces:
-        mod(p.lo,'TRIANGULATE'); bakemods(p.lo); v,n=pts(p.lo),nrm(p.lo); f=np.empty(len(p.lo.data.polygons)*3,np.int32); p.lo.data.polygons.foreach_get('vertices',f); f=f.reshape(-1,3); D.append((v,n,f)); at.add_mesh((v*p.dens).astype(np.float32),f.astype(np.uint32),n.astype(np.float32))
+        mod(p.lo,'TRIANGULATE'); bakemods(p.lo); v,n=pts(p.lo),nrm(p.lo); n=p.nfix(v) if hasattr(p,'nfix') else n; f=np.empty(len(p.lo.data.polygons)*3,np.int32); p.lo.data.polygons.foreach_get('vertices',f); f=f.reshape(-1,3); D.append((v,n,f)); at.add_mesh((v*p.dens).astype(np.float32),f.astype(np.uint32),n.astype(np.float32))
     co=xatlas.ChartOptions(); co.max_cost=3.5; po=xatlas.PackOptions(); po.resolution=size; po.padding=4; po.bilinear=True; at.generate(co,po)
     if at.atlas_count>1: raise SystemExit('atlante pieno')
     ims={k:bpy.data.images.new(k,size,size,alpha=True,float_buffer=False,is_data=k!='c') for k in 'cnar'}
@@ -293,18 +308,18 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
         if o not in keep: o.hide_render=True
     G_={}; lows=[]
     for i,p in enumerate(pieces):
-        paint(p); vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; w=p.w(v); lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
+        vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; w=split(v,p.w(v)); lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
         lo.data.shade_smooth(); lo.data.normals_split_custom_set_from_vertices(B(n).tolist()); m=bpy.data.materials.new('b'); m.use_nodes=True; tx=m.node_tree.nodes.new('ShaderNodeTexImage'); lo.data.materials.append(m); lo.hide_render=True; lows.append((lo,m,tx))
         ix=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,ix,1); ww/=ww.sum(1)[:,None]+1e-9; G_.setdefault(p.kind,[]).append((v,n,uv,ix,ww,F,clothattr(p,v)))
     for i,p in enumerate(pieces):
-        lo,m,tx=lows[i]; lo.hide_render=False; bpy.ops.object.select_all(action='DESELECT'); p.hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active=lo; m.node_tree.nodes.active=tx; met=p.metal; k=dict(use_selected_to_active=True,cage_extrusion=ext,max_ray_distance=ext*2.6,margin=0,use_clear=False)
+        lo,m,tx=lows[i]; tw=[z.hi for z in pieces if getattr(z,'twin',0) is p or getattr(p,'twin',0) is z]; [setattr(z,'hide_render',True) for z in tw]; lo.hide_render=False; bpy.ops.object.select_all(action='DESELECT'); p.hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active=lo; m.node_tree.nodes.active=tx; met=p.metal; k=dict(use_selected_to_active=True,cage_extrusion=getattr(p,'ext',ext),max_ray_distance=getattr(p,'ext',ext)*2.6,margin=0,use_clear=False)
         for key,t,sm in(('c','EMIT',4),('n','NORMAL',4),('a','AO',ao_samples),('r','ROUGHNESS',1)):
             tx.image=ims[key]; sc.cycles.samples=sm; hm=p.hi.data.materials[0].node_tree; b=hm.nodes['Principled BSDF']; out=next(x for x in hm.nodes if x.type=='OUTPUT_MATERIAL')
             if t=='EMIT':                       # colore puro anche per i metalli
                 e=hm.nodes.new('ShaderNodeEmission'); a=next(x for x in hm.nodes if x.label=='COL'); hm.links.new(a.outputs[0],e.inputs[0]); hm.links.new(e.outputs[0],out.inputs[0])
             bpy.ops.object.bake(type=t,**k)
             if t=='EMIT': hm.links.new(b.outputs[0],out.inputs[0])
-        lo.hide_render=True
+        lo.hide_render=True; [setattr(z,'hide_render',False) for z in tw]
     from scipy.ndimage import distance_transform_edt
     def arr(k): a=np.empty(size*size*4,np.float32); ims[k].pixels.foreach_get(a); return a.reshape(size,size,4)[::-1]
     c,n,a,r=[arr(k) for k in 'cnar']
@@ -319,6 +334,20 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     for i,p in enumerate(pieces):
         if getattr(p,'noao',False): [dr.polygon([tuple(q) for q in at[i][2][t]*size],fill=255,outline=255) for t in at[i][1]]
     a=np.maximum(a,(np.asarray(mi)/255.)[...,None]*.96)
+    miss=(c[...,3]<.5)|(n[...,2]<.35)
+    if miss.any():                               # raggi a vuoto (cavallo, ascelle, orli): colore dal vertice denso piu' vicino, normale liscia
+        from scipy.spatial import cKDTree
+        from face import raster
+        for i,p in enumerate(pieces):
+            if getattr(p,'image',None): continue
+            vm,F,uv=at[i]; F=F.astype(int); v=D[i][0][vm]; T=None
+            for t in F:
+                r_uv=raster(np.stack([uv[t][:,0],1-uv[t][:,1]],1),size)
+                if r_uv is None: continue
+                y,x,bc=r_uv; k=miss[y,x]&(bc.min(1)>-.6)
+                if not k.any(): continue
+                if T is None: T=cKDTree(pts(p.hi)); vc=np.empty(len(p.hi.data.vertices)*4,np.float32); p.hi.data.color_attributes['Col'].data.foreach_get('color',vc); vc=np.clip(vc.reshape(-1,4)[:,:3],0,1)**(1/2.2)
+                y,x=y[k],x[k]; c[y,x,:3]=vc[T.query(bc[k]@v[t])[1]]; c[y,x,3]=1; n[y,x]=(.5,.5,1,1); a[y,x]=np.maximum(a[y,x],.7); r[y,x]=p.rough
     ok=(c[...,3]>.5)&(n[...,2]>.3); k=distance_transform_edt(~ok,return_distances=False,return_indices=True); c,n,a,r,met=[x[k[0],k[1]] for x in(c,n,a,r,met)]
     # l'AO entra in parte anche nel colore: su telefono le ombre di contatto devono leggersi
     col=c[...,:3]*(.62+.38*a[...,:1]); orm=np.stack([a[...,0],r[...,0],met],-1)
