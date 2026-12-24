@@ -1,7 +1,7 @@
 // Pelle a centri di rotazione (Le e Hodgins 2016): ogni vertice fra piu' ossa gira attorno al proprio centro, calcolato in tools/optimize.mjs.
 // Spalle, gomiti, anche e ginocchia tengono il volume; lo skinning lineare di three.js le strozza.
 import { Quaternion, Vector3, Matrix4, Vector4 } from 'three';
-export const BONES = 32, COR = 2.5; // COR: scala dell'attributo _cor (int16 normalizzato)
+export const BONES = 57, COR = 2.5; // COR: scala dell'attributo _cor (int16 normalizzato)
 export const SKIN_VERT = `
 #ifdef USE_SKINNING
 uniform vec4 uBQ[${BONES}]; uniform float uBS; attribute vec4 _cor;

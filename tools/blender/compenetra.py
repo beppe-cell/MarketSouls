@@ -51,7 +51,7 @@ class Modello:
                 z0=np.arctan2(v@fw,k*(v@sd)); z1=z0+max(0,-20*D-z0)*.85*(1-sst(60*D,120*D,lift)); t=E0+(e-E0)*g if e>E0 else e
                 if t!=e or z1!=z0: w=(sd*k*np.cos(z1)+fw*np.sin(z1))*np.cos(t)+up*np.sin(t); z=np.append(np.cross(v,w),1+v@w); z/=np.linalg.norm(z); c2=qx(z,c); u=qx(cj(c2),qx(c,u)); c=c2
                 o=np.arctan2(k*(a@sd),-a@up)
-                if 0<o<70*D: z=-k*o*.30*(1-sst(35*D,70*D,o))*(1-sst(45*D,80*D,lift)); u=qx(cj(c),qx(np.append(fw*np.sin(z/2),np.cos(z/2)),qx(c,u)))
+                if -20*D<o<70*D: z=(-k*max(0,o)*.30+k*(3*D if getattr(s,'L',None) else 0))*(1-sst(35*D,70*D,o))*(1-sst(45*D,80*D,lift)); u=qx(cj(c),qx(np.append(fw*np.sin(z/2),np.cos(z/2)),qx(c,u)))
                 pose[kc]=c; pose[ku]=u
         if pose and s.gobba:                     # gobba, come hunch() in src/shoulders.js
             def su(b):

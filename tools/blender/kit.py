@@ -163,15 +163,16 @@ def w_skirt(P,k=.8,y0=1.0,y1=.62):
     W=w_body(np.stack([P[:,0],np.maximum(P[:,1],1.0),P[:,2]],1)); t=(1-ss(y1,y0,P[:,1]))*k; s=ss(-.1,.1,P[:,0]); W*=(1-t)[:,None]; W[:,BN.index('thigh_l')]+=t*s; W[:,BN.index('thigh_r')]+=t*(1-s); return W
 
 # ---------------------------------------------------------------- pezzi e bake
+FITTO=float(os.environ.get('FITTO','3'))   # densita' della maglia: moltiplica i triangoli chiesti da ogni pezzo
 class Piece:
     def __init__(s,o,tris,color,rough=.85,metal=0.,w=w_body,dens=1.,bump=(300,.12),lo=None,kind='body',sym=False,gloss=None):
         import sys; q=sys._getframe(1); q=q.f_back if q.f_code.co_name=='capo' else q; s.nome=q.f_code.co_name
-        s.hi,s.tris,s.color,s.rough,s.metal,s.w,s.dens,s.bump,s.kind,s.gloss=o,tris,color,rough,metal,w,dens,bump,kind,gloss
+        tris=int(tris*FITTO); s.hi,s.tris,s.color,s.rough,s.metal,s.w,s.dens,s.bump,s.kind,s.gloss=o,tris,color,rough,metal,w,dens,bump,kind,gloss
         if lo is None:
             lo=copy(o); mod(lo,'TRIANGULATE'); bakemods(lo); n=len(lo.data.polygons)
             if n>tris: mod(lo,'DECIMATE',ratio=tris/n,use_symmetry=sym); bakemods(lo)
         s.lo=lo
-FAB={420:3,520:1,700:1,620:2,560:2}   # 1 maglia, 2 saia, 3 lana
+FAB={420:3,520:1,700:1,620:2,560:2}   # 1 jersey, 2 saia, 3 feltro o spugna, 4 maglia grossa; 20 grezzo = pelle
 def loosen(p,top,bot,amp):
     """Quanto il lembo oscilla in gioco: zero a quota top, amp metri a quota bot."""
     p.loose=(top,bot,amp); return p
@@ -179,7 +180,8 @@ def clothattr(p,v,w=None,i=0):
     """x: quanto ondeggia; y: tipo di tessuto; z: ordine dello strato; w: distanza da tenere dalle gambe (0 = nessuna spinta)."""
     c=np.zeros((len(v),4),np.uint8); l=getattr(p,'loose',None)
     if l: c[:,0]=np.clip(ss(l[0],l[1],v[:,1])*l[2]/.25*255,0,255)
-    if p.bump and p.rough>=.6 and not getattr(p,'image',None): c[:,1]=FAB.get(p.bump[0],0)*60
+    if p.bump and p.rough>=.6 and not getattr(p,'image',None): c[:,1]=(getattr(p,'fab',None) or FAB.get(p.bump[0],0))*60
+    elif p.kind=='body' and getattr(p,'image',None): c[:,1]=20
     c[:,2]=min(255,i*10); sc_=getattr(p,'scosta',0)
     if sc_ and w is not None: from glb import BN; arm=w[:,[k for k,b in enumerate(BN) if b.startswith(('upperarm','lowerarm','hand','clavicle'))]].sum(1); c[:,3]=np.where((arm<.15)&(v[:,1]<1.02),np.clip(sc_/.04*255,1,255),0)
     return c
@@ -323,18 +325,26 @@ class Hair:
     def object(s):
         o=obj(s.v,s.F,'hair'); li=np.empty(len(o.data.loops),np.int32); o.data.loops.foreach_get('vertex_index',li); o.data.uv_layers.new(name='UVMap').data.foreach_set('uv',s.uv[li].astype(np.float32).ravel()); H,Wd=s.img.shape[:2]; im=bpy.data.images.new('h',Wd,H,alpha=True); im.pixels.foreach_set(s.img[::-1].astype(np.float32).ravel()); m=bpy.data.materials.new('h'); m.use_nodes=True; N=m.node_tree.nodes; b=N['Principled BSDF']; t=N.new('ShaderNodeTexImage'); t.image=im; m.node_tree.links.new(t.outputs[0],b.inputs['Base Color']); m.node_tree.links.new(t.outputs[1],b.inputs['Alpha']); b.inputs['Roughness'].default_value=.62; b.inputs['Specular IOR Level'].default_value=.22; o.data.materials.append(m); o.data.shade_smooth(); return o
 SLOT=dict(hair=(0,0,1024,768),brow=(0,768,512,256),lash=(512,768,512,256))
-def hair_atlas(L,size=768):
+def quattro(w):
+    """Quattro ossa per vertice senza scalini: si toglie a tutte il peso della quinta, cosi' chi esce dalla lista ci arriva gia' a zero."""
+    ix=np.argsort(-w,1,kind='stable'); q=np.take_along_axis(w,ix[:,:5],1); ww=np.maximum(q[:,:4]-q[:,4:5],0); ww/=ww.sum(1)[:,None]+1e-9; return ix[:,:4],ww
+def filo(h):
+    """Direzione del pelo per vertice (dalla radice alla punta), in codifica ottaedrica a due byte: serve al riflesso dei capelli."""
+    F=np.asarray(h.F); a,b,c=h.v[F[:,0]],h.v[F[:,1]],h.v[F[:,2]]; ua,ub,uc=h.uv[F[:,0]],h.uv[F[:,1]],h.uv[F[:,2]]; e1,e2,d1,d2=b-a,c-a,ub-ua,uc-ua; t=(e1*d2[:,:1]-e2*d1[:,:1])*np.sign(d2[:,1]*d1[:,0]-d1[:,1]*d2[:,0]+1e-20)[:,None]; T=np.zeros_like(h.v); [np.add.at(T,F[:,i],-t) for i in range(3)]
+    n=T/(np.abs(T).sum(1)[:,None]+1e-20); q=n[:,:2].copy(); k=n[:,2]<0; q[k]=((1-np.abs(n[:,1::-1]))*np.where(n[:,:2]>=0,1,-1))[k]; return np.clip((q*.5+.5)*255+.5,0,255).astype(np.uint8)
+def hair_atlas(L,size=1024):
     from PIL import Image
     c=np.zeros((1024,1024,4),np.float32); out=[]
     for h in L:
         x,y,w,q=SLOT[h.slot]; u0,u1=np.clip(h.uv.min(0)-.004,0,1),np.clip(h.uv.max(0)+.004,0,1); H,Wd=h.img.shape[:2]; a=h.img[int((1-u1[1])*H):max(int((1-u0[1])*H),1),int(u0[0]*Wd):max(int(u1[0]*Wd),1)]; pr=a.copy(); pr[...,:3]*=a[...,3:]
         im=[np.asarray(Image.fromarray(pr[...,i]).resize((w-8,q-8),Image.LANCZOS)) for i in range(4)]; al=np.clip(im[3],0,1); mean=(a[...,:3]*a[...,3:]).sum((0,1))/a[...,3].sum(); rgb=np.stack([np.where(al>.02,im[i]/np.maximum(al,.02),mean[i]) for i in range(3)],-1)
         c[y:y+q,x:x+w,:3]=mean; c[y+4:y+q-4,x+4:x+w-4,:3]=rgb; c[y+4:y+q-4,x+4:x+w-4,3]=al
-        t=(h.uv-u0)/(u1-u0); uv=np.stack([(x+4+t[:,0]*(w-8))/1024,(y+4+(1-t[:,1])*(q-8))/1024],1); ix=np.argsort(-h.W,1,kind='stable')[:,:4]; ww=np.take_along_axis(h.W,ix,1); ww/=ww.sum(1)[:,None]+1e-9; lo_=np.zeros((len(h.v),4),np.uint8); lo_[:,0]=np.clip(getattr(h,'loose',np.zeros(len(h.v)))/.25*255,0,255); out.append((h.v,h.n,uv,ix,ww,h.F,lo_))
+        t=(h.uv-u0)/(u1-u0); uv=np.stack([(x+4+t[:,0]*(w-8))/1024,(y+4+(1-t[:,1])*(q-8))/1024],1); ix,ww=quattro(h.W); lo_=np.zeros((len(h.v),4),np.uint8); lo_[:,0]=np.clip(getattr(h,'loose',np.zeros(len(h.v)))/.25*255,0,255); lo_[:,1:3]=filo(h); out.append((h.v,h.n,uv,ix,ww,h.F,lo_))
     im=Image.fromarray((np.clip(c,0,1)*255+.5).astype(np.uint8),'RGBA').resize((size,size),Image.LANCZOS); b=io.BytesIO(); im.save(b,'WEBP',quality=82,alpha_quality=80,method=6,exact=True); return out,b.getvalue()
 def cull(P,blk,n=26,thr=.08):
     """Toglie dalla versione leggera fodere e pelle che nessuno puo' vedere."""
     from mathutils.bvhtree import BVHTree
+    from posa import JA
     V=[];F=[];o=0
     for p in blk:
         mod(p.lo,'TRIANGULATE'); bakemods(p.lo); v=pts(p.lo); f=np.empty(len(p.lo.data.polygons)*3,np.int32); p.lo.data.polygons.foreach_get('vertices',f); V.append(v); F.append(f.reshape(-1,3)+o); o+=len(v)
@@ -349,6 +359,8 @@ def cull(P,blk,n=26,thr=.08):
                 if T.ray_cast(q,Vector(e.tolist()))[0] is None:
                     h+=1
                     if h>thr*n: vis[i]=True; break
+        for q in 'lr':                           # dentro la manica larga si guarda da sotto: il polso resta intero per 13 cm
+            e,w=JA['lowerarm_'+q],JA['hand_'+q]; d=(w-e)/np.linalg.norm(w-e); r=c-w; z=r@d; vis|=(z>-.13)&(z<.03)&(np.linalg.norm(r-z[:,None]*d,axis=1)<.055)
         for _ in range(getattr(p,'grow',2)):     # margine: cio' che il movimento puo' scoprire resta
             kv=np.zeros(len(v),bool); kv[f[vis].ravel()]=True; q=np.unique(np.round(v,5),axis=0,return_inverse=True)[1].ravel(); w_=np.zeros(q.max()+1,bool); w_[q[kv]]=True; vis|=w_[q[f]].any(1)
         mt=[m.name if m else '' for m in p.lo.data.materials]
@@ -356,7 +368,7 @@ def cull(P,blk,n=26,thr=.08):
         else: fod=np.zeros(len(f),bool)
         vis&=~fod; kv=np.zeros(len(v),bool); kv[f[vis].ravel()]=True; drop=~kv[f].any(1)|fod
         if drop.any() and not drop.all(): b=bmesh.new(); b.from_mesh(p.lo.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b,geom=[b.faces[i] for i in np.nonzero(drop)[0]],context='FACES'); b.to_mesh(p.lo.data); b.free()
-def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=20):
+def bake(name,pieces,size=2048,skinned=True,path=None,q=84,ext=.006,ao_samples=20):
     PROVA=os.environ.get('PROVA','0')!='0'                       # solo geometria e pesi, per compenetra.py
     if PROVA: size=512
     if os.environ.get('BOZZA'): size,ao_samples=768,6      # prova veloce
@@ -372,7 +384,7 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     at=xatlas.Atlas(); D=[]
     for p in pieces:
         mod(p.lo,'TRIANGULATE'); bakemods(p.lo); v,n=pts(p.lo),nrm(p.lo); n=p.nfix(v) if hasattr(p,'nfix') else n; f=np.empty(len(p.lo.data.polygons)*3,np.int32); p.lo.data.polygons.foreach_get('vertices',f); f=f.reshape(-1,3); D.append((v,n,f)); at.add_mesh((v*p.dens).astype(np.float32),f.astype(np.uint32),n.astype(np.float32))
-    co=xatlas.ChartOptions(); co.max_cost=3.5; po=xatlas.PackOptions(); po.resolution=size; po.padding=4; po.bilinear=True; at.generate(co,po)
+    co=xatlas.ChartOptions(); co.max_cost=3.5; po=xatlas.PackOptions(); po.resolution=size; po.padding=6; po.bilinear=True; at.generate(co,po)
     if at.atlas_count>1: raise SystemExit('atlante pieno')
     ims={k:bpy.data.images.new(k,size,size,alpha=True,float_buffer=False,is_data=k!='c') for k in 'cnar'}
     for im in ims.values(): im.generated_color=(0,0,0,0)
@@ -381,9 +393,9 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
         if o not in keep: o.hide_render=True
     G_={}; lows=[]
     for i,p in enumerate(pieces):
-        vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; w=split(v,p.w(v)); lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
+        vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; w=split(v,p.w(v),n,getattr(p,'dita',None)); lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
         lo.data.shade_smooth(); lo.data.normals_split_custom_set_from_vertices(B(n).tolist()); m=bpy.data.materials.new('b'); m.use_nodes=True; tx=m.node_tree.nodes.new('ShaderNodeTexImage'); lo.data.materials.append(m); lo.hide_render=True; lows.append((lo,m,tx))
-        ix=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,ix,1); ww/=ww.sum(1)[:,None]+1e-9; G_.setdefault(p.kind,[]).append((v,n,uv,ix,ww,F,clothattr(p,v,w,i+1)))
+        ix,ww=quattro(w); G_.setdefault(p.kind,[]).append((v,n,uv,ix,ww,F,clothattr(p,v,w,i+1)))
     for i,p in enumerate(pieces if not PROVA else []):
         lo,m,tx=lows[i]; tw=[z.hi for z in pieces if getattr(z,'twin',0) is p or getattr(p,'twin',0) is z]; [setattr(z,'hide_render',True) for z in tw]; lo.hide_render=False; bpy.ops.object.select_all(action='DESELECT'); p.hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active=lo; m.node_tree.nodes.active=tx; met=p.metal; k=dict(use_selected_to_active=True,cage_extrusion=getattr(p,'ext',ext),max_ray_distance=getattr(p,'ext',ext)*2.6,margin=0,use_clear=False)
         for key,t,sm in(('c','EMIT',4),('n','NORMAL',4),('a','AO',ao_samples),('r','ROUGHNESS',1)):
@@ -406,6 +418,7 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     met=np.asarray(mi)/255.; mi=Image.new('L',(size,size),0); dr=ImageDraw.Draw(mi)
     for i,p in enumerate(pieces):
         if getattr(p,'noao',False): [dr.polygon([tuple(q) for q in at[i][2][t]*size],fill=255,outline=255) for t in at[i][1]]
+        if getattr(p,'aomin',0): [dr.polygon([tuple(q) for q in at[i][2][t]*size],fill=int(p.aomin/.96*255),outline=int(p.aomin/.96*255)) for t in at[i][1]]
     a=np.maximum(a,(np.asarray(mi)/255.)[...,None]*.96)
     miss=(c[...,3]<.5)|(n[...,2]<.35)
     if miss.any() and not PROVA:                               # raggi a vuoto (cavallo, ascelle, orli): colore dal vertice denso piu' vicino, normale liscia
@@ -428,4 +441,4 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     hi=None
     if hairs: G_['hair'],hi=hair_atlas(hairs)
     print(name,'visibili',sum(len(g[5]) for q in G_.values() for g in q),'tri',flush=True)
-    write(name,G_,([] if hi is None else [])+[enc(col),enc(n[...,:3]),enc(orm,size//2)]+([hi] if hi else []),path or (os.environ.get('USCITA') or f'{ROOT}/assets/'+('hi' if skinned else ''))+'/'+name+'.glb',skinned,EX)
+    write(name,G_,([] if hi is None else [])+[enc(col),enc(n[...,:3]),enc(orm,size//2)]+([hi] if hi else []),path or (os.environ.get('USCITA') or f'{ROOT}/assets/'+('hi' if skinned else ''))+'/'+name+'.glb',skinned,EX,next((p.dita.T for p in pieces if hasattr(p,'dita')),None) if skinned else None)

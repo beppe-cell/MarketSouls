@@ -30,18 +30,21 @@ class Look:
         s.line=(0,0,0); s.P=[]; s._skin=(col,gl,neck,arms,legs,ec_tint(eyetint)); s.eye=eye; s.lash=lash; s.bf=bf; s.browc=browc
     def photo(s):
         """Pelle da foto: niente trucco dipinto sopra, sopracciglia comprese."""
-        c,g,n,a,l,e=s._skin; from face import MAP,earpts; A_=s.h.PA; q=lambda i:(A_[MAP['I'][i]]*MAP['W'][i][:,None]).sum(0); lb=np.array([(q(i)+q(j))/2 for i,j in((78,78),(81,178),(13,14),(311,402),(308,308))]); ea=A_[earpts(s.h.V0)]
+        c,g,n,a,l,e=s._skin; from face import MAP; A_=s.h.PA; q=lambda i:(A_[MAP['I'][i]]*MAP['W'][i][:,None]).sum(0); lb=np.array([(q(i)+q(j))/2 for i,j in((78,78),(81,178),(13,14),(311,402),(308,308))]); from human import target; ore=[]
+        for sd in 'lr': i_,d_=target(f'ears/{sd}-ear-wing-incr'); d_=np.linalg.norm(d_,axis=1); ore.append(A_[i_[d_>.12*d_.max()]])
         def cavo(P,N):                           # orlo interno delle labbra e conca dell'orecchio: la luce di taglio non deve entrarci
             x=P[:,0]; o_=np.argsort(lb[:,0]); y=np.interp(x,lb[o_,0],lb[o_,1]); z=np.interp(x,lb[o_,0],lb[o_,2]); d=P[:,1]-y; k=ss(lb[:,0].min()-.001,lb[:,0].min()+.003,x)*ss(lb[:,0].max()+.001,lb[:,0].max()-.003,x)*(P[:,2]>z-.03)
             m=k*np.maximum(ss(.35,.70,N[:,1])*ss(-.0045,-.0025,d)*ss(.003,.001,d),ss(-.35,-.70,N[:,1])*ss(.0045,.0025,d)*ss(-.003,-.001,d))
-            for r in(ea[:5],ea[5:]):
-                sg=np.sign(r[0,0]); c=V3(r[3,0]*.5+r[4,0]*.5,r[0,1]*.42+r[1,1]*.58,r[3,2]*.62+r[2,2]*.38); w=ss(1.15,.55,np.sqrt(((P[:,1]-c[1])/.0125)**2+((P[:,2]-c[2])/.0085)**2))*(P[:,0]*sg>s.h.hw-.02); m=np.maximum(m,w*.85)
+            for r in ore:
+                sg=np.sign(r[0,0]); a_,b_=r.min(0),r.max(0); c=V3(0,a_[1]*.55+b_[1]*.45,b_[2]*.70+a_[2]*.30); w=ss(1.15,.55,np.sqrt(((P[:,1]-c[1])/.0125)**2+((P[:,2]-c[2])/.0085)**2))*(P[:,0]*sg>s.h.hw-.02); m=np.maximum(m,w*.85)
             return np.repeat((1-.82*m)[:,None],3,1)
         s._skin=(cavo,g,n,a,l,e); s.foto=True
     def flesh(s,hands=True):
         h=s.h; col,gl,neck,arms,legs,et=s._skin
-        P=[h.part(lambda P,W:((W[:,ix('Head')]+W[:,ix('neck_01')]>.30)|((P[:,1]>neck)&(np.abs(P[:,0])<.13)&(P[:,2]>-.12))),lev=2,lo_tris=4400,color=col,gloss=gl,dens=2.9,bump=(1300,.05))]
-        if hands: P.append(h.part(lambda P,W:(np.abs(P[:,0])>arms)&(P[:,1]>1.2),lev=2,lo_tris=2100,color=col,gloss=gl,dens=1.1,bump=(900,.06)))
+        P=[h.part(lambda P,W:((W[:,ix('Head')]+W[:,ix('neck_01')]>.30)|((P[:,1]>neck)&(np.abs(P[:,0])<.13)&(P[:,2]>-.12))),lev=2,lolev=1,lo_tris=4400,color=col,gloss=gl,dens=2.9,bump=(1300,.05))]
+        if hands:
+            from mani import Mani
+            m=Mani(h,ss(.55,.92,np.array(h.age))*1.); P.append(h.part(lambda P,W:(np.abs(P[:,0])>arms)&(P[:,1]>1.2),lev=3,lolev=2,rilievo=m.rilievo,fitto=h.dita.quota,lo_tris=4000,color=lambda P,N:m.tinta(P,col(P,N)),gloss=lambda P,N:m.lucido(P,gl(P,N)),dens=2.3,bump=(900,.06))); P[-1].aomin=.62; P[-1].grow=9   # nella manica la pelle non diventa un buco nero e il polso continua
         if legs: P.append(h.part(lambda P,W:(P[:,1]<.62)&(P[:,1]>.055),lev=1,lo_tris=700,color=lambda P,N:np.tile(V3(.62,.50,.42),(len(P),1)),rough=.6,dens=.7))
         q=h.proxy(A+'/eyes/low-poly/low-poly.mhclo'); P.append(h.piece(*q,2,340,EYE(s.eye),color=et,rough=.16,bump=None,dens=3.0,kind='eyes'))
         if not getattr(s,'foto',0): P.append(Hair(h,s.bf+'.mhclo',s.bf+'.png',s.browc,'brow'))
@@ -105,7 +108,8 @@ def headmesh(L):
 def uniform(L,wear=.0,pants=None,top=None,**k):
     """Divisa: felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche."""
     P=divisa(L.h,pants=pants,tint=top,wear=wear,**k); L.tr,L.sw=P[0],P[1]; L.o=[L.sw.hi]
-    return P+safety()
+    from scarpe import calzini
+    return P+[calzini(L.h)]+safety()
 def sottocollo(L,P,davanti=1.):
     """La pelle sotto lo scollo rientra: niente spalla che buca la felpa."""
     from sarto import gola
@@ -145,9 +149,9 @@ def testa_tobia():
         d=p-V3(.012,L.top-.012,z0-.045); f=V3(d[0]*1.1-.03,-.02,d[2]); f/=np.linalg.norm(f)+1e-9; s_=ss(L.top-.045,L.top-.095,p[1]); fr=ss(z0+.03,z0+.075,p[2]); return f*(1-s_)+V3(.06*np.sign(p[0]),-1.,-.40+.75*bs(p))*s_*(1-fr)+V3(-.55,-.10,.45)*fr
     im=os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),'capelli_tobia.png'); t=face.capelli(L.h,RF+'tobia_volto.npz',RF+'tobia_volto.jpg',756,m,im,(665,861,840,1006)); cap=chioma(L,lambda P:m(P)-.011,t,im); L.P.append(cap); bv=cap.base; mh=lambda P:m(P)-.003-.012*ss(L.ey-.015,L.ey-.055,P[:,1])*ss(z0-.004,z0-.024,P[:,2]); hl=lambda p:(.026+.023*ss(L.ey+.035,L.ey+.095,p[1]))*(1-.62*bs(p))   # sfumatura bassa sulla nuca
     su=lambda P:np.minimum(mh(P),P[:,1]-L.ey-.075)   # in cima: ciocche piu' lunghe e spettinate
-    for sd,n,off,lift,w,ln,mk in((1,330,(.000,.003),.08,.010,1.,mh),(5,170,(.001,.005),.20,.008,1.05,mh),(7,150,(.002,.007),.38,.010,1.15,su),(8,90,(.003,.008),.50,.005,1.2,mh)): L.P.append(Cards(L.h,bv,roots(L,n,mk,sd),flow,lambda p:hl(p)*ln,'#1f1813',width=w,lift=lambda p,q=lift:q*(1-.75*bs(p)),seg=6,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.35,5.0),coh=.45))
-    te=lambda P:np.min([P[:,1]-L.ey+.016,L.ey+.050-P[:,1],np.abs(P[:,0])-.050,z0+.034-P[:,2],P[:,2]-z0+.012,m(P)+.026],0)-.004   # tempie e basette: peli corti dove la foto sfuma
-    L.P.append(Cards(L.h,bv,roots(L,230,te,11),lambda p,n:V3(.05*np.sign(p[0]),-1.,-.45),lambda p:.0085+.006*float(ss(-.012,.0,m(p[None])[0])),'#1f1813',width=.0045,lift=lambda p:.05,seg=2,curl=.02,grav=.2,off=(.0,.0012),seed=11,tight=4.,wave=(.1,5.0),coh=.7))
+    for sd,n,off,lift,w,ln,mk in((1,620,(.000,.003),.07,.0085,1.,mh),(5,330,(.001,.005),.18,.0060,1.05,mh),(12,420,(.001,.005),.20,.0075,1.10,su),(7,240,(.002,.007),.34,.0050,1.18,su),(8,150,(.003,.008),.50,.0028,1.25,mh)): L.P.append(Cards(L.h,bv,roots(L,n,mk,sd),flow,lambda p:hl(p)*ln,'#1f1813',width=w,lift=lambda p,q=lift:q*(1-.75*bs(p)),seg=5,curl=.10,grav=.35,off=off,seed=sd,tight=4.,wave=(.35,5.0),coh=.45))
+    te=lambda P:np.min([P[:,1]-L.ey+.016,L.ey+.066-P[:,1],np.abs(P[:,0])-.050,z0+.034-P[:,2],P[:,2]-z0+.014,m(P)+.030],0)-.004   # tempie e basette: peli corti dove la foto sfuma
+    L.P.append(Cards(L.h,bv,roots(L,460,te,11),lambda p,n:V3(.05*np.sign(p[0]),-1.,-.45),lambda p:.0085+.006*float(ss(-.012,.0,m(p[None])[0])),'#1f1813',width=.0045,lift=lambda p:.05,seg=2,curl=.02,grav=.2,off=(.0,.0012),seed=11,tight=4.,wave=(.1,5.0),coh=.7))
     return L,L.flesh()
 def tobia():
     """Il commesso 0417: un dipendente qualunque. Felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche, mani nude."""
@@ -157,7 +161,7 @@ def old_man(alive,v):
     L.line=(0,.03,0); hv=L.bv(); L.P.append(Cards(L.h,hv,roots(L,250,lambda P:np.minimum(scalp_line(L,P,0,.03,0),(L.ey+(.062 if not alive else .2)-P[:,1])),1),lambda p,n:V3(0,-.9,-.55),.034,'#c2bdb1',width=.011,lift=.10,seg=4,curl=.1,grav=.6,off=(.0015,.007),seed=2)); return L
 def fibers(paths,r,h,h2,tris,w=w_head,dens=1.4,vox=.0022,rough=.5):
     """Peli veri sulla versione densa, guscio semplificato su quella leggera."""
-    hi=join([tube(p,r*np.linspace(1,.25,len(p)),n=5,smooth=9) for p in paths]); lo=copy(hi); mod(lo,'REMESH',mode='VOXEL',voxel_size=vox); bakemods(lo); mod(lo,'SMOOTH',iterations=3); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,tris/2/len(lo.data.polygons))); bakemods(lo); return Piece(hi,tris,strands(h,h2),rough,w=w,dens=dens,lo=lo,bump=None)
+    hi=join([tube(p,r*np.linspace(1,.25,len(p)),n=5,smooth=9) for p in paths]); lo=copy(hi); mod(lo,'REMESH',mode='VOXEL',voxel_size=vox); bakemods(lo); mod(lo,'SMOOTH',iterations=3); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/2/len(lo.data.polygons))); bakemods(lo); return Piece(hi,tris,strands(h,h2),rough,w=w,dens=dens,lo=lo,bump=None)
 def moustache(L,col,n=260,w=.030,drop=.010):
     rs=np.random.RandomState(1); h=L.h; M=[]; my=h.nose[1]-.0155
     for i in range(n): t=rs.rand()**.8; sg=rs.choice((-1,1)); x=sg*(.001+w*t); y=my-.004*t+rs.uniform(-.004,.004); z=surfz(L,x,y); p=V3(x,y,z); y2=y-.011-drop*t; x2=x+sg*(.004+.004*t); M.append([p-V3(0,0,.002),p+V3(sg*.002,-.004,.0032),V3(x2*.98+x*.02,(y+y2)/2-.002,max(z,surfz(L,x2,(y+y2)/2))+.0032),V3(x2,y2,surfz(L,x2,y2)+.0012)])

@@ -42,6 +42,38 @@ def rot_between(a,b):
     a=a/np.linalg.norm(a); b=b/np.linalg.norm(b); v=np.cross(a,b); c=a@b; K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); return np.eye(3)+K+K@K/(1+c+1e-9)
 def axrot(ax,t):
     ax=ax/np.linalg.norm(ax); K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]); return np.eye(3)+math.sin(t)*K+(1-math.cos(t))*K@K
+# Mano a riposo, gradi in aggiunta alla curva naturale della base: gli stessi di src/dita.js
+RIPOSO={1:(8,8,12),2:(5,16,5),3:(9,21,7),4:(13,25,9),5:(16,27,9)}
+STRETTA={2:(-2,-2),3:(-4,-3),4:(-6,0),5:(-7,3)}    # la base ha le dita a ventaglio (9, -8, -19, -26 gradi): direzione a riposo e inclinazione dell'asse, cosi' le punte convergono verso il pollice
+POLLICE=(V3(.20,.90,.40),V3(.33,.86,.38),V3(.58,.81,-.09))   # assi di piega del pollice sinistro, misurati sulla sezione schiacciata delle falangi
+class Dita:
+    """Falangi: matrici in posa a T e pesi per dito, letti dalla superficie del dito giusto anche dove due dita quasi si toccano."""
+    def __init__(s,h,f): s.h=h; s.T=h.TF; s.f=f; s.c={}
+    def nomi(s,sd): return [f'f{n}{q}_{sd}' for n in range(1,6) for q in(1,2,3)]
+    def quota(s,P):
+        """Dove la maglia deve restare fitta: dita e nocche piene, dorso medio, avambraccio poco."""
+        from scipy.spatial import cKDTree
+        w=sum(s.f.values())[:s.h.nb]; i=cKDTree(s.h.PA[:s.h.nb]).query(P)[1]; m=s.h.W[:s.h.nb][:,[BN.index('hand_l'),BN.index('hand_r')]].sum(1); return (np.clip(.02+.34*m+.54*w,0,.9)/4)[i]
+    def lato(s,sd):
+        if sd in s.c: return s.c[sd]
+        from mathutils.bvhtree import BVHTree
+        h=s.h; x=1 if sd=='l' else -1; W=np.stack([s.f[f'finger{n}-{q}.{sd.upper()}'] for n in range(1,6) for q in(1,2,3)],1); k=(h.PA[:h.nb,0]*x>.28); G=[[] for _ in range(6)]; dom=np.concatenate([1-W.sum(1)[:,None],W.reshape(-1,5,3).sum(2)],1)
+        for i in h.g['body']:
+            f=h.F[i]
+            if all(k[j] for j in f): g=int(dom[list(f)].sum(0).argmax()); G[g]+=[(f[0],f[j],f[j+1]) for j in range(1,len(f)-1)]
+        s.c[sd]=(W,[(np.array(t),BVHTree.FromPolygons(h.PA.tolist(),t)) for t in G if t]); return s.c[sd]
+    def pesi(s,P,N,sd):
+        from mathutils import Vector
+        W,G=s.lato(sd); A=s.h.PA; out=np.zeros((len(P),15))
+        for i,(p,n) in enumerate(zip(P,N)):
+            b=None; v=Vector(p.tolist())
+            for T,bv in G:
+                q=bv.find_nearest(v)
+                if q[0] is None: continue
+                a,b_,c=A[T[q[2]]]; m=np.cross(b_-a,c-a); m/=np.linalg.norm(m)+1e-12; e=q[3]+.004*max(0.,.35-float(m@n))
+                if b is None or e<b[0]: b=(e,T[q[2]],np.array(q[0]))
+            t=b[1]; a,b_,c=A[t]; u,w,x=b_-a,c-a,b[2]-a; d00,d01,d11,d20,d21=u@u,u@w,w@w,x@u,x@w; k=d00*d11-d01*d01+1e-20; y=(d11*d20-d01*d21)/k; z=(d00*d21-d01*d20)/k; out[i]=np.clip([1-y-z,y,z],0,1)@W[t]
+        return out/np.maximum(out.sum(1),1)[:,None]
 class Human:
     def __init__(s,sex='male',age=0.,weight=0.,muscle=0.,height=0.,race='caucasian',skin=None,morph={},grip=1.,photo=None,size=1.,collo=.012):
         V,s.uv,s.F,s.T,s.g=base(); V=V.copy(); s.sex=sex
@@ -62,7 +94,7 @@ class Human:
             else: add(n,k)
         s.V0=V*.1; s.VJ=s.V0; s.skinf=skin; s.info=None
         if photo: import face; s.V0,s.info=face.warp(s.V0,photo,size)
-        s.collo=collo; s.pose(grip)
+        s.collo=collo; s.age=age; s.pose(grip)
     # -------------------------------------------------- posa a T sul rig di gioco
     def pose(s,grip):
         V=s.V0; d,w=rig(); J=lambda n:s.VJ[d['joints'][n]].mean(0); hd=lambda b:J(d['bones'][b]['head']); tl=lambda b:J(d['bones'][b]['tail'])
@@ -77,7 +109,7 @@ class Human:
         if bad.any():
             from scipy.spatial import cKDTree
             ok=np.nonzero(~bad[:nb])[0]; W[bad]=W[ok[cKDTree(V[ok]).query(V[bad])[1]]]
-        W/=W.sum(1)[:,None]; s.nb=nb
+        raw=W.sum(1)+1e-9; W/=raw[:,None]; s.nb=nb
         B0={n:i for i,n in enumerate(BN)}; tgt=lambda n:RIGP[n]
         sh,hp=hd('upperarm01.L'),hd('upperleg01.L'); s.k=k=(tgt('upperarm_l')[1]-tgt('thigh_l')[1])/(sh[1]-hp[1])
         tors=(W[:nb,[B0[x] for x in('pelvis','spine_01','spine_02','spine_03')]].sum(1)>.6); TV=V[:nb][tors]
@@ -100,27 +132,49 @@ class Human:
             seg('upperarm_'+sd,su,el,tu,te,full*.15); seg('lowerarm_'+sd,el,wr,te,th,full*.6); a=axrot(ux,best)@R; aff('hand_'+sd,wr,th,a*k)
             hpj,kn,an=H('upperleg01'),H('lowerleg01'),H('foot'); seg('thigh_'+sd,hpj,kn,tgt('thigh_'+sd),tgt('calf_'+sd)); seg('calf_'+sd,kn,an,tgt('calf_'+sd),tgt('foot_'+sd)); aff('foot_'+sd,an,tgt('foot_'+sd),np.eye(3)*k); aff('ball_'+sd,an,tgt('foot_'+sd),np.eye(3)*k)
         s.M,s.W=M,W; s.P=s.lbs(V,W); H4=np.concatenate([M,np.tile([[[0,0,0,1.]]],(len(M),1,1))],1); s.PA=np.einsum('nb,bij,nj->ni',W,(AP@H4)[:,:3],np.concatenate([V,np.ones((len(V),1))],1)); s.nofist=s.P.copy()
-        # pugno: dita chiuse attorno a un manico lungo Z
-        if grip:
-            pj=lambda b,e:(M[B0['hand_'+('l' if b.endswith('L') else 'r')]]@np.append((hd if e==0 else tl)(b),1))
-            gr=grip if isinstance(grip,tuple) else (grip,grip)     # (destra, sinistra)
-            for S,x,grip in(('L',1,gr[1]),('R',-1,gr[0])):
-                for n in range(2,6):
-                    c=(0,0,-1.); acc=[]
-                    for q,deg in((1,(62,66,68,70)[n-2]),(2,88),(3,48)): acc.append((f'finger{n}-{q}.{S}',math.radians(deg)*grip,V3(0,0,-x)))
-                    s.curl(acc,fing,pj)
-                s.curl([(f'finger1-1.{S}',math.radians(34)*grip,V3(0,.15*x,x)),(f'finger1-2.{S}',math.radians(38)*grip,V3(0,.55*x,x)),(f'finger1-3.{S}',math.radians(52)*grip,V3(0,.9*x,.6*x))],fing,pj)
+        # mano a riposo: dita appena piegate, ogni dito un po' piu' del precedente; pugno, presa e artiglio li fanno le falangi (src/dita.js)
+        pj=lambda b,e:(M[B0['hand_'+('l' if b.endswith('L') else 'r')]]@np.append((hd if e==0 else tl)(b),1)); s.TF={}
+        def perni(S,n,x):
+            """Perni veri delle dita. Nella base corrono sotto la pelle del dorso e la nocca e' troppo avanti: chiudendo il pugno il dito non arriva al palmo. Il centro della nocca sta poco sopra la meta' dello spessore e lo spazio fra le dita comincia a meta' della prima falange."""
+            f=lambda q:f'finger{n}-{q}.{S}'; a=[pj(f(q),0) for q in(1,2,3)]+[pj(f(3),1)]; m=np.linalg.norm(pj(f'finger3-1.{S}',0)-pj(f'wrist.{S}',0))/.118; d=a[1]-a[0]; d[1]=0; d/=np.linalg.norm(d); Y=V3(0,1,0)
+            a[0]=a[0]-d*(.010 if n==2 else .008)*m; k=s.P[:s.nb]; k=k[np.linalg.norm((k-a[0])[:,[0,2]],axis=1)<.010]; a[0][1]=k[:,1].max()*.54+k[:,1].min()*.46; a[1]=a[1]-Y*.0032*m; a[2]=a[2]-Y*.0018*m
+            return lambda b,e:a[int(b[8])-1+e]
+        for S,x in(('L',1),('R',-1)):
+            for n in range(1,6):
+                Q=[pj(f'finger{n}-{q}.{S}',1)-pj(f'finger{n}-{q}.{S}',0) for q in(1,2,3)]; Q=[q/np.linalg.norm(q) for q in Q]; mi=V3(x,1,1); ps=lambda a:a*V3(x,1,1)*x   # asse speculare: a -> (ax,-ay,-az) a destra
+                if n==1: ch=[(q+1,ps(POLLICE[q]-mi*Q[q]*(POLLICE[q]@(mi*Q[q]))),np.eye(3)) for q in range(3)]
+                else: a=math.radians(STRETTA[n][1]); ch=[(q,V3(x*math.sin(a),0,-math.cos(a)*1.)*V3(1,1,x),axrot(V3(0,1,0),x*(math.atan2(Q[0][2],Q[0][0]*x)-math.radians(STRETTA[n][0]))) if q==1 else np.eye(3)) for q in(1,2,3)]
+                s.curl([(f'finger{n}-{q}.{S}',math.radians(RIPOSO[n][q-1] if grip else 0),ax/np.linalg.norm(ax),pre) for q,ax,pre in ch],fing,perni(S,n,x) if n>1 else pj)
+        s.distendi(fing); s.dita=Dita(s,{b:w_/raw for b,w_ in fing.items()})
+        s.ossa={b:(pj(b,0),pj(b,1)) for b in fing}            # falangi a mano aperta: servono per nocche, pieghe e vene
         fm=np.linalg.norm(s.P-s.nofist,axis=1)>1e-6          # le dita seguono la mano: stessa chiusura in posa di bind
         for sd,x in(('l',1),('r',-1)): k=fm&(s.P[:,0]*x>0); s.PA[k]=(np.concatenate([s.P[k],np.ones((k.sum(),1))],1)@AP[B0['hand_'+sd]].T)[:,:3]
+        # il polso nasce da due ossa ruotate fra loro: una lisciata toglie la piega sull'ulna
+        k=np.exp(-((np.abs(s.nofist[:nb,0])-.742)/.024)**2)*(np.abs(s.nofist[:nb,0])>.66)*(np.abs(s.nofist[:nb,0])<.80); e=np.array(sorted({tuple(sorted((f[i],f[(i+1)%len(f)]))) for f in (s.F[i] for i in s.g['body']) if any(k[v]>.02 for v in f) for i in range(len(f))}))
+        for _ in range(6): a=np.zeros((nb,3)); c=np.zeros(nb); [(np.add.at(a,e[:,q],s.PA[e[:,1-q]]),np.add.at(c,e[:,q],1)) for q in(0,1)]; m=(c>0)&(k>.02); s.PA[:nb][m]+=(k[m]*.6)[:,None]*(a[m]/c[m][:,None]-s.PA[:nb][m])
         # il deltoide della base e' alto e piatto: spalle che scendono, come nella foto
         P0=s.PA; x=np.abs(P0[:,0]); g=lambda a,b,q:(lambda t:t*t*(3-2*t))(np.clip((q-a)/(b-a),0,1)); s.PA=P0.copy(); s.PA[:,1]-=np.interp(x,[.075,.09,.10,.11,.13,.15,.17,.19,.21,.23,.25,.27,.31],[0,.005,.011,.018,.023,.032,.036,.033,.031,.030,.028,.018,0])*g(1.27,1.44,P0[:,1])
         s.measure()
     def curl(s,chain,fing,pj):
+        """Catena di falangi (osso, angolo, asse di piega, rotazione propria): deforma s.P e registra in s.TF la terna di ogni falange (X = asse di piega, Y = lungo l'osso)."""
         T=np.eye(4); Ts=[]
-        for b,t,ax in chain: h=(T@np.append(pj(b,0),1))[:3]; R=np.eye(4); R[:3,:3]=axrot(T[:3,:3]@ax,t); R[:3,3]=h-R[:3,:3]@h; T=R@T; Ts.append((fing[b],T.copy()))
+        for b,t,ax,pre in chain:
+            h=(T@np.append(pj(b,0),1))[:3]; T3=T[:3,:3]; R=np.eye(4); R[:3,:3]=T3@axrot(ax,t)@pre@T3.T; R[:3,3]=h-R[:3,:3]@h; X=T3@ax; T=R@T; Ts.append((fing[b],T.copy()))
+            X=X/np.linalg.norm(X); Y=T[:3,:3]@(pj(b,1)-pj(b,0)); Y-=X*(X@Y); Y/=np.linalg.norm(Y); F=np.eye(4); F[:3,:3]=np.stack([X,Y,np.cross(X,Y)],1); F[:3,3]=h; s.TF[f'f{b[6]}{b[8]}_{b[-1].lower()}']=F
         ws=np.minimum(sum(w for w,_ in Ts),1.); out=s.P*(1-ws)[:,None]; tot=sum(w for w,_ in Ts)+1e-9
         for w,T in Ts: out+=((s.P@T[:3,:3].T+T[:3,3])*(w/tot*ws)[:,None])
         s.P=out
+    def distendi(s,fing,giri=14,lam=.55):
+        """Toglie le grinze delle dita chiuse: liscia la posa e rimette il rilievo della mano aperta nel riferimento locale (delta mush)."""
+        import scipy.sparse as sp
+        k=sum(fing.values())>1e-3; fs=[s.F[i] for i in s.g['body'] if any(k[j] for j in s.F[i])]; u=np.unique(np.concatenate([np.array(f) for f in fs])); m=-np.ones(len(s.P),int); m[u]=np.arange(len(u)); fs=[[m[j] for j in f] for f in fs]
+        e=np.array(sorted({tuple(sorted((f[i],f[(i+1)%len(f)]))) for f in fs for i in range(len(f))})); n=len(u); A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr(); L=sp.diags(1/np.asarray(A.sum(1)).ravel())@A; q=(k[u]*1.)[:,None]; t0=np.asarray(A.argmax(1)).ravel(); T=np.array([(f[0],f[i],f[i+1]) for f in fs for i in range(1,len(f)-1)])
+        def liscia(P):
+            for _ in range(giri): P=P+q*lam*(L@P-P)
+            return P
+        def base(P):
+            g=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]); N=np.zeros_like(P); [np.add.at(N,T[:,i],g) for i in range(3)]; N/=np.linalg.norm(N,axis=1)[:,None]+1e-12; a=P[t0]-P; a-=N*(a*N).sum(1)[:,None]; a/=np.linalg.norm(a,axis=1)[:,None]+1e-12; return np.stack([N,a,np.cross(N,a)],1)
+        R,Q=s.nofist[u],s.P[u]; R1,Q1=liscia(R),liscia(Q); d=np.einsum('nij,nj->ni',base(R1),R-R1); s.P[u]=Q1+np.einsum('nij,ni->nj',base(Q1),d)
     def lbs(s,V,W): return np.einsum('nb,bij,nj->ni',W,s.M,np.concatenate([V,np.ones((len(V),1))],1))
     # -------------------------------------------------- misure per sartoria e accessori
     def measure(s):
@@ -138,16 +192,20 @@ class Human:
     def part(s,keep,lev=1,lo_tris=2000,name='pelle',**k):
         """Porzione di corpo con la UV e la pelle originali. keep(P,W)->maschera di vertici."""
         m=np.zeros(len(s.P),bool); m[:s.nb]=keep(s.P[:s.nb],s.W[:s.nb]); fs=[i for i in s.g['body'] if all(m[j] for j in s.F[i])]
-        p=s.piece(s.PA,s.W,s.uv,[s.F[i] for i in fs],[s.T[i] for i in fs],lev,lo_tris,s.skinf,**k); p.space='A'; return p
+        p=s.piece(s.PA,s.W,s.uv,[s.F[i] for i in fs],[s.T[i] for i in fs],lev,lo_tris,s.skinf,**k); p.space='A'; p.dita=s.dita; return p
     def piece(s,P,W,uv,F,T,lev,tris,img,**k):
         used=np.unique(np.concatenate([np.array(f) for f in F])); mp=-np.ones(len(P),int); mp[used]=np.arange(len(used)); o=obj(P[used],[[mp[j] for j in f] for f in F]); o.data.uv_layers.new(name='UVMap').data.foreach_set('uv',np.concatenate([uv[t] for t in T]).astype(np.float32).ravel())
         from scipy.spatial import cKDTree
         tr=cKDTree(P[used]); Wu=W[used]
         def w(Q): d,i=tr.query(Q,k=4); q=1/(d+1e-4)**2; return (Wu[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
-        lo=copy(o); 
+        lo=copy(o); lolev=k.pop('lolev',0); rilievo=k.pop('rilievo',None); fitto=k.pop('fitto',None)
+        if lolev: sub(lo,lolev)
         if lev: sub(o,lev)
+        if rilievo: [setpts(q,pts(q)+nrm(q)*rilievo(pts(q))[:,None]) for q in(o,lo)]
         mod(lo,'TRIANGULATE'); bakemods(lo); n=len(lo.data.polygons)
-        if n>tris: mod(lo,'DECIMATE',ratio=tris/n,use_symmetry=False); bakemods(lo)
+        if n>tris*FITTO:
+            if fitto: g=lo.vertex_groups.new(name='fitto'); z=fitto(pts(lo)); [g.add([i],float(z[i]),'REPLACE') for i in range(len(z))]
+            mod(lo,'DECIMATE',ratio=tris*FITTO/n,use_symmetry=False,**(dict(vertex_group='fitto',vertex_group_factor=.004,invert_vertex_group=True) if fitto else {})); bakemods(lo)
         k.setdefault('color',lambda P,N:np.ones((len(P),3))); k.setdefault('w',w); p=Piece(o,tris,lo=lo,**k); p.image=img; return p
     def proxy(s,f):
         """Adatta un accessorio .mhclo (occhi, denti, capelli) al volto modellato."""

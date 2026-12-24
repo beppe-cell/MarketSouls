@@ -1,7 +1,9 @@
 """I pensionati della foto: corpi veri, capi tagliati sulla foto, strati veri sotto le aperture. Nessuna mostruosita': solo consumati."""
 from clienti import *
+from scarpe import antinfortunistica,calzini
 from sarto import *
 import face
+from scipy.ndimage import grey_closing
 FOTO=RF+'clienti_1.jpg'
 @functools.lru_cache(None)
 def foto():
@@ -77,21 +79,27 @@ def gonna_w(P,W,y0=.98,y1=.70):
     """Sotto il bacino un telo solo: peso condiviso fra bacino e cosce, sfumato fra le due gambe."""
     I=BN.index; k=ss(y0,y1,P[:,1]); s=np.clip(.5+P[:,0]/.44,0,1); Q=np.zeros_like(W); Q[:,I('pelvis')]=.40; Q[:,I('thigh_l')]=.60*s; Q[:,I('thigh_r')]=.60*(1-s)   # da un fianco all'altro in modo uniforme: il telo non si stira in mezzo, alle gambe pensa src/legs.js
     arm=W[:,[I(x+q) for x in('upperarm','lowerarm','hand') for q in('_l','_r')]].sum(1); k=k*ss(.5,.1,arm); return W*(1-k)[:,None]+Q*k[:,None]
-def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0),(2,.0)),off=.012,agio=.018,apre=None,collo_m=.0205,dietro=.45,lato=1,rilievo=.022,tris=3200,bump=(420,.35),rough=.92,gonna=False,extra=None,sotto=(),specchio=0.,dens=1.15,larghe=0.,lev=1,piu=0.):
+def cade(o,y0=.80,y1=1.44,pend=.10,passo=.008,vox=.0075):
+    """Davanti la stoffa scende dal petto quasi a piombo: niente vestito incollato sotto il seno. Va chiamata sul guscio ancora chiuso."""
+    P=pts(o); gx=np.arange(-.23,.2301,passo); gy=np.arange(y0,y1,passo); f=(P[:,2]>-.01)&(np.abs(P[:,0])<.235)&(P[:,1]>y0-.02)&(P[:,1]<y1+.02); Q=P[f]; z=np.full((len(gx),len(gy)),-.2); ix=np.round((Q[:,0]-gx[0])/passo).astype(int); iy=np.round((Q[:,1]-gy[0])/passo).astype(int); ok=(ix>=0)&(ix<len(gx))&(iy>=0)&(iy<len(gy)); np.maximum.at(z,(ix[ok],iy[ok]),Q[ok,2]); z=grey_closing(z,(3,3)); H=z.copy()
+    for j in range(len(gy)-2,-1,-1): H[:,j]=np.maximum(z[:,j],H[:,j+1]-pend*passo)
+    H=z+gaussian_filter(np.clip(H-z,0,.09)*(z>-.1),1.2); k=(np.clip((P[:,0]-gx[0])/passo,0,len(gx)-1),np.clip((P[:,1]-gy[0])/passo,0,len(gy)-1)); h_=map_coordinates(H,k,order=1); w=ss(-.012,.030,P[:,2])*ss(.215,.150,np.abs(P[:,0]))*ss(y0,y0+.16,P[:,1])*ss(y1,y1-.05,P[:,1]); P[:,2]+=w*np.clip(h_-P[:,2],0,.09); setpts(o,P); mod(o,'REMESH',mode='VOXEL',voxel_size=vox); bakemods(o); mod(o,'SMOOTH',iterations=6,factor=.5); bakemods(o); return o
+def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0),(2,.0)),off=.012,agio=.018,apre=None,collo_m=.0205,dietro=.45,lato=1,rilievo=.022,tris=3200,bump=(420,.35),rough=.92,gonna=False,extra=None,sotto=(),specchio=0.,dens=1.15,larghe=0.,lev=1,piu=0.,coste_=0.,seno=False):
     """Capo con maniche: busto e lembi dalla foto; apre(P) e' la distanza con segno dall'apertura davanti (<0 = aperto)."""
-    c=corpo(h); W=np.array(W); D=np.array(D,float); L=[busto(h,W,D,orlo_y-.03,agio=agio),corpo_su(h,off)]; T=np.array(h.ARM); rm=np.array(rm)
+    c=corpo(h); W=np.array(W); D=np.array(D,float); L=[busto(h,W,D,orlo_y-.03,1.375,agio,chiudi=.115),corpo_su(h,off)]; T=np.array(h.ARM); rm=np.array(rm)
     for sd in 'lr':
         a,e,w=arm_axis(sd); l1=np.linalg.norm(e-a); S=np.unique(np.r_[np.arange(.07,polso-.02,.03),np.linspace(polso-.05,polso+.035,6)]); br=np.interp(S,T[:,0]-.192,T[:,4]); r=np.maximum(I1(rm,S),br+.007); Q=np.array([a+(e-a)/l1*s if s<l1 else e+(w-e)/np.linalg.norm(w-e)*(s-l1) for s in S]); Q-=V3(1 if sd=='l' else -1,.45,0)*(.011*ss(.51,.40,S))[:,None]; L.append(tube([tuple(q) for q in Q],list(r),n=20,smooth=0))
-    o=fuse(L,.0075,14); cut(o,(0,1.512,0),(0,1,0)); cut(o,(0,orlo_y,0),(0,-1,0))
+    for x in(-1,1): a=JA['upperarm_l']; L.append(ell((x*(a[0]+.004),a[1]-.092,a[2]-.004),(.027,.030,.050)))    # tassello sotto l'ascella: niente buco fra manica e fianco
+    o=fuse(L,.0075,14); o=cade(o,.80 if seno is True else seno) if seno else o; cut(o,(0,1.512,0),(0,1,0)); cut(o,(0,orlo_y,0),(0,-1,0))
     for sd in 'lr': a,e,w=arm_axis(sd); d=(w-e)/np.linalg.norm(w-e); q=e+d*(polso-np.linalg.norm(e-a)); cut(o,q.tolist(),d.tolist()) if orlo_y>.86 else taglia_polso(o,q,d,sd)
-    spalle(h,o,off+.002); nr,nd,zn=gola(h); gp=lambda P:np.where(P[:,1]>1.40,.0050,.0070)+piu+.007*ss(1.0,.93,P[:,1])*ss(.72,.80,P[:,1])*(np.abs(P[:,0])<.21); fuori(h,o,gp)
+    spalle(h,o,off+.002); nr,nd,zn=gola(h); gp=lambda P:np.where(P[:,1]>1.40,.0050,.0070)+piu+.0025*al_polso(P)+.007*ss(1.0,.93,P[:,1])*ss(.72,.80,P[:,1])*(np.abs(P[:,0])<.21); fuori(h,o,gp)
     def ne(P): q=collo_m+1.3*np.maximum(0,P[:,1]-1.478); return (np.sqrt((P[:,0]/(nr+q))**2+((P[:,2]-zn+.003)/(nd+q-.003))**2)-1)*(nr+q)   # sopra le spalle il taglio si allarga: niente colonna attorno al collo
     def f(P): a=np.where(P[:,1]>1.38,ne(P),.2); return np.minimum(a,np.where(P[:,2]>zn+.004,apre(P),.2)) if apre else a
-    isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:gp(P)+.001,2); [fuori(h,o,lambda P:np.where(P[:,1]<1.04,-.006+.025*ss(1.04,.92,P[:,1]),-1.),4,BVHTree.FromPolygons(pts(q.guscio).tolist(),[list(g.vertices) for g in q.guscio.data.polygons])) for q in sotto]; apri(o,f); isola(o); outward(o); giro,o=scollo(h,o) if apre is None else (None,o); o0=copy(o); orlo(o); I=BN.index; arms=[[I(x+q) for x in('upperarm','lowerarm','hand')] for q in('_l','_r')]
+    isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:gp(P)+.001,2); [fuori(h,o,lambda P:np.where(P[:,1]<1.04,-.006+.025*ss(1.04,.92,P[:,1]),np.where((P[:,1]<1.36)&(P[:,2]>.02),.0035,-1.) if seno else -1.),4,BVHTree.FromPolygons(pts(q.guscio).tolist(),[list(g.vertices) for g in q.guscio.data.polygons])) for q in sotto]; apri(o,f); isola(o); outward(o); giro,o=scollo(h,o) if apre is None else (None,o); o0=copy(o); orlo(o); I=BN.index; arms=[[I(x+q) for x in('upperarm','lowerarm','hand')] for q in('_l','_r')]
     def fix(P,W_):
         orlofianchi(P,W_)
         for q in 'lr':
-            t=W_[:,I('hand_'+q)]*.8; W_[:,I('hand_'+q)]-=t; W_[:,I('lowerarm_'+q)]+=t
+            t=W_[:,I('hand_'+q)]*.25; W_[:,I('hand_'+q)]-=t; W_[:,I('lowerarm_'+q)]+=t
             if not gonna: t=W_[:,I('calf_'+q)]; W_[:,I('pelvis')]+=t; W_[:,I('calf_'+q)]=0
         return gonna_w(P,W_) if gonna else W_
     def colfn(P,N,Wh):
@@ -101,11 +109,17 @@ def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0)
         p_=sc.px('f',xt,Y); C,d=camp(cl,p_); C,d=triplo(cl,p_,P,N,C,d)
         if specchio: p_=sc.px('f',np.abs(xt)*lato,Y); C2,d2=camp(cl,p_); C2,d2=triplo(cl,p_,P,N,C2,d2); w=ss(specchio+.05,specchio-.05,Y); C=C*(1-w)[:,None]+C2*w[:,None]; d=d*(1-w)+d2*w
         for q,k,sgn,M in(('l',X>0,1,manL),('r',X<=0,-1,manR)):
-            s,r,t=arm_coord(P[k],q); v=g_(np.where(np.abs(t)>90,np.sign(t)*180-t,t))*.93; a_,b_=camp(cl,manica(sc,M,s,v,1 if M is manL else -1)); w_=am[k]; C[k]=C[k]*(1-w_)[:,None]+a_*w_[:,None]; d[k]=d[k]*(1-w_)+b_*w_
+            s,r,t=arm_coord(P[k],q); v=g_(np.where(np.abs(t)>90,np.sign(t)*180-t,t))*.93; a_,b_=camp(cl,manica(sc,M,s,v,1 if M is manL else -1)); w_=am[k]; C[k]=C[k]*(1-w_)[:,None]+a_*w_[:,None]; sb=np.clip((s/.01).astype(int),0,69); n_=np.bincount(sb,minlength=70); me_=np.bincount(sb,b_,minlength=70)/np.maximum(n_,1); b_=b_-np.interp(s,np.arange(70)*.01+.005,me_)      # via la parte che gira tutt'attorno: farebbe uno scalino da manica corta
+            if coste_: b_=b_*(1-.85*ss(polso-.075,polso-.045,s))     # sul polsino a coste il rilievo della foto porterebbe dentro il bordo della mano
+            d[k]=d[k]*(1-w_)+.7*b_*w_
+        if apre: d=d*np.where((Z>zn)&(am<.5),.2+.8*ss(.022,.045,apre(P)),1.)          # sotto il nastro cucito il rilievo si spegne: altrimenti il capo buca il bordo
         disp=rilievo*np.clip(d,-.22,.2)+.0007*nz(P,38)+.003*np.clip(nz(P*V3(1,1.6,1),11),-.5,.5)*larghe; 
+        if coste_:                               # coste della maglia: vere, in rilievo, verticali sul busto e lungo le maniche
+            fa_=np.radians(np.where(th>90,th,th))*np.sign(X)*26; k_=np.where(X>0,arm_coord(P,'l')[2],arm_coord(P,'r')[2]); ft=np.radians(k_)*17; co=(1-am)*np.sin(fa_*2.6)+am*np.sin(ft*2); o_=ss(.012,.006,Y-orlo_y-.045)*(am<.5); co=co*(np.where(Z>zn,ss(.020,.034,apre(P)),1.)*(1-am)+am if apre else 1.); co=np.where(o_>.5,np.sin(fa_*4.4),co); disp+=coste_*co; C=C*(1+.17*co)[:,None]
+        m0=cl.col.mean(); ec=ss(.10,.26,(C[:,0]-C[:,1])/(C.mean(1)+1e-3)-(cl.col[0]-cl.col[1])/m0); C=C*(1-ec)[:,None]+cl.col*np.minimum(C.mean(1)/m0,1.15)[:,None]*ec[:,None]      # il rosa della mano o della gamba entrato nel ritaglio torna stoffa
         if extra: C,disp=extra(P,N,C,disp,dict(th=th,am=am,HW=HW,X=X,Y=Y,Z=Z,zn=zn))
         return C*(1+.05*nz(P,120))[:,None],disp
-    p=capo(h,o,o0,tris,colfn,rough,bump,24,fix,lev); p.dens=dens; p.giro=giro; p.scosta=.026; return p
+    p=capo(h,o,o0,tris,colfn,rough,bump,24,fix,max(lev,2) if coste_ else lev); p.dens=dens; p.giro=giro; p.scosta=.026; return p
 def taglia_polso(o,q,d,sd):
     """Accorcia la manica senza toccare il resto del capo lungo."""
     P=pts(o); s,r,_=arm_coord(P,sd); k=(P[:,0]*(1 if sd=='l' else -1)>.27)&(r<.10); f=(P-q)@d; near=k&(np.abs(f)<.0042); P[near]-=f[near][:,None]*d; setpts(o,P); f=(P-q)@d; scava(o,lambda P:k&(f>1e-5)); return o
@@ -143,11 +157,19 @@ def colletto(h,sc,cl,open_=.42,alt=.030,giu=.036,punta=.022,r0=.006,su=(),tris=5
     """Colletto a risvolto, colorato dalla foto."""
     nr,nd,zn=gola(h); n=44; a=np.linspace(open_,2*np.pi-open_,n)+np.pi/2; f=np.exp(-((np.minimum(a-a[0],a[-1]-a))/.30)**2); fr=np.sin(a); base=np.where(fr>0,1.487-.040*np.maximum(fr,0)**1.3,1.487+.018*np.abs(fr)); R=[]
     for q,(dr,dy) in enumerate(((0,-.012),(.0,.35*alt),(.001,.8*alt),(.004,alt),(.0085,.86*alt),(.0125,.45*alt),(.0165,-.2*alt),(.0195,alt-giu))): dd=punta*f*max(0,q-4)/3; R.append(np.stack([(nr+r0+dr)*np.cos(a)*(1+.10*f*max(0,q-4)/3),base+dy-dd,zn+(nd+r0+dr)*np.sin(a)+dd*.30],1))
-    o=loft(R,(0,0),closed=False); sub(o,1); [fuori(h,o,.0035,3,BVHTree.FromPolygons(pts(q).tolist(),[list(g.vertices) for g in q.data.polygons])) for q in su]; fuori(h,o,.003,1); mod(o,'SMOOTH',iterations=2,factor=.4); bakemods(o); o0=copy(o); lo=copy(o); solid(o,.0024,0.,1); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,tris/len(lo.data.polygons))); bakemods(lo); W_=pelle(h,o0,20); t=cKDTree(pts(o0)); o0.hide_render=True
+    o=loft(R,(0,0),closed=False); sub(o,1); [fuori(h,o,.0035,3,BVHTree.FromPolygons(pts(q).tolist(),[list(g.vertices) for g in q.data.polygons])) for q in su]; fuori(h,o,.003,1); mod(o,'SMOOTH',iterations=2,factor=.4); bakemods(o); o0=copy(o); lo=copy(o); solid(o,.0024,0.,1); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/len(lo.data.polygons))); bakemods(lo); W_=pelle(h,o0,20); t=cKDTree(pts(o0)); o0.hide_render=True
     def cf(P,N):
         if tinta: q=np.arctan2(P[:,2]-zn,P[:,0]); return tinta(q*(nr+.02),np.where((P[:,0]/(nr+r0+.007))**2+((P[:,2]-zn)/(nd+r0+.007))**2>1,1,-1)*(P[:,1]-1.49),None)
         C,_=camp(cl,sc.px('f',np.clip(P[:,0]*xk,-.085,.085),P[:,1])); return C if col is None else np.tile(lin(col),(len(P),1))*(.9+.3*C.mean(1)/C.mean())[:,None]
     p=Piece(o,tris,cf,.88,w=lambda Q:W_[t.query(Q)[1]],lo=lo,bump=(520,.2)); p.space='A'; p.dens=1.6; p.ext=.004; return p
+def sprone(h,sc,cl,off,r1=.075,tinta=None,tris=300,r0=.010,davanti=.20):
+    """Spalla sotto il colletto: riempie il vuoto fra colletto e capo di sopra."""
+    nr,nd,zn=gola(h); u=corpo_su(h,off,False); P=pts(u); r=lambda P:np.hypot(P[:,0],(P[:,2]-zn)*nr/nd)-nr
+    scava(u,lambda P:(P[:,1]<1.36)|(P[:,1]>1.488)|(r(P)>r1)|(r(P)<r0)|(P[:,2]>zn+nd*davanti)); isola(u); outward(u); fuori(h,u,off*.9,2); bordi(u); lo=copy(u); sub(u,1); mod(lo,'TRIANGULATE'); bakemods(lo); W_=pelle(h,u,20); t=cKDTree(pts(u))
+    def cf(P,N):
+        if tinta: return tinta(P[:,0],P[:,1]-.6*(P[:,2]-zn),None)
+        return np.tile(np.clip(cl.col,0,1),(len(P),1))*(1+.06*nz(P,60)+.05*nz(P,300))[:,None]
+    p=Piece(u,tris,cf,.9,w=lambda Q:W_[t.query(Q)[1]],lo=lo,bump=(520,.2)); p.space='A'; p.dens=1.; return p
 def quadri(base,l1,l2,passo=.0125,sb=.0016,bottoni=None):
     """Camicia a quadretti: due fili scuri che si incrociano, uno sottile a meta' passo."""
     b,c1,c2=lin(base),lin(l1),lin(l2)
@@ -164,11 +186,11 @@ def fiorellini(base,cols,passo=.0085,r=.0030):
     def f(u,v,C,v0=0.):
         O=np.tile(b,(len(u),1)); hsh=lambda i,j,k:np.abs(np.sin(i*127.1+j*311.7+k*74.7)*43758.5453)%1
         for a in(-1,0,1):
-            for c in(-1,0,1): i=np.floor(u/passo)+a; j=np.floor(v/passo)+c; x=(i+.2+.6*hsh(i,j,1))*passo; y=(j+.2+.6*hsh(i,j,2))*passo; q=np.hypot(u-x,v-y)/(r*(.6+.7*hsh(i,j,3))); O=mixc(O,K[(hsh(i,j,4)*len(K)).astype(int)%len(K)],ss(1.1,.7,q)*.85)
+            for c in(-1,0,1): i=np.floor(u/passo)+a; j=np.floor(v/passo)+c; x=(i+.2+.6*hsh(i,j,1))*passo; y=(j+.2+.6*hsh(i,j,2))*passo; a_=np.arctan2(v-y,u-x)+6.283*hsh(i,j,5); rr=r*(.70+.6*hsh(i,j,3)); d_=np.hypot(u-x,v-y); foglia=(hsh(i,j,6)>.35); fg=ss(1.12,.9,d_/(rr*(1.35*np.maximum(0,np.cos(1.*a_+.6))**6+.02))); O=mixc(O,lin('#7c8468'),fg*foglia*.75); q=d_/(rr*(.52+.48*np.abs(np.cos(2.5*a_))**.7)); T_=K[(hsh(i,j,4)*len(K)).astype(int)%len(K)]; O=mixc(O,T_*(.72+.28*ss(.2,.9,q))[:,None]+.10*ss(.5,1.,q)[:,None],ss(1.08,.88,q)*.92); O=mixc(O,lin('#d8b56a'),ss(.24,.15,d_/rr)*.9)
         return O*np.clip(C.mean(1)/np.median(C.mean(1)),.7,1.15)[:,None] if C is not None else O
     return f
 def telo(cl): return lambda u,v,C,v0=0.:np.clip(cl.col,0,1)[None]*ripeti(cl,u,v)[0]
-def fascia(h,p,sc,cl,W,larg=.018,alto=.0050,orlo_y=0.,colore=None,coste=0.,tris=520,rough=None,rot=.0):
+def fascia(h,p,sc,cl,W,larg=.018,alto=.0050,orlo_y=0.,colore=None,coste=0.,tris=520,rough=None,rot=.0,collo=False):
     """Nastro cucito sul bordo dell'apertura: segue il filo del taglio levigato, copre l'orlo vivo."""
     g=p.guscio; P=pts(g); N=nrm(g); e=np.empty(len(g.data.edges)*2,np.int32); g.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); le=np.empty(len(g.data.loops),np.int32); g.data.loops.foreach_get('edge_index',le); b=e[np.bincount(le,minlength=len(e))==1]; nb={}
     for i,j in b: nb.setdefault(i,[]).append(j); nb.setdefault(j,[]).append(i)
@@ -181,7 +203,7 @@ def fascia(h,p,sc,cl,W,larg=.018,alto=.0050,orlo_y=0.,colore=None,coste=0.,tris=
             if not q: break
             c.append(q[0]); seen.add(q[0])
         C.append(np.array(c))
-    c=max((c for c in C if P[c,1].max()>1.36),key=len); y=P[c,1]; low=y<orlo_y+.010; ciclo=not low.any()
+    zc=gola(h)[2]; alti=[c for c in C if P[c,1].max()>1.36 and len(c)>40]; c=min(alti,key=lambda c:np.hypot(P[c,0],P[c,2]-zc).mean()) if collo else max(alti,key=len); y=P[c,1]; low=y<orlo_y+.010; ciclo=not low.any()
     if not ciclo:
         i=np.nonzero(low)[0]; d=np.diff(np.r_[i,i[0]+len(c)]); k=d.argmax(); a0=i[k]; c=np.array([c[(a0+j)%len(c)] for j in range(d[k]+1)])   # il tratto piu' lungo fra due punti dell'orlo
     Q=P[c]; M=N[c]; l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; n=int(l[-1]/.0045); t=np.linspace(0,l[-1],n); md='wrap' if ciclo else 'nearest'; from scipy.ndimage import gaussian_filter1d as gf; f=lambda A,s_:gf(np.stack([np.interp(t,l,A[:,i]) for i in range(3)],1),s_,axis=0,mode=md); q=f(Q,5.); m=f(M,7.); m/=np.linalg.norm(m,axis=1)[:,None]; T=np.gradient(q,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; B_=np.cross(m,T); bv=BVHTree.FromPolygons(P.tolist(),[list(x.vertices) for x in g.data.polygons]); S_=np.mean([(np.array(bv.find_nearest(Vector(q[i]+B_[i]*.012))[0])-q[i])@B_[i] for i in range(0,n,7)]); B_*=np.sign(S_)
@@ -193,8 +215,8 @@ def fascia(h,p,sc,cl,W,larg=.018,alto=.0050,orlo_y=0.,colore=None,coste=0.,tris=
                 if r[0] is not None: w=min(1,d/.012); R[i]=R[i]*(1-w)+np.array(r[0])*w
         return gf(R+m*z,1.2,axis=0,mode=md)
     k=larg; X=[(.006,-.0030),(-.0015,-.0030),(-.0032,.0004),(-.0018,alto*.85),(.003,alto*1.15)]+[(x,alto*1.1) for x in np.linspace(.003,k-.004,max(2,int(k/.007)))[1:-1]]+[(k-.0035,alto),(k-.0008,alto*.55),(k,-.0012)]; R_=[riga(*x) for x in X]
-    def tess(st): idx=np.unique(np.r_[np.arange(0,n,st),n-1]); r=[r[idx] for r in R_]; r=r if st<4 else [r[i] for i in sorted(set([0,2,4,len(r)-3,len(r)-1]+list(range(6,len(r)-3,3))))]; return loft(r,(0,0),closed=ciclo)
-    hi=sub(tess(1),1); lo=tess(5 if orlo_y>.6 else 7); [fixn(x) for x in(hi,lo)]
+    def tess(st): idx=np.unique(np.r_[np.arange(0,n,st),n-1]); r=[r[idx] for r in R_]; r=r if st<2 else [r[i] for i in sorted(set([0,2,4,len(r)-3,len(r)-1]+list(range(6,len(r)-3,3))))]; return loft(r,(0,0),closed=ciclo)
+    hi=sub(tess(1),1); lo=tess(2 if orlo_y>.6 else 3); [fixn(x) for x in(hi,lo)]
     for x in(hi,lo):
         v,w=pts(x),nrm(x); i=cKDTree(q).query(v)[1]
         if ((v-q[i]-B_[i]*k*.5)*w).sum(1).mean()<0: x.data.flip_normals()
@@ -204,21 +226,21 @@ def fascia(h,p,sc,cl,W,larg=.018,alto=.0050,orlo_y=0.,colore=None,coste=0.,tris=
         j=tq.query(P)[1]; d=((P-q[j])*B_[j]).sum(1); p_=sc.px('f',P[:,0]*W,P[:,1]); C,_=camp(cl,p_); C=C if colore is None else colore(t[j],d,C); w=np.maximum(ss(1.395,1.43,P[:,1]),ss(.008,.035,(C[:,0]-C[:,2])-(cl.col[0]-cl.col[2]))*(P[:,1]<1.)) if colore is None else 0*d; C=C*(1-w)[:,None]+(np.clip(cl.col,0,1)*(ripeti(cl,t[j],d)[0] if cl.T is not None else 1.))*w[:,None]; r=np.exp(-((d-k+.0035)/.0012)**2)
         return C*(1-.30*r-(.22*(.5-.5*np.sin(d*2*np.pi/.0046)) if coste else 0))[:,None]
     for x in(p.hi,p.lo):                         # sotto il nastro il capo rientra: niente sfarfallio
-        z=pts(x); d_,j=tq.query(z); a=((z-q[j])*B_[j]).sum(1); u=ss(-.010,-.002,a)*ss(k-.001,k-.006,a)*(d_<k+.012); setpts(x,z-m[j]*(.0035*u)[:,None])
+        z=pts(x); d_,j=tq.query(z); a=((z-q[j])*B_[j]).sum(1); u=ss(-.010,-.002,a)*ss(k-.001,k-.006,a)*(d_<k+.012); setpts(x,z-m[j]*(.0020*u)[:,None])
     mod(lo,'TRIANGULATE'); bakemods(lo)
-    if orlo_y>.6: mod(lo,'DECIMATE',ratio=min(1,tris/len(lo.data.polygons))); bakemods(lo)   # sui capi lunghi il nastro resta fitto: deve piegarsi col telo
+    if orlo_y>.6: mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/len(lo.data.polygons))); bakemods(lo)   # sui capi lunghi il nastro resta fitto: deve piegarsi col telo
     r=Piece(hi,max(tris,len(lo.data.polygons)),cf,rough or p.rough,w=w0,lo=lo,bump=p.bump); r.space='A'; r.dens=1.35; r.ext=.005; r.loose=getattr(p,'loose',None); r.scosta=getattr(p,'scosta',0)+.004 if getattr(p,'scosta',0) else 0; return r
 def volto(nome,skin,seed,box=None,morph={},**k):
     """Testa dalla foto: i lineamenti deformano la base, la pelle anziana ad alta definizione prende luci e colori della foto."""
-    npz=RF+nome+'_volto.npz'; d=dict(neck=1.36,brow=9,browc='#a9a498',lash='#8a8478',eyetint=(.80,.78,.72),grip=(1.,.45),moles=0,muscle=-.35,size=1.); d.update(k); L=Look(skin,d.pop('eye','grey'),seed=seed,photo=npz,sex=skin[2],race=skin[1],morph={'lr:eyes/eye-bag-incr':.6,'lr:ears/ear-scale-incr':.6 if skin[2]=='male' else .25,'lr:ears/ear-wing-incr':.4 if skin[2]=='male' else .0,**morph},**d); eyes_at(L)
+    npz=RF+nome+'_volto.npz'; d=dict(neck=1.36,brow=9,browc='#a9a498',lash='#54493f',eyetint=(.80,.78,.72),grip=(1.,.45),moles=0,muscle=-.35,size=1.); d.update(k); L=Look(skin,d.pop('eye','grey'),seed=seed,photo=npz,sex=skin[2],race=skin[1],morph={'lr:eyes/eye-bag-incr':.6,'lr:ears/ear-scale-incr':.6 if skin[2]=='male' else .25,'lr:ears/ear-wing-incr':.4 if skin[2]=='male' else .0,**morph},**d); eyes_at(L)
     L.h.skinf=face.photoskin(L.h,npz,FOTO,L.h.skinf,os.path.join(os.environ.get('CLOTH_CACHE','/tmp'),f'pelle_{nome}.png'),grana=1.); L.photo(); return L
 
 def sottogonna(h,sc,cl,W,y0,D,off=.006,agio=.010,apre=None,collo_m=.012,tris=1800,rilievo=.010,rough=.9,x1=.185,y1=1.34,dens=1.15,solo_gonna=False,molla=(1.0,.07),tinta=None,misto=None):
     """Vestito senza maniche: busto aderente e gonna morbida, un pezzo solo."""
     L=[busto(h,W,np.array(D,float),y0-.03,.95 if solo_gonna else y1,agio,chiudi=0. if solo_gonna else .14)]; 
     if not solo_gonna: u=corpo_su(h,off+.004,False); P=pts(u); s_=[arm_coord(P,q)[0] for q in 'lr']; setpts(u,P-nrm(u)*(.03*ss(.02,.10,np.where(P[:,0]>0,*s_))*ss(.15,.20,np.abs(P[:,0])))[:,None]); L.append(u)
-    o=fuse(L,.0085,10 if solo_gonna else 30); cut(o,(0,y0,0),(0,-1,0)); nr,nd,zn=gola(h)
-    if not solo_gonna: scava(o,lambda P:(P[:,1]>1.02)&((np.abs(P[:,0])>np.where(P[:,1]>1.32,.122,x1))|(P[:,2]<zn-.04))); isola(o)
+    o=fuse(L,.0085,10 if solo_gonna else 30); o=cade(o,.70,vox=.0085) if apre and not solo_gonna else o; cut(o,(0,y0,0),(0,-1,0)); nr,nd,zn=gola(h)
+    if not solo_gonna: scava(o,lambda P:(P[:,1]>1.02)&((np.abs(P[:,0])>np.where(P[:,1]>1.32,.122,x1))|(P[:,2]<zn-.04)&(P[:,1]<(1.385 if misto else 9.)))); isola(o)
     if solo_gonna: cut(o,(0,.85,0),(0,1,0))
     f0=lambda P:np.where(P[:,1]>1.36,(np.sqrt((P[:,0]/(nr+collo_m))**2+((P[:,2]-zn)/(nd+collo_m))**2)-1)*(nr+collo_m),.2); f=lambda P:np.minimum(f0(P),np.where(P[:,2]>zn+.004,apre(P),.2)) if apre else f0(P)
     fuori(h,o,off); isola(o); outward(o)
@@ -228,12 +250,12 @@ def sottogonna(h,sc,cl,W,y0,D,off=.006,agio=.010,apre=None,collo_m=.012,tris=180
         X,Y,Z=P.T; yb=np.linspace(y0,1.3,50); HW=np.interp(Y,yb,gaussian_filter(np.array([np.abs(X[np.abs(Y-y)<.014]).max(initial=.12) for y in yb]),2)); a=np.degrees(np.arctan2(np.abs(X)/HW,np.where(Z>-.01,1,-1)*np.sqrt(np.maximum(0,1-np.minimum(1,np.abs(X)/HW)**2)))); u=np.where(Z>-.01,np.minimum(np.abs(X)/HW,1),.25+.75*g_(np.minimum(180-a,90))); up=ss(1.22,1.32,Y); x=np.sign(X)*(u*I1(np.array(W),Y)*.96*(1-up)+np.minimum(np.abs(X),.2)*up); p_=sc.px('f',x,Y); C,d=camp(cl,p_); C,d=triplo(cl,p_,P,N,C,d); t_=ss(1.19,1.25,Y)[:,None]; C=C*(1-t_)+t_*(telo(cl)(X,Y-.5*Z,None) if cl.T is not None else C); C=tinta(np.arctan2(X,Z)*.2,Y,None) if tinta else C;
         if misto: F_=misto(np.arctan2(X,Z+.01)*.17,Y,None); B_=np.stack([map_coordinates(cl.B[...,i],[p_[:,1],p_[:,0]],order=1,mode='nearest') for i in range(3)],1); B_=B_*(1-t_)+cl.col*t_; b_=ss(.0016,.0006,np.abs(np.abs(X)-.013))*(Z>0); q=np.min([np.hypot(X,Y-y) for y in np.arange(.40,1.25,.085)],0)+1.*(Z<0); C=C*.25+.75*B_*F_/F_.mean(0); C=C*(1-.40*b_)[:,None]; C=mixc(C,C*.45,ss(.0080,.0062,q)); C=mixc(C,cl.col*1.35,ss(.0060,.0050,q))
         th=np.arctan2(X,Z+.01); disp=rilievo*np.clip(d,-.2,.2)+(.0075*np.sin(th*8+.7+Y*2.2)*ss(.92,y0,Y)+.002*nz(P,18)); return C*(1+.05*nz(P,120))[:,None],disp
-    p=capo(h,o,o0,tris,colfn,rough,(620,.18),20,lambda P,W_:gonna_w(P,W_)); p.dens=dens; p.scosta=.012; loosen(p,molla[0],y0,molla[1]); return p
+    p=capo(h,o,o0,tris,colfn,rough,(620,.18),20,lambda P,W_:gonna_w(P,W_),2 if misto else 1); p.dens=dens; p.scosta=.012; loosen(p,molla[0],y0,molla[1]); return p
 def calze(h,sc,cl,G,y1,off=.0045,tris=700):
     """Calze di lana scese: la gamba vera ingrossata, a grinze."""
     c=corpo(h); P0=h.PA[:h.nb]; fs=[h.F[i] for i in h.g['body']]; k=(P0[:,1]<y1+.03)&(P0[:,1]>.035); fs=[f for f in fs if all(k[j] for j in f)]; u=np.unique(np.concatenate([np.array(f) for f in fs])); m={j:i for i,j in enumerate(u)}; o=obj(P0[u],[[m[j] for j in f] for f in fs]); sub(o,2); outward(o) if 0 else None; P,N=pts(o),nrm(o); cx=np.sign(P[:,0])*np.interp(P[:,1],[.05,.4],[.128,.115]); N=np.where((((P[:,0]-cx)*N[:,0]+(P[:,2]+.045)*N[:,2])<-.02)[:,None]&(P[:,1]>.10)[:,None],-N,N); setpts(o,P+N*off); cut(o,(0,y1,0),(0,1,0)); G=np.array(sorted((float(sc.Y(r)),((a+b)/2-sc.cx)*sc.k,(b-a)/2*sc.k) for r,a,b in G)); P,N=pts(o),nrm(o); Y=P[:,1]; a=np.arctan2(P[:,0]-cx[:1]*0-np.sign(P[:,0])*np.interp(Y,[.05,.4],[.128,.115]),P[:,2]+.045); g=np.exp(-((Y-.13)/.05)**2); disp=.0030*g*np.sin(Y*230+1.3*np.sin(a*2)+4*nz(P,14))+.0009*np.sin(a*46)+.0022*ss(y1-.03,y1-.02,Y); setpts(o,P+N*disp[:,None]); t=cKDTree(P)
     def cf(Q,N_): X=Q[:,0]; u_=np.clip(np.sin(np.arctan2((np.abs(X)-np.interp(Q[:,1],[.05,.4],[.128,.115])),np.abs(Q[:,2]+.045))),-.9,.9); C,_=camp(cl,sc.px('f',I1(G,Q[:,1])+u_*I1(G,Q[:,1],2),Q[:,1])); C=np.clip(cl.col,0,1)*np.clip(C/np.maximum(cl.col,1e-3),.55,1.25); return C*(1+.10*np.sin(np.arctan2(u_,1)*90))[:,None]
-    W=h.W[u]; tw=cKDTree(P0[u]); p=Piece(o,tris,cf,.95,w=lambda Q:W[tw.query(Q)[1]].astype(float),bump=(420,.35)); p.space='A'; p.dens=.8; return p
+    W=h.W[u]; tw=cKDTree(P0[u]); p=Piece(o,tris,cf,.95,w=lambda Q:W[tw.query(Q)[1]].astype(float),bump=(420,.35)); p.fab=4; p.space='A'; p.dens=.8; return p
 def ciocche(L,col,n,ln,m,flow,seed=2,**k):
     d=dict(width=.012,lift=.12,seg=5,grav=.5,off=(.001,.006),wave=(.3,4.),coh=.5); d.update(k); L.P.append(Cards(L.h,L.bv(),roots(L,n,m,seed),flow,ln,col,seed=seed,**d))
 def coppola(L,col):
@@ -243,12 +265,17 @@ def coppola(L,col):
         for o in(p.hi,p.lo): Q=pts(o); up=np.maximum(0,Q[:,1]-y0); f=ss(-.06,.10,Q[:,2]-L.hz); Q[:,1]=np.where(Q[:,1]>y0,y0+up*(.88-.18*f),Q[:,1]); Q[:,0]*=1+.05*ss(.005,.05,up); Q[:,2]+=.014*ss(.0,.05,up)*f; setpts(o,Q)
         p.rough=.96
     return P
+def orecchi(h,soglia=.12):
+    """Vertici del padiglione, dal bersaglio MakeHuman che lo apre a sventola (quello di scala muove anche il cranio)."""
+    e=np.zeros(h.nb,bool)
+    for q in 'lr': i,d=face.target(f'ears/{q}-ear-wing-incr'); d=np.linalg.norm(d,axis=1); i=np.asarray(i)[d>soglia*d.max()]; e[i[i<h.nb]]=True
+    return e
 def pettinata(L,mask,thick,kc,col,col2,tris=1300):
     """Capelli tirati verso la crocchia: le ciocche sono i meridiani dell'asse fronte-crocchia."""
-    h=L.h; c=V3(0,L.ey+.012,L.hz); u=kc-c; u/=np.linalg.norm(u); e1=V3(1,0,0); e2=np.cross(u,e1); W=h.W[:h.nb,BN.index('Head')]>.4; m=mask(h.P[:h.nb]); p=h.part(lambda P,_:(m>-.012)&W&(np.abs(P[:,0])<L.hw+np.where(P[:,1]>L.ey+.020,.020,np.where(np.abs(P[:,2]-L.hz+.01)>.035,.014,.004))),lev=3,lo_tris=tris,dens=1.5,rough=.58,bump=(900,.22)); P=pts(p.hi); N=nrm(p.hi); N=np.where((((P-c)*N).sum(1)<0)[:,None],-N,N)
+    h=L.h; c=V3(0,L.ey+.012,L.hz); u=kc-c; u/=np.linalg.norm(u); e1=V3(1,0,0); e2=np.cross(u,e1); W=h.W[:h.nb,BN.index('Head')]>.4; m=mask(h.P[:h.nb]); or_=orecchi(h); p=h.part(lambda P,_:(m>-.012)&W&~or_,lev=3,lo_tris=tris,dens=1.5,rough=.58,bump=(900,.22)); P=pts(p.hi); N=nrm(p.hi); N=np.where((((P-c)*N).sum(1)<0)[:,None],-N,N)
     def onde(P): q=P-c; a=np.arctan2(q@e2,q@e1); r=np.maximum(np.linalg.norm(q-(q@u)[:,None]*u,axis=1),.03); s=(q@u); f=lambda k,z,o:np.array([mnoise.noise(Vector((math.cos(x)*k,math.sin(x)*k,y*z+o))) for x,y in zip(a,s)]); return f(7,5,1.),f(24,7,4.),f(70,9,8.)
     A1,A2,A3=onde(P); e=ss(-.006,.022,mask(P)); t=thick(P)*e; b_=copy(p.hi); setpts(b_,P+N*t[:,None]); mod(b_,'SMOOTH',iterations=10,factor=.6); bakemods(b_); p.base=bvh_of(b_); bpy.data.objects.remove(b_)
-    setpts(p.hi,P+N*(t*(1+.42*A1+.22*A2)+.0014*A3*e+.0007)[:,None]); lo=copy(p.hi); mod(lo,'SMOOTH',iterations=2,factor=.5); bakemods(lo); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=tris/len(lo.data.polygons)); bakemods(lo); p.lo=lo; p.image=None; g,b=lin(col),lin(col2); k=np.clip(.40+.55*A2+.75*A3+.25*A1,0,1); C=(g*(1-k[:,None])+b*k[:,None])*(.72+.28*e)[:,None]; tr=cKDTree(pts(p.hi)); p.color=lambda Q,N:C[tr.query(Q)[1]]; L.P.append(p)
+    setpts(p.hi,P+N*(t*(1+.24*A1+.16*A2)+.0012*A3*e+.0007)[:,None]); lo=copy(p.hi); mod(lo,'SMOOTH',iterations=2,factor=.5); bakemods(lo); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/len(lo.data.polygons))); bakemods(lo); p.lo=lo; p.image=None; g,b=lin(col),lin(col2); k=np.clip(.40+.55*A2+.75*A3+.25*A1,0,1); C=(g*(1-k[:,None])+b*k[:,None])*(.72+.28*e)[:,None]; tr=cKDTree(pts(p.hi)); p.color=lambda Q,N:C[tr.query(Q)[1]]; L.P.append(p)
     return p,lambda q,n:u*1.
 def verso(o):
     """Normali verso l'esterno rispetto al baricentro del pezzo (volume con segno)."""
@@ -259,24 +286,39 @@ def ciabatte(L,col,sole,alto=.062):
     """Pantofole di feltro cucite sul piede vero, suola di gomma bassa."""
     h=L.h; P0=h.P[:h.nb]; fs=[h.F[i] for i in h.g['body']]; k=(P0[:,1]<.15)&(P0[:,0]>0); fs=[f for f in fs if all(k[j] for j in f)]; u=np.unique(np.concatenate([np.array(f) for f in fs])); m={j:i for i,j in enumerate(u)}; o=obj(P0[u],[[m[j] for j in f] for f in fs]); tappa(o); verso(o); setpts(o,pts(o)+nrm(o)*.0045); mod(o,'REMESH',mode='VOXEL',voxel_size=.0045); bakemods(o); mod(o,'SMOOTH',iterations=22,factor=.55); bakemods(o); verso(o); P,N=pts(o),nrm(o); y0=P0[:,1].min(); setpts(o,P+N*(.0055+.002*ss(.09,.15,P[:,2]))[:,None])
     P=pts(o); P[:,1]=np.maximum(P[:,1],y0-.001); lab=ss(y0+.034,y0+.006,P[:,1]); cx=P0[k&(P0[:,1]<.05),0].mean(); P[:,0]+=(P[:,0]-cx)*.05*lab; setpts(o,P); taglio=lambda P:(y0+alto+.55*np.maximum(0,P[:,2]+.005)+.012*ss(-.03,-.07,P[:,2]))-P[:,1]; apri(o,taglio,.0045); isola(o); verso(o); lo=copy(o); solid(o,.004,0.,1); orl=lambda P:ss(.007,.003,np.abs(taglio(P)))
-    P=pts(o); setpts(o,P+nrm(o)*(.0016*ss(.008,.004,np.abs(taglio(P)))+.0014*ss(y0+.013,y0+.010,P[:,1])*(P[:,1]>y0+.001))[:,None]); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,350/len(lo.data.polygons))); bakemods(lo); o=mirx(o); lo=mirx(lo); fs=0; k=P0[:,1]<.15; u=np.nonzero(k)[0]; a,b=lin(col),lin(sole); T=cKDTree(P0[u]); W=h.W[u].astype(float)
+    P=pts(o); setpts(o,P+nrm(o)*(.0016*ss(.008,.004,np.abs(taglio(P)))+.0014*ss(y0+.013,y0+.010,P[:,1])*(P[:,1]>y0+.001))[:,None]); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*350/len(lo.data.polygons))); bakemods(lo); o=mirx(o); lo=mirx(lo); fs=0; k=P0[:,1]<.15; u=np.nonzero(k)[0]; a,b=lin(col),lin(sole); T=cKDTree(P0[u]); W=h.W[u].astype(float)
     p=Piece(o,700,lambda P,N:mixc(np.tile(a,(len(P),1))*(1+.30*nz(P,55)+.35*nz(P,320)-.25*orl(P)*(nz(P,90)>-.2))[:,None],b,ss(y0+.0125,y0+.0105,P[:,1])),.96,w=lambda Q:W[T.query(Q)[1]],lo=lo,bump=(420,.4)); return [p]
 def retina(L):
     """Bigodini grossi sotto la retina: volume liscio, anelli che spingono, fronte scoperta."""
     h=L.h; ey,hz=L.ey,L.hz; X_=V3(1,0,0); RL=[(V3(0,ey+.122,hz+.056),X_,.023,.078),(V3(0,ey+.138,hz+.002),X_,.019,.082),(V3(0,ey+.128,hz-.050),X_,.019,.082),(V3(0,ey+.088,hz-.092),X_,.019,.080)]
     for s in(1,-1): RL+=[(V3(s*.090,ey+.094,hz+.030),V3(-s*.25,.1,1),.020,.062),(V3(s*.107,ey+.028,hz+.022),V3(-s*.18,.0,1),.020,.062),(V3(s*.080,ey+.090,hz-.050),V3(s*.30,-.1,1),.018,.058),(V3(s*.092,ey+.026,hz-.058),V3(s*.30,-.05,1),.018,.058)]
     RL=[(c,a/np.linalg.norm(a),r,l) for c,a,r,l in RL]; bv=L.bv(); G=[ell((0,ey+.036,hz-.022),(.116,.116,.126),lev=4)]+[tube([tuple(c-a*(l/2-.006)),tuple(c),tuple(c+a*(l/2-.006))],[r+(.010 if i else -.001)]*3,n=16,smooth=0) for i,(c,a,r,l) in enumerate(RL)]; o=fuse(G,.006,14)
-    f=lambda P:np.where(P[:,2]>hz-.004,np.sqrt((P[:,0]/.083)**2+((P[:,1]-ey+.018)/np.where(P[:,1]>ey-.018,.100,.115))**2)-1,.9)*.09; b=lambda P:P[:,1]-(ey-.052-.018*ss(.0,-.08,P[:,2]-hz)); g=lambda P:np.minimum(f(P),b(P)); apri(o,g,.006); isola(o); outward(o); P=pts(o); w=1-ss(.0,.028,g(P)); Q=np.array([(lambda r:np.array(r[0])+np.array(r[1])*.0035)(bv.find_nearest(Vector(q))) for q in P]); setpts(o,P*(1-w)[:,None]+Q*w[:,None]); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); lo=copy(o); solid(o,.003,0.,2); u=V3(0,.30,-1); u/=np.linalg.norm(u); c0=V3(0,ey+.02,hz); e2=np.cross(u,X_)
-    A,B,K=lin('#6a5f55'),lin('#b3aaa0'),lin('#40382f')
-    def cf(P,N): q=P-c0; a=np.arctan2(q@e2,q@X_); n=np.array([mnoise.noise(Vector((math.cos(x)*30,math.sin(x)*30,y*7)))+.6*mnoise.noise(Vector((math.cos(x)*80,math.sin(x)*80,y*9+5))) for x,y in zip(a,q@u)]); C=mixc(np.tile(A,(len(P),1)),B,np.clip(.42+.8*n,0,1)); s_=a*.115; t_=q@u; k=.0085; d=lambda z:np.abs((z/k)%1-.5)*k; net=np.maximum(ss(.0012,.0004,d(s_+t_)),ss(.0012,.0004,d(s_-t_))); orl=ss(.007,.004,g(P)); return mixc(mixc(C,K,net*.55),K,orl*.6)
-    mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,1200/len(lo.data.polygons))); bakemods(lo); R=[Piece(o,1200,cf,.72,w=w_head,lo=lo,bump=(700,.25),dens=1.4)]; O=[]
+    f=lambda P:np.where(P[:,2]>hz-.004,np.sqrt((P[:,0]/.083)**2+((P[:,1]-ey+.018)/np.where(P[:,1]>ey-.018,.100,.115))**2)-1,.9)*.09; b=lambda P:P[:,1]-(ey-.052-.018*ss(.0,-.08,P[:,2]-hz)); g=lambda P:np.minimum(f(P),b(P)); apri(o,g,.006); isola(o); outward(o); P=pts(o); w=1-ss(.0,.028,g(P)); Q=np.array([(lambda r:np.array(r[0])+np.array(r[1])*.0035)(bv.find_nearest(Vector(q))) for q in P]); setpts(o,P*(1-w)[:,None]+Q*w[:,None]); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); lo=copy(o); sup=bvh_of(o); PS,NS=pts(o),nrm(o); solid(o,.003,0.,2); u=V3(0,.30,-1); u/=np.linalg.norm(u); c0=V3(0,ey+.02,hz); e2=np.cross(u,X_)
+    A,B,K=lin('#7d7770'),lin('#cbc6be'),lin('#4a443d')
+    def cf(P,N): q=P-c0; a=np.arctan2(q@e2,q@X_); n=np.array([mnoise.noise(Vector((math.cos(x)*30,math.sin(x)*30,y*7)))+.6*mnoise.noise(Vector((math.cos(x)*80,math.sin(x)*80,y*9+5))) for x,y in zip(a,q@u)]); C=mixc(np.tile(A,(len(P),1)),B,np.clip(.42+.8*n,0,1)); s_=a*.115; t_=q@u; k=.0085; d=lambda z:np.abs((z/k)%1-.5)*k; net=np.maximum(ss(.0012,.0004,d(s_+t_)),ss(.0012,.0004,d(s_-t_))); orl=ss(.007,.004,g(P)); return mixc(mixc(C,K,net*.22),K,orl*.35)
+    mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*1200/len(lo.data.polygons))); bakemods(lo); R=[Piece(o,1200,cf,.72,w=w_head,lo=lo,bump=(700,.25),dens=1.4)]; O=[]
     OL=[]
     for c,a,r,l in RL:
         e=np.cross(a,V3(0,1,.13)); e/=np.linalg.norm(e); q=np.cross(a,e); r=r+.0035; H=l/2+.004; pr=[(.0110,H-.016),(.0125,H-.002),(r-.0045,H),(r-.001,H-.0012),(r,H-.004),(r-.0018,H-.0068),(r-.0022,H-.009)]
         for n,D,mid in((64,O,np.linspace(H-.0105,-H+.0105,40)),(14,OL,[])): t=np.linspace(0,2*np.pi,n,endpoint=False); C_=np.cos(t)[:,None]*e+np.sin(t)[:,None]*q; D.append(loft([c+a*z+C_*x for x,z in pr+[(r-.0022,z) for z in mid]+[(x,-z) for x,z in pr[::-1]]],(1,1)))
-    CP=np.array([c for c,*_ in RL]); AX=np.array([a for _,a,*_ in RL]); RR=np.array([r for *_,r,_ in RL])+.0035; HH=np.array([l for *_,l in RL])/2+.004; pl,bu,ha=lin('#8e979c'),lin('#1f1c1a'),lin('#7d7268')
+    CP=np.array([c for c,*_ in RL]); AX=np.array([a for _,a,*_ in RL]); RR=np.array([r for *_,r,_ in RL])+.0035; HH=np.array([l for *_,l in RL])/2+.004; pl,bu,ha=lin('#8e979c'),lin('#1f1c1a'),lin('#8a837a')
     def cr(P,N): D=P[:,None]-CP[None]; z=(D*AX[None]).sum(2); ra=np.linalg.norm(D-z[:,:,None]*AX[None],axis=2); i=np.argmin(np.maximum(ra/RR,np.abs(z)/HH),1); j=np.arange(len(P)); z=z[j,i]; ra=ra[j,i]/RR[i]; v=D[j,i]; an=np.arctan2(v[:,1],v[:,2]+v[:,0]); g_r=np.maximum(ss(.0011,.0005,np.abs((z/.0062)%1-.5)*.0062),ss(.0011,.0005,np.abs((an*RR[i]/.0062)%1-.5)*.0062)); lat=(ra>.86)&(np.abs(z)<HH[i]-.0075); C=np.tile(pl,(len(P),1)); C=np.where(lat[:,None],mixc(np.tile(ha,(len(P),1))*(1+.5*np.sin(z*2600+3*np.sin(an*2)))[:,None],pl,g_r*.75),C); return mixc(C,bu,ss(.60,.52,ra))
-    lo=join(OL); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,2000/len(lo.data.polygons))); bakemods(lo); R.append(Piece(join(O),2000,cr,.42,w=w_head,lo=lo,bump=None,dens=1.4)); return R
+    lo=join(OL); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*2000/len(lo.data.polygons))); bakemods(lo); R.append(Piece(join(O),2000,cr,.42,w=w_head,lo=lo,bump=None,dens=1.4))
+    # ciocche vere sotto la retina: tirate indietro, girate attorno ai bigodini; niente ciocche sopra gli anelli di plastica
+    def giro(p):
+        for i,(c,a,r,l) in enumerate(RL):
+            D=p-c; z=D@a; q=D-a*z; ra=np.linalg.norm(q)
+            if ra<r+.020 and abs(z)<l/2+.012: return None if i==0 or abs(z)>l/2-.012 else np.cross(a,q/ra)
+        return u
+    rs=np.random.RandomState(4); G_=g(PS); RO=[]
+    for i in rs.choice(np.nonzero(G_>.002)[0],2100,replace=False):
+        p=PS[i]; f_=giro(p)
+        if f_ is None: continue
+        f_=f_-NS[i]*(f_@NS[i])
+        if all(giro(p+f_/max(np.linalg.norm(f_),1e-6)*k) is not None for k in(.012,.024)): RO.append((p,NS[i]))
+    R.append(Cards(h,sup,RO,lambda p,n:giro(p) if giro(p) is not None else u,.042,'#b3aea6',width=.0088,lift=.0,seg=4,curl=.0,grav=.0,off=(.0004,.0016),seed=7,wave=(.05,2.5),coh=.06,tight=4.,w=w_head))
+    R.append(Cards(h,sup,roots(L,620,lambda P:np.where((np.abs(g(P)+.001)<.007)&(P[:,1]>ey+.022),.01,-1.),9),lambda p,n:u,.036,'#b3aea6',width=.0042,lift=.0,seg=4,curl=.0,grav=.0,off=(.0002,.0012),seed=9,wave=(.05,2.),coh=.5,tight=3.))      # attaccatura sfumata sulla fronte
+    return R
 def scollo_pelle(L,P): return sottocollo(L,P,davanti=0.)
 def bigodini_veri(L,hv):
     """Cilindri di plastica traforata con la ciocca avvolta, dalla fronte alla nuca."""
@@ -312,18 +354,18 @@ def a_pensionato():
     qua=sc.stoffa(sc.poli([(184,145),(189,150),(203,172),(217,193),(230,172),(243,147),(247,145),(243,165),(236,185),(227,210),(215,242),(204,210),(194,185),(187,165)]),1); vel=sc.stoffa(sc.poli([(137,412),(200,412),(283,412),(283,455),(287,520),(284,672),(230,678),(231,560),(219,470),(204,560),(203,672),(158,678),(143,560)]),3)
     V_=largo(sc,((250,-3),(243,0),(236,4),(210,11.5),(183,19.),(160,24.5),(150,25.),(130,25.))); B_=largo(sc,((362,-4),(372,0),(390,6),(409,13.5),(430,20)))
     def apre(P): x=np.abs(P[:,0]); return np.minimum(np.where(P[:,1]>1.15,x-I1(V_,P[:,1]),.2),np.where(P[:,1]<.96,x-I1(B_,P[:,1]),.2))
-    mL=[(.0,284,188,19),(.08,292,214,19),(.17,303,250,19.5),(.27,313,292,20),(.36,316,330,19),(.45,315,362,18.5),(.52,312,386,17.5),(.565,310,398,17)]; mR=[(.0,148,188,19),(.08,139,214,19),(.17,127,250,20),(.27,107,290,21),(.36,103,322,21),(.45,105,346,20),(.52,107,362,19),(.565,107,371,18)]
+    mL=[(.0,284,188,19),(.08,292,214,19),(.17,303,250,19.5),(.27,313,292,20),(.36,316,330,19),(.45,315,362,18.5),(.52,312,386,17.5),(.565,310,398,17)]; mR=[(.0,148,188,19),(.08,139,214,19),(.17,127,250,20),(.27,107,290,21),(.36,103,322,21),(.45,105,338,20),(.52,107,352,19),(.565,107,361,18)]
     T=braghe(h,sc,vel,[(414,216,293),(440,216,292),(470,219,290),(500,221,289),(560,225,287),(600,226,284),(640,228,282),(676,230,280)],y0=.098,cima=417)
     pl=quadri('#d2c3ad','#5d4334','#80776b',bottoni=[float(sc.Y(r)) for r in(176,203,231)]); Vc=largo(sc,((177,-3),(172,0),(160,8),(150,14),(140,19))); cam=sotto(h,sc,qua,.0035,1.10,.004,.004,tinta=pl,visto=apre,apre=lambda P:np.where(P[:,1]>1.36,np.abs(P[:,0])-I1(Vc,P[:,1]),.2))
     rm=[(0,.058),(.08,.060),(.17,.057),(.27,.056),(.40,.053),(.50,.049),(.53,.047),(.565,.044)]
-    g=giacchetto(h,sc,lana,sc.tab([(409,134,295),(395,134,293),(380,135,293),(340,136,294),(300,137,294),(260,139,292),(220,142,288),(180,140,290)]),.838,.562,mL,mR,rm,D=[(.8,.135),(1.1,.135),(1.3,.12)],off=.013,agio=.022,apre=apre,rilievo=.030,collo_m=.0165,piu=.0015); fa=fascia(h,g,sc,lana,1.,.020,coste=.0006)
+    g=giacchetto(h,sc,lana,sc.tab([(409,134,295),(395,134,293),(380,135,293),(340,136,294),(300,137,294),(260,139,292),(220,142,288),(180,140,290)]),.838,.562,mL,mR,rm,D=[(.8,.135),(1.1,.135),(1.3,.12)],off=.013,agio=.022,apre=apre,rilievo=.030,collo_m=.0165,piu=.0015,coste_=.00055); fa=fascia(h,g,sc,lana,1.,.026,coste=.0006); g.fab=fa.fab=4
     c=colletto(h,sc,qua,r0=.009,giu=.044,tinta=pl); ciocche(L,'#b9b5ad',260,.030,lambda P:np.minimum(scalp_line(L,P,0,.02,0),L.ey+.064-P[:,1]),lambda p,n:V3(0,-1,-.55),width=.010,seg=4)
     F=L.flesh(); b=F[0].color; ny,ch=h.nose[1],h.chin; F[0].color=lambda P,N:b(P,N)*(1+.42*ss(ny-.010,ny-.030,P[:,1]+.4*np.maximum(0,np.abs(P[:,0])-.03))*ss(ch-.040,ch-.004,P[:,1])*ss(-.01,.03,P[:,2])*(1-gb(P,(0,ny-.0405,.12),(.027,.009,.03)))*np.clip(nz(P,640)+.25,0,1))[:,None]
     F=scollo_pelle(L,F); y0=L.ey+.058
     for p in F:                                  # la testa sta dentro il berretto
         if hasattr(p,'hi'):
             for o in(p.hi,p.lo): Q=pts(o); k=ss(y0,y0+.03,Q[:,1]); Q[:,1]-=.020*k; setpts(o,Q)
-    return F+coppola(L,'#4b453b')+[T,cam,g,fa,c]+shoes('#2a2321','#12100f',1.02,'sneaker',lace='#171413')
+    return F+coppola(L,'#4b453b')+[T,cam,g,fa,c,sprone(h,sc,qua,.0050,tinta=pl,r0=.017),calzini(h,'#2c2a2b',k=1.02/1.12)]+antinfortunistica('#2a2321','#12100f','#59493b',stile='derby',lacci_='#171413',usura=1.6,k=1.02/1.12)
 # ---------------------------------------------------------------- 2. la signora del deambulatore
 def a_pensionata():
     """LA SIGNORA DEL DEAMBULATORE: cardigan malva sformato, vestito a fiorellini, calze di lana scese, ciabatte."""
@@ -334,12 +376,14 @@ def a_pensionata():
     mL=[(.0,590,205,18),(.08,597,226,18),(.17,606,252,18),(.27,615,292,18),(.40,619,328,16),(.50,616,348,15),(.565,613,361,14)]; mR=[(.0,452,205,18),(.08,445,226,18),(.17,436,252,18),(.27,421,295,19),(.40,418,328,16),(.50,419,346,15),(.565,420,361,14)]
     fl_=fiorellini('#b1a798',('#c08b78','#8b9aa8','#b38797','#bf9f68','#7d8b76','#cdbfae','#9a6f66'),.0175,.0074); sf=lambda u,v,C,v0=0.:fl_(u,v,None)
     ab=sottogonna(h,sc,fio,sc.tab([(585,437,604),(560,435,605),(520,438,602),(480,440,600),(440,446,596),(400,450,592),(330,455,587),(250,455,587)]),.345,[(.34,.165),(.6,.152),(.8,.145),(1.0,.137),(1.12,.134),(1.22,.128),(1.34,.02)],misto=fl_,apre=lambda P:np.where(P[:,1]>1.2,np.abs(P[:,0])-I1(Vd,P[:,1]),.2))
-    g=giacchetto(h,sc,mal,sc.tab([(447,440,602),(400,443,599),(340,446,597),(300,444,598),(250,450,592),(190,450,592)]),.742,.560,mL,mR,[(0,.055),(.08,.057),(.17,.054),(.27,.053),(.40,.050),(.50,.047),(.565,.044)],D=[(.7,.150),(.9,.140),(1.2,.125)],sotto=(ab,),off=.013,agio=.030,apre=apre,rilievo=.026,dietro=.62,larghe=1.,gonna=True); loosen(g,1.0,.742,.035); fa=fascia(h,g,sc,mal,1.,.026,orlo_y=.742,coste=.0007); fv=fascia(h,ab,sc,fio,1.,.030,.0042,colore=lambda t,d,C:fl_(t,d,None),tris=520)
+    g=giacchetto(h,sc,mal,sc.tab([(447,440,602),(400,443,599),(340,446,597),(300,444,598),(250,450,592),(190,450,592)]),.742,.560,mL,mR,[(0,.055),(.08,.057),(.17,.054),(.27,.053),(.40,.050),(.50,.047),(.565,.044)],D=[(.7,.150),(.9,.140),(1.2,.125)],sotto=(ab,),off=.013,agio=.030,apre=apre,rilievo=.026,dietro=.62,larghe=1.,gonna=True,coste_=.0009,seno=True); loosen(g,1.0,.742,.035); fa=fascia(h,g,sc,mal,1.,.026,orlo_y=.742,coste=.0007); g.fab=fa.fab=4; fv=fascia(h,ab,sc,fio,1.,.030,.0042,colore=lambda t,d,C:fl_(t,d,None),tris=520,collo=True)
     m=lambda P:scalp_line(L,P,.0,.0,-.004); gr='#aaa69f'
     kc=V3(0,L.ey+.016,L.hz-L.hd-.022); cap,fl=pettinata(L,lambda P:scalp_line(L,P,-.006,-.004,-.016),lambda P:.005+.012*ss(L.ey+.0,L.ey+.09,P[:,1])+.006*ss(.02,.06,np.abs(P[:,0]))*ss(L.ey+.09,L.ey+.05,P[:,1]),kc,'#9f9b94','#d6d3cc'); m=lambda P:scalp_line(L,P,-.006,-.004,-.016)
     L.P.append(Cards(h,cap.base,roots(L,420,lambda P:np.where(np.abs(m(P)-.004)<.012,.01,-1.),3),fl,.060,'#b4b0a9',width=.0065,lift=.0,seg=5,curl=.0,grav=.0,off=(.0002,.0014),seed=3,wave=(.05,2.),coh=.95)); ciocche(L,'#b4b0a9',12,.048,lambda P:np.where((np.abs(m(P))<.010)&(P[:,2]>L.hz-.02)&(P[:,1]<L.ey+.05),.01,-1.),lambda p,n:V3(.35*np.sign(p[0]),-1,.1),seed=8,width=.0035,lift=.35,seg=6,wave=(.22,3.))
-    k_=sub(ell(kc+V3(0,0,-.006),(.036,.033,.026),lev=4),1); displace(k_,lambda P:.0030*np.sin(np.arctan2(P[:,1]-kc[1],P[:,0])*2+np.hypot(P[:,0],P[:,1]-kc[1])*300)); L.P.append(Piece(k_,300,strands('#8f8b84','#cfccc5',(420,60,420)),.6,w=w_head,bump=(600,.3)))
-    F=scollo_pelle(L,L.flesh()); return F+[ab,fv,g,fa,calze(h,sc,cal,[(610,541,566),(640,541,566),(672,540,566)],.262)]+ciabatte(L,'#75634f','#43382d',.066)
+    L.P.append(Cards(h,cap.base,roots(L,900,lambda P:np.where(np.linalg.norm(P-kc,axis=1)>.050,m(P)-.004,-1.),5,edge=.1),fl,lambda p:min(.075,np.linalg.norm(p-kc)*1.05),'#b9b5ae',width=.0085,lift=.0,seg=6,curl=.0,grav=.0,off=(.0002,.0013),seed=5,wave=(.03,2.5),coh=.05,tight=5.))   # ciocche vere su tutta la calotta
+    cb=kc+V3(0,-.002,.012); rb=V3(.041,.039,.030); k_=sub(ell(cb,tuple(rb),lev=4),1); displace(k_,lambda P:.0016*np.sin(np.arctan2(P[:,1]-cb[1],P[:,0])*2+np.hypot(P[:,0],P[:,1]-cb[1])*300)); L.P.append(Piece(k_,300,strands('#8f8b84','#cfccc5',(420,60,420)),.6,w=w_head,bump=(600,.3)))
+    rs=np.random.RandomState(6); D_=rs.normal(0,1,(420,3)); D_[:,2]=-np.abs(D_[:,2])*.9+.25; D_/=np.linalg.norm(D_,axis=1)[:,None]; L.P.append(Cards(h,bvh_of(k_),[(cb+q*rb,q) for q in D_],lambda p,n:np.cross(V3(.15,.1,-1),p-cb)+(p-cb)*V3(-.25,-.25,0),.052,'#b9b5ae',width=.0075,lift=.0,seg=7,curl=.0,grav=.0,off=(.0002,.0014),seed=6,wave=(.05,3.),coh=.03,tight=5.,w=w_head))   # la crocchia e' avvolta, non una pallina
+    F=scollo_pelle(L,L.flesh()); return F+[ab,fv,g,fa,calze(h,sc,cal,[(610,541,566),(640,541,566),(672,540,566)],.262)]+ciabatte(L,'#5b473a','#2f2721',.066)
 # ---------------------------------------------------------------- 3. l'uomo del reclamo, col cestino
 def a_reclamo():
     """IL RECLAMO: impermeabile beige aperto, maglione, camicia abbottonata. Ha ancora lo scontrino."""
@@ -348,13 +392,13 @@ def a_reclamo():
     mag=sc.stoffa(sc.poli([(802,184),(846,184),(842,215),(840,250),(846,300),(851,396),(803,396),(811,300),(814,250)]),1,trama=(815,230,842,380)); cam=sc.stoffa(sc.poli([(799,142),(806,160),(815,178),(822,180),(812,165),(804,145)],[(850,142),(846,160),(838,178),(830,180),(841,162),(847,145)]),0); pan=sp_.stoffa(sp_.poli([(802,402),(852,402),(856,470),(861,549),(890,588),(897,600),(893,672),(842,677),(838,600),(835,520),(828,482),(820,520),(818,600),(812,674),(765,670),(758,600),(761,549),(792,549)]))
     O=largo(sc,((560,35.5),(548,35),(450,29),(400,25.5),(300,19),(240,15.5),(215,17),(195,21),(180,24),(165,28),(150,27),(135,27))); apre=lambda P:np.abs(P[:,0])-I1(O,P[:,1])
     mL=[(.0,900,190,20),(.08,908,212,20),(.17,917,250,19),(.27,929,300,18),(.40,937,350,19),(.50,944,388,18),(.565,946,406,17)]; mR=[(.0,752,190,20),(.08,745,212,20),(.17,735,250,19),(.27,726,300,19),(.40,723,350,19),(.50,723,388,19),(.565,723,406,18)]
-    T=braghe(h,sp_,pan,[(478,828,895),(520,836,897),(560,840,898),(600,842,897),(640,843,896),(674,842,894)],y0=.105,cima=406); M=sotto(h,sc,mag,.010,.845,.010,.004,rilievo=.012,bump=(420,.4),x1=.18,visto=apre,alto_=1.375); pl=quadri('#6f6353','#2c2622','#978873',.010)
+    T=braghe(h,sp_,pan,[(478,828,895),(520,836,897),(560,840,898),(600,842,897),(640,843,896),(674,842,894)],y0=.105,cima=406); M=sotto(h,sc,mag,.010,.845,.010,.004,rilievo=.012,bump=(420,.4),x1=.18,visto=apre,alto_=1.375); M.fab=4; pl=quadri('#6f6353','#2c2622','#978873',.010)
     rv=gaussian_filter(sc.poli([(800,138),(765,162),(766,187),(797,180),(806,192),(814,214),(811,186),(798,160)],[(852,138),(890,162),(891,186),(858,178),(856,194),(843,216),(843,190),(856,160)]).astype(float),.8)
-    def extra(P,N,C,disp,q): p=sc.px('f',P[:,0],P[:,1]); r=map_coordinates(rv,[p[:,1],p[:,0]],order=1)*(P[:,2]>q['zn'])*(q['am']<.5); return C,disp*(1-.8*r)+.0055*r
+    def extra(P,N,C,disp,q): p=sc.px('f',P[:,0],P[:,1]); r=map_coordinates(rv,[p[:,1],p[:,0]],order=1)*(P[:,2]>q['zn'])*(q['am']<.5)*ss(.010,.024,apre(P)); return C,disp*(1-.8*r)+.0055*r      # il risvolto sale solo oltre il nastro, altrimenti lo seppellisce
     g=giacchetto(h,sc,imp,sc.tab([(548,739,900),(520,739,903),(470,741,905),(400,745,908),(340,746,908),(300,746,908),(250,748,906),(190,750,904)]),.462,.560,mL,mR,[(0,.062),(.08,.064),(.17,.062),(.27,.060),(.40,.058),(.50,.056),(.565,.053)],D=[(.45,.165),(.7,.155),(.9,.145),(1.2,.130)],off=.019,agio=.034,apre=apre,piu=.0085,collo_m=.014,rilievo=.030,dietro=.55,gonna=True,tris=3400,bump=(700,.16),rough=.86,larghe=1.,extra=extra,specchio=float(sc.Y(378)),lato=-1); loosen(g,1.0,.462,.10); fa=fascia(h,g,sc,imp,1.,.010,.0022,orlo_y=.462,tris=420)
     c=colletto(h,sc,cam,alt=.034,open_=.36,r0=.008,tinta=pl); ci=colletto(h,sc,imp,open_=1.05,alt=.030,giu=.062,punta=.0,r0=.015,tris=520,tinta=telo(imp))
     ciocche(L,'#cfccc6',620,.046,lambda P:np.minimum(np.minimum(scalp_line(L,P,-.02,.0,-.012),L.ey+.066-P[:,1]),L.hz+.045-P[:,2]),lambda p,n:V3(.35*np.sign(p[0]),-.45,-.9),width=.009,lift=.34,seg=5,wave=(.7,5.))
-    return scollo_pelle(L,L.flesh())+[T,M,g,fa,c,ci]+shoes('#3a2f27','#15120f',1.04,'sneaker',lace='#1c1712')
+    return scollo_pelle(L,L.flesh())+[T,M,g,fa,c,ci,sprone(h,sc,imp,.0110,r0=.013,davanti=.60),calzini(h,'#33302e',k=1.04/1.12)]+antinfortunistica('#3a2f27','#15120f','#59493b',stile='derby',lacci_='#1c1712',usura=1.6,k=1.04/1.12)
 # ---------------------------------------------------------------- 4. la permanente
 def a_bigodini():
     """LA PERMANENTE: e' uscita un attimo in vestaglia, nel 1998, a prendere il latte."""
@@ -366,7 +410,7 @@ def a_bigodini():
     def extra(P,N,C,disp,q):
         Y=q['Y']; b=ss(yb[0]-.003,yb[0]+.002,Y)*ss(yb[1]+.003,yb[1]-.002,Y)*(q['am']<.5); s=np.where(P[:,0]>0,arm_coord(P,'l')[0],arm_coord(P,'r')[0]); cu=ss(.497,.502,s)*(q['am']>.5); v=np.abs(P[:,0]-I1(xc,Y))-I1(V_,Y); sc_=ss(.062,.056,v)*ss(1.10,1.14,Y)*(P[:,2]>q['zn'])*(q['am']<.5); return C,disp+.0065*b+.0050*cu+.0022*np.maximum(0,-np.cos((P[:,0]+Y*.62)*150)*np.cos((P[:,0]-Y*.62)*150)-.1)*(1-np.maximum(b,cu))*(q['th']>88)
     fl_=fiorellini('#a89d92',('#c9b7a6','#8c6f6d','#6d7277','#b98f86','#d8cdbf')); N1=sotto(h,sc,not_,.004,1.12,.012,.0,apre=lambda P:np.where(P[:,1]>1.2,np.abs(P[:,0])-I1(Vn,P[:,1]),.2),tinta=fl_,visto=apre); N2=sottogonna(h,sc,not_,np.array([(.3,.222),(.6,.205),(.9,.19)]),.322,[(.3,.150),(.6,.140),(.9,.12)],solo_gonna=True,tris=700,molla=(.9,.09),tinta=fl_); N2.scosta=.006
-    g=giacchetto(h,sc,ves,W,.366,.562,mL,mR,[(0,.060),(.08,.062),(.17,.060),(.27,.058),(.40,.058),(.48,.060),(.565,.060)],D=[(.36,.172),(.6,.160),(.9,.145),(1.02,.125),(1.2,.128)],off=.020,agio=.030,apre=apre,piu=.003,collo_m=.009,rilievo=.026,dietro=.5,gonna=True,tris=3600,bump=(420,.25),extra=extra,larghe=1.); loosen(g,1.0,.366,.085); fa=fascia(h,g,sc,ves,1.,.056,.0070,tris=900)
+    g=giacchetto(h,sc,ves,W,.366,.562,mL,mR,[(0,.060),(.08,.062),(.17,.060),(.27,.058),(.40,.058),(.48,.060),(.565,.060)],D=[(.36,.172),(.6,.160),(.9,.145),(1.02,.125),(1.2,.128)],off=.020,agio=.030,apre=apre,piu=.003,collo_m=.009,rilievo=.026,dietro=.5,gonna=True,tris=3600,bump=(420,.25),extra=extra,larghe=1.,seno=1.06); loosen(g,1.0,.366,.085); fa=fascia(h,g,sc,ves,1.,.056,.0070,tris=900)
     R=retina(L); F=scollo_pelle(L,L.flesh())
-    return F+R+[N1,N2,g,fa,calze(h,sc,cal,[(632,1167,1197),(660,1168,1196),(682,1168,1195)],.235)]+ciabatte(L,'#3a3637','#1d1b1c',.058)
+    return F+R+[N1,N2,g,fa,sprone(h,sc,not_,.0045,tinta=fl_),calze(h,sc,cal,[(632,1167,1197),(660,1168,1196),(682,1168,1195)],.235)]+ciabatte(L,'#3a3637','#1d1b1c',.058)
 ANZIANI=dict(pensionato=a_pensionato,pensionata=a_pensionata,reclamo=a_reclamo,bigodini=a_bigodini)

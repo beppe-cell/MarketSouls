@@ -2,14 +2,15 @@
 from people import *
 import functools
 @functools.lru_cache(None)
-def strand_sheet(curl=0.,seed=0,W=1024,H=1024,cols=4,n=58):
+def strand_sheet(curl=0.,seed=0,W=1024,H=1024,cols=4,n=34):
     """Foglio di ciocche dipinte pelo per pelo: luminanza e alpha. Radice in alto."""
     from PIL import Image,ImageDraw
     rs=np.random.RandomState(seed); L=Image.new('L',(W,H),0); A=Image.new('L',(W,H),0); dl,da=ImageDraw.Draw(L),ImageDraw.Draw(A); cw=W//cols
     for c in range(cols):
         x0=c*cw+cw/2; tip=rs.uniform(-.12,.12)*cw
         for i in range(n):
-            u=rs.uniform(-1,1); ln=rs.uniform(.72,.99) if i>6 else rs.uniform(.9,.99); t=np.linspace(0,ln,40); sp=(1-.62*t**1.6)*(.90+.12*rs.rand()); ph=rs.uniform(0,6); x=x0+u*cw*.46*sp+tip*t**2+cw*(.012+.05*curl)*np.sin(t*(5+16*curl)+ph)*t; lum=int(np.clip(rs.normal(150,34),60,250)); w=rs.choice((3,4,5,6)); pt=[(float(a),float(b*H)) for a,b in zip(x,t)]
+            if i%5==0: cl_=rs.uniform(-.92,.92)       # i peli stanno a mazzetti, con luce in mezzo
+            u=np.clip(cl_+rs.normal(0,.11),-1,1); ln=rs.uniform(.72,.99) if i>6 else rs.uniform(.9,.99); t=np.linspace(0,ln,40); sp=(1-.62*t**1.6)*(.90+.12*rs.rand()); ph=rs.uniform(0,6); x=x0+u*cw*.46*sp+tip*t**2+cw*(.012+.05*curl)*np.sin(t*(5+16*curl)+ph)*t; lum=int(np.clip(rs.normal(150,34),60,250)); w=rs.choice((3,4,4,5)); pt=[(float(a),float(b*H)) for a,b in zip(x,t)]
             for j in range(39): q=max(1,int(round(w*(1-.75*(t[j]/ln)**2)))); dl.line([pt[j],pt[j+1]],fill=int(lum*(.62+.38*min(1,t[j]*5))),width=q+1); da.line([pt[j],pt[j+1]],fill=255,width=q)
     return np.asarray(L,np.float32)/255,np.asarray(A,np.float32)/255
 class Cards(Hair):
@@ -57,14 +58,14 @@ def haircap(L,mask,thick,flow,tris=1500,dens=1.5,amp=.35,seed=0,scale=(46,11),co
     # rumore stirato lungo il verso: fasce che si accavallano come ciocche
     R=np.array([mnoise.noise(Vector(((q@b)*scale[0]+3*mnoise.noise(Vector((q*13+seed).tolist())),(q@d)*scale[1],seed*3.1+(q@n)*8))) for q,b,d,n in zip(P,B2,D,N)]); R2=np.array([mnoise.noise(Vector(((q@b)*scale[0]*2.6+2,(q@d)*scale[1]*2.,seed+9.))) for q,b,d in zip(P,B2,D)])
     e=ss(-.010,.020,mask(P)); t=thick(P)*e; b_=copy(p.hi); setpts(b_,P+N*(t*(1-amp*.6))[:,None]); mod(b_,'SMOOTH',iterations=14,factor=.6); bakemods(b_); p.base=bvh_of(b_); bpy.data.objects.remove(b_); k=1-2.2*np.abs(R); setpts(p.hi,P+N*(t*(1-amp+amp*1.4*np.clip(k,-.4,1))+.0022*R2*e+.0006)[:,None]); mod(p.hi,'SMOOTH',iterations=1,factor=.4); bakemods(p.hi)
-    lo=copy(p.hi); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=tris/len(lo.data.polygons)); bakemods(lo); p.lo=lo; p.image=None; q_=lin(col); kk=np.clip(k,-.4,1); p.color=lambda P,N:q_[None]*(1+.55*kk+.35*R2)[:,None]; return p
+    lo=copy(p.hi); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/len(lo.data.polygons))); bakemods(lo); p.lo=lo; p.image=None; q_=lin(col); kk=np.clip(k,-.4,1); p.color=lambda P,N:q_[None]*(1+.55*kk+.35*R2)[:,None]; return p
 def chioma(L,mask,t,img,tris=1900,dens=2.3,rilievo=.0016):
     """Massa dei capelli con spessore t (metri, per vertice della base) e ciocche prese dalla foto."""
     from scipy.spatial import cKDTree
     h=L.h; m=mask(h.P[:h.nb]); W=h.W[:h.nb,BN.index('Head')]+.6*h.W[:h.nb,BN.index('neck_01')]>.4; p=h.part(lambda P,_:(m>-.012)&W&(np.abs(P[:,0])<L.hw+.004),lev=3,lo_tris=tris,dens=dens,rough=.92,bump=None,color=lambda P,N:np.repeat((.27+.47*ss(.000,.034,mask(P)))[:,None],3,1)); from sarto import scava; scava(p.hi,lambda P:(P[:,1]<L.ey-.030)&(P[:,2]<L.hz)&(mask(P)<.0016*np.sin(P[:,0]*900)*np.sin(P[:,0]*370+1))); P=pts(p.hi); N=nrm(p.hi); c=P-V3(0,L.ey+.01,L.hz); N=np.where(((N*c).sum(1)<0)[:,None],-N,N)
     d,i=cKDTree(h.PA[:h.nb]).query(P,k=5); w=1/(d+2e-3)**2; tt=(t[i]*w).sum(1)/w.sum(1); nu=ss(L.ey+.005,L.ey-.025,P[:,1])*ss(L.hz+.02,L.hz-.02,P[:,2]); tt=tt*(1-nu*(1-ss(-.002,.026,mask(P)))); b_=copy(p.hi); setpts(b_,P+N*(tt*.8)[:,None]); mod(b_,'SMOOTH',iterations=6,factor=.5); bakemods(b_); p.base=bvh_of(b_); bpy.data.objects.remove(b_)
     r=np.array([mnoise.noise(Vector((q*V3(70,26,26)).tolist())) for q in P]); setpts(p.hi,P+N*(tt+rilievo*r*np.clip(tt/.012,0,1)+.0007)[:,None]); mod(p.hi,'SMOOTH',iterations=2,factor=.4); bakemods(p.hi)
-    lo=copy(p.hi); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=tris/len(lo.data.polygons)); bakemods(lo); p.lo=lo; p.image=img; return p
+    lo=copy(p.hi); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/len(lo.data.polygons))); bakemods(lo); p.lo=lo; p.image=img; return p
 def bvh_of(*objs):
     from mathutils.bvhtree import BVHTree
     V=[];F=[];o=0

@@ -11,23 +11,30 @@ def wood(h,ax=2,s=16):
 def steel(h='#9a9c9c'): a=lin(h); return lambda P,N:mixc(np.tile(a,(len(P),1))*(1+.18*nz(P*V3(1,6,1),40))[:,None],lin('#5a4632'),.6*ss(.25,.6,nz(P,22,3.)))
 def bar(a,b,r,n=12,**k): return tube([a,b],r,n=n,**k)
 def spazzolone():
-    rs=np.random.RandomState(2); h=[bar((0,0,-.62),(0,0,.74),.0125,14)]; sock=[tube([(0,0,.68),(0,0,.80)],[.018,.024],n=14),rbox((0,0,.835),(.155,.022,.030),.007)]; B=[]
+    rs=np.random.RandomState(2); h=[bar((0,0,-.62),(0,0,.74),.0125,22)]; sock=[tube([(0,0,.68),(0,0,.80)],[.018,.024],n=22),rbox((0,0,.835),(.155,.022,.030),.007)]; B=[]
     for i in range(-17,18):
         for j in range(4): x=i*.0086; y=(j-1.5)*.0095; B.append(tube([(x,y,.86),(x+rs.uniform(-.008,.008)+i*.0006,y+rs.uniform(-.006,.006)+(j-1.5)*.005,.955+rs.uniform(-.012,.006))],[.0042,.0046],n=5))
-    lo=loft([ring(0,.158,.020,.020,z0=0,n=10,e=6)[:,[0,2,1]]+V3(0,0,.86),ring(0,.172,.031,.031,z0=0,n=10,e=6)[:,[0,2,1]]+V3(0,0,.955)]); sub(lo,1)
-    tp=[tube([(0,0,z),(0,0,z+.012)],.0142,n=12) for z in(-.10,-.085,-.07,.06,.075,.09)]
-    return [P_(join(h),90,wood('#a97b48'),.6,bump=(400,.1)),P_(join(sock),260,worn('#8c1f1f'),.5),P_(join(B),180,lambda P,N:mixc(np.tile(lin('#b7b09a'),(len(P),1)),lin('#4a3a2c'),ss(.89,.95,P[:,2])*.8+.2*nz(P,60)),.95,lo=lo),P_(join(tp),170,fabric('#24262a',.3,60),.8)]
+    tp=[tube([(0,0,z),(0,0,z+.012)],.0142,n=22) for z in(-.10,-.085,-.07,.06,.075,.09)]
+    return [P_(join(h),160,wood('#a97b48'),.6,bump=(400,.1)),P_(join(sock),520,worn('#8c1f1f'),.5),P_(join(B),2800,lambda P,N:mixc(np.tile(lin('#b7b09a'),(len(P),1)),lin('#4a3a2c'),ss(.89,.95,P[:,2])*.8+.2*nz(P,60)),.95),P_(join(tp),620,fabric('#24262a',.3,60),.8)]
 def mannaia():
     b=loft([np.array([(-.0022*k,y,z) for y,z,k in((.052,.115,1),(.056,.20,1),(.055,.315,1),(-.060,.322,.1),(-.066,.215,.1),(-.062,.112,.1))][::1]+[(.0022*k,y,z) for y,z,k in((-.062,.112,.1),(-.066,.215,.1),(-.060,.322,.1),(.055,.315,1),(.056,.20,1),(.052,.115,1))])[None].repeat(1,0)[0]*V3(s,1,1) for s in(.98,1.0)],(1,1)) if 0 else rbox((0,-.004,.215),(.0026,.060,.104),.0012)
     sub(b,4); push(b,(0,-.064,.215),(.02,.020,.3),(0,0,0),False); Q=pts(b); Q[:,0]*=np.clip((Q[:,1]+.0645)/.022,.10,1); Q[:,1]+=-.006*np.cos((Q[:,2]-.215)*14); setpts(b,Q)
     def c(P,N): C=steel('#a3a7a8')(P,N); C=mixc(C,lin('#dadedc'),ss(-.040,-.052,P[:,1])*.8); return mixc(C,lin('#4a0d0a'),.9*ss(.05,.32,nz(P,20)+.6*ss(-.01,-.07,P[:,1])-.15))
-    hd=sub(loft([ring(0,.0125*w,.020*w,.020*w,z0=0,n=14,e=2.6)[:,[0,2,1]]+V3(0,0,z) for z,w in((-.075,1.05),(-.068,1.15),(-.03,.95),(.02,.95),(.07,1.0),(.112,.9))]),1); rv=join([ell((0,0,z),(.0145,.005,.005),lev=2) for z in(-.045,.01,.065)])
-    return [P_(b,160,c,.3,.85,gloss=lambda P,N:.30+.35*ss(.0,.4,nz(P,24)),dens=1.6),P_(hd,200,wood('#3a2417'),.6),P_(rv,60,steel('#c0b080'),.3,.9)]
+    hd=sub(loft([ring(0,.0125*w,.020*w,.020*w,z0=0,n=14,e=2.6)[:,[0,2,1]]+V3(0,0,z) for z,w in((-.075,1.05),(-.068,1.15),(-.03,.95),(.02,.95),(.07,1.0),(.112,.9))]),1); rv=join([ell((0,0,z),(.0128,.0048,.0048),lev=3) for z in(-.045,.01,.065)])
+    return [P_(b,700,c,.3,.85,gloss=lambda P,N:.30+.35*ss(.0,.4,nz(P,24)),dens=1.6),P_(hd,900,wood('#3a2417'),.6),P_(rv,240,steel('#c0b080'),.3,.9)]
 def baguette():
-    t=np.linspace(-.13,.62,26); r=.036*np.sqrt(np.clip(1-((t-.245)/.385)**6,.05,1)); o=tube([(0,.012*math.sin((z+.13)*4),z) for z in t],r,n=22,flat=.82,up=(0,1,0)); sub(o,2)
-    cz=np.arange(-.05,.60,.088); d=lambda P:np.max([np.exp(-(((P[:,2]-c)-P[:,0]*1.1)/.010)**2) for c in cz],0)*ss(.0,.022,P[:,1]); displace(o,lambda P:-.0065*d(P)+.0022*nz(P,60)+.0018*nz(P,140))
-    def c(P,N): k=d(P); C=mixc(np.tile(lin('#a8662c'),(len(P),1)),lin('#6d3614'),.5+.9*nz(P,24)); C=mixc(C,lin('#e6c48c'),k*.85); return mixc(C,lin('#e9dcc0'),ss(.12,.45,nz(P,38,5.))*.55)
-    return [P_(o,420,c,.85,bump=(420,.35))]
+    """Crosta tirata, cinque tagli a mandorla lungo l'asse: un labbro si alza e brucia (l'orecchio), dentro la mollica resta chiara."""
+    t=np.linspace(-.13,.62,30); r=.036*np.sqrt(np.clip(1-((t-.245)/.385)**6,.05,1)); o=tube([(0,.012*math.sin((z+.13)*4),z) for z in t],r,n=28,flat=.82,up=(0,1,0)); sub(o,3); A=math.radians(24)
+    def tagli(P):                                 # quanto dentro al taglio (0..1), quanto sul labbro (0..1)
+        d=np.zeros(len(P)); e=np.zeros(len(P)); su=ss(.004,.016,P[:,1]-.012*np.sin((P[:,2]+.13)*4))
+        for c in(.150,.243,.336,.429,.522):
+            u=(P[:,2]-c)*math.cos(A)+P[:,0]*math.sin(A); v=-(P[:,2]-c)*math.sin(A)+P[:,0]*math.cos(A); w=.0135*np.clip(1-(u/.066)**2,0,1)**.8; d=np.maximum(d,ss(0,.0045,w-np.abs(v))*su); e=np.maximum(e,np.exp(-((v-w-.0015)/.0030)**2)*ss(0,.006,w)*su)
+        return d,e
+    def f(P): d,e=tagli(P); return -.0050*d+.0048*e+.0018*nz(P,42)*(1-d)+.0012*nz(P,150)+.0022*d*nz(P,95,5.)
+    displace(o,f)
+    def c(P,N):
+        d,e=tagli(P); C=mixc(np.tile(lin('#a3622a'),(len(P),1)),lin('#6b3413'),.5+.9*nz(P,24)); C=mixc(C,lin('#c98a45'),ss(.1,.5,nz(P,9,2.))*.55); C=mixc(C,lin('#e9cd98'),d*(.82+.25*nz(P,70))); C=mixc(C,lin('#3f1b0a'),e*.75); return mixc(C,lin('#ece2cc'),ss(.16,.5,nz(P,38,5.))*.45*(1-e))
+    return [P_(o,1700,c,.85,bump=(420,.35))]
 def cestino():
     """Cestino rosso ETERNA, usato come scudo: fondo in avanti (+Z)."""
     L=[]; rr=lambda z,x,y:np.stack([np.sign(np.cos(a))*np.abs(np.cos(a))**.35*x,np.sign(np.sin(a))*np.abs(np.sin(a))**.35*y,np.full(28,z)],1); a=np.linspace(0,2*np.pi,28,endpoint=False); X=lambda z:.225-.04*z/.2; Y=lambda z:.155-.03*z/.2
@@ -35,15 +42,15 @@ def cestino():
     for th in np.linspace(0,2*np.pi,44,endpoint=False): f=lambda z:(np.sign(np.cos(th))*np.abs(np.cos(th))**.35*X(z),np.sign(np.sin(th))*np.abs(np.sin(th))**.35*Y(z),z); L.append(bar(f(.0),f(.185),.0038,5))
     for x in np.linspace(-.16,.16,9): L.append(bar((x,-.120,.185),(x,.120,.185),.0036,5))
     for y in np.linspace(-.10,.10,6): L.append(bar((-.18,y,.185),(.18,y,.185),.0036,5))
-    pl=rbox((0,0,.190),(.085,.045,.004),.004); hd=[tube([(-.218,0,0),(-.16,0,-.045),(0,0,-.058),(.16,0,-.045),(.218,0,0)],.0060,n=8,smooth=18)]; gr=tube([(-.05,0,-.056),(0,0,-.058),(.05,0,-.056)],.012,n=10)
-    M=logo_mask(); 
-    def cp(P,N): u=np.clip((P[:,0]/.09*.5+.5)*1023,0,1023).astype(int); v=np.clip((.5-P[:,1]/.09*.5)*1023,0,1023).astype(int); return mixc(np.tile(lin('#8c1a1b'),(len(P),1)),lin('#ece9e2'),M[v,u])
-    sub(pl,5); return [P_(join(L),2600,worn('#a01d1c',edge='#d98a80',s=16,k=.35),.42),P_(pl,60,cp,.45,dens=2.),P_(join(hd),200,steel('#8d8f90'),.35,.9),P_(gr,60,flat('#1b1c1e'),.7)]
+    pl=rbox((0,0,.190),(.045,.085,.004),.004); hd=[tube([(-.218,0,0),(-.205,0,-.060),(-.15,0,-.092),(0,0,-.100),(.15,0,-.092),(.205,0,-.060),(.218,0,0)],.0060,n=8,smooth=24)]; gr=tube([(-.062,0,-.0985),(-.03,0,-.0997),(0,0,-.100),(.03,0,-.0997),(.062,0,-.0985)],.0125,n=20,smooth=16)     # manico alzato: sotto ci passano le nocche e la manica
+    M=logo_mask()                                # la scritta sta dritta quando il cestino e' alzato in parata: il pollice, +X, e' in alto
+    def cp(P,N): u=np.clip((.5-P[:,1]/.09*.5)*1023,0,1023).astype(int); v=np.clip((.5-P[:,0]/.09*.5)*1023,0,1023).astype(int); return mixc(np.tile(lin('#8c1a1b'),(len(P),1)),lin('#ece9e2'),M[v,u])
+    sub(pl,5); return [P_(join(L),2600,worn('#a01d1c',edge='#d98a80',s=16,k=.35),.42),P_(pl,60,cp,.45,dens=2.),P_(join(hd),200,steel('#8d8f90'),.35,.9),P_(gr,260,flat('#1b1c1e'),.7)]
 def bastone():
-    return [P_(tube([(0,.0,.80),(0,0,.45),(0,0,.12),(0,.0,.02),(0,.028,-.045),(0,.066,-.055),(0,.090,-.02)],[.0085,.010,.011,.012,.0125,.012,.010],n=12,smooth=36),260,wood('#5a3318'),.35,bump=(300,.08)),P_(tube([(0,0,.785),(0,0,.825)],[.0125,.0145],n=12),50,flat('#141414'),.9),P_(tube([(0,0,.10),(0,0,.122)],.0135,n=14),50,steel('#b99a4c'),.3,.9)]
+    return [P_(tube([(0,.0,.80),(0,0,.45),(0,0,.12)]+[(0,.045-.045*math.cos(a),-.004-.045*math.sin(a)) for a in np.linspace(0,np.pi,9)]+[(0,.091,.014)],[.0085,.010,.011]+[.012]*8+[.0118,.0105],n=20,smooth=72),1300,wood('#5a3318'),.35,bump=(300,.08)),P_(tube([(0,0,.785),(0,0,.825)],[.0125,.0145],n=20),90,flat('#141414'),.9),P_(tube([(0,0,.10),(0,0,.122)],.0135,n=22),100,steel('#b99a4c'),.3,.9)]
 def taglierino():
     b=sub(loft([ring(0,.0095*w,.015*w,.015*w,z0=0,n=12,e=3.2)[:,[0,2,1]]+V3(0,0,z) for z,w in((-.072,.8),(-.06,1),(.0,.94),(.06,1),(.082,.75))]),1); bl=rbox((0,-.002,.112),(.0008,.0085,.036),.0003); k=join([rbox((0,.0155,z),(.005,.003,.004),.001) for z in(.0,.010,.020)])
-    return [P_(b,150,worn('#d0a21c',s=60),.45),P_(bl,24,steel('#c9cdce'),.22,.95),P_(k,60,flat('#17181a'),.7)]
+    return [P_(b,700,worn('#d0a21c',s=60),.45),P_(bl,24,steel('#c9cdce'),.22,.95),P_(k,120,flat('#17181a'),.7)]
 def carrello():
     """Carrello della spesa; origine a terra al centro, avanza verso +Z."""
     L=[]; top=lambda z:(.255-.05*(z+.42)/.84,.92-.05*(z+.42)/.84); bot=lambda z:(.205-.035*(z+.42)/.84,.50+.07*(z+.42)/.84); z0,z1=-.42,.42
@@ -91,11 +98,9 @@ def deambulatore():
         L+=[tube([(s*.265,.035,-.20),(s*.250,.55,-.185),(s*.240,.90,-.17),(s*.240,.945,-.12),(s*.240,.950,.02),(s*.242,.92,.085),(s*.250,.55,.12),(s*.262,.035,.16)],.0125,n=10,smooth=40),bar((s*.2505,.50,-.186),(s*.2505,.50,.122),.010,8),bar((s*.257,.25,-.193),(s*.257,.25,.140),.009,8)]
         G.append(tube([(s*.240,.949,-.125),(s*.240,.951,.015)],.0185,n=14)); B+=[ell((s*.265,.034,-.20),(.034,.034,.034),lev=3),ell((s*.262,.034,.16),(.034,.034,.034),lev=3)]
         R+=[tube([(s*.2625,.10,-.198),(s*.2615,.13,-.197)],.0145,n=12),tube([(s*.2605,.10,.153),(s*.2595,.13,.151)],.0145,n=12)]
-    L+=[bar((-.249,.62,.117),(.249,.62,.117),.011,10),bar((-.246,.80,.100),(.246,.80,.100),.011,10)]
-    bag=sub(loft([np.stack([.165*k*np.sign(np.cos(a))*np.abs(np.cos(a))**.5,np.full(28,y),.155+.052*k2*np.sign(np.sin(a))*np.abs(np.sin(a))**.6],1) for a in[np.linspace(0,2*np.pi,29)[:-1]] for y,k,k2 in((.795,.96,.30),(.70,1.,.75),(.58,1.02,1.),(.48,.98,1.),(.45,.80,.7))],(0,1)),2); displace(bag,lambda P:.007*nz(P,16)+.003*nz(P,45))
+    L+=[bar((-.243,.905,.088),(.243,.905,.088),.011,12),bar((-.262,.69,.108),(.262,.69,.108),.0135,12)]; G+=[tube([(-.026,.905,.088),(.026,.905,.088)],.0165,n=14)]+[tube([(s*.232,.69,.108),(s*.266,.69,.108)],.0185,n=14) for s in(1,-1)]      # snodo e manicotti della traversa
     def tennis(P,N): c=np.stack([np.sign(P[:,0])*.2635,np.full(len(P),.034),np.where(P[:,2]>0,.16,-.20)],1); d=(P-c)/.034; return mixc(np.tile(lin('#8f9a3a'),(len(P),1))*(1+.3*nz(P,120))[:,None],lin('#cfcfb4'),(np.abs(d[:,1]-.55*np.sin(np.arctan2(d[:,2],d[:,0])*2))<.09)*.9)
-    tw=lambda P,N:mixc(np.tile(lin('#6d2a2c'),(len(P),1)),lin('#a99a72'),((np.sin(P[:,0]*110)>.55)|(np.sin(P[:,1]*110)>.55))*.45)*(1+.25*nz(P,40))[:,None]
-    return [P_(join(L),1500,steel('#a7abad'),.32,.85),P_(join(G),160,flat('#3a3d40'),.8),P_(join(B),420,tennis,.95,bump=(300,.4)),P_(join(R),120,flat('#5a5d5f'),.6),P_(bag,300,tw,.9,bump=(420,.4))]
+    return [P_(join(L),1500,steel('#a7abad'),.32,.85),P_(join(G),160,flat('#3a3d40'),.8),P_(join(B),420,tennis,.95,bump=(300,.4)),P_(join(R),120,flat('#5a5d5f'),.6)]
 def penna():
     """Stilografica alta come una lancia: la firma e' il colpo."""
     rg=lambda z,r:ring(0,r,r,r,z0=0,n=26)[:,[0,2,1]]*V3(1,1,0)+V3(0,0,z); bd=sub(loft([rg(z,r) for z,r in((-1.02,.010),(-1.00,.021),(-.80,.026),(-.30,.029),(.10,.028),(.40,.025),(.52,.022))],(1,1)),1); au=[loft([rg(z,r) for z,r in((a,q),(a+.003,q+.004),(a+h,q+.004),(a+h+.003,q))],(1,1)) for a,q,h in((-.62,.0275,.018),(-.58,.0278,.006),(.505,.0225,.022))]+[tube([(0,.030,-.60),(0,.040,-.58),(0,.040,-.36),(0,.032,-.33)],[.006,.007,.005,.007],n=8,smooth=12)]

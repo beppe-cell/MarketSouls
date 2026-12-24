@@ -21,9 +21,13 @@ IBM=np.array([np.linalg.inv(AP[k]@TB[k]) for k in range(len(BN))]); IBMX=np.conc
 H1=lambda P:np.concatenate([P,np.ones((len(P),1))],1)
 def toA(P,W): W=W/W.sum(1)[:,None]; return np.einsum('nb,bij,nj->ni',W,AP,H1(P))[:,:3]
 def toT(P,W,it=0): W=W/W.sum(1)[:,None]; B=np.einsum('nb,bij->nij',W,AP); return np.einsum('nij,nj->ni',np.linalg.inv(B),H1(P))[:,:3]
-def split(P,W):
+def split(P,W,N=None,dita=None):
     """Divide il peso dell'avambraccio fra senza torsione, meta' torsione e torsione piena. P in posa di bind."""
     X=np.zeros((len(P),len(BX)),W.dtype); X[:,:len(BN)]=W
     for k,sd in((len(BN),'l'),(len(BN)+2,'r')):
         a,b=JA['lowerarm_'+sd],JA['hand_'+sd]; d=b-a; t=np.clip((P-a)@d/(d@d),0,1); i=BN.index('lowerarm_'+sd); w=X[:,i].copy(); k0,k2=np.clip(1-2*t,0,1),np.clip(2*t-1,0,1); X[:,i]=w*k2; X[:,k]=w*k0; X[:,k+1]=w*(1-k0-k2)
+    if dita:                                     # il peso della mano passa alle falangi
+        for sd in 'lr':
+            i=BN.index('hand_'+sd); m=np.nonzero(X[:,i]>1e-3)[0]
+            if len(m): f=dita.pesi(P[m],N[m],sd); w=X[m,i].copy(); X[np.ix_(m,[BX.index(q) for q in dita.nomi(sd)])]=f*w[:,None]; X[m,i]=w*np.clip(1-f.sum(1),0,1)
     return X

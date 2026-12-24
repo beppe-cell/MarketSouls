@@ -8,6 +8,7 @@ import * as A from './audio.js';
 import { I, init, poll, take, flush, release } from './input.js';
 import { setClips, env } from './rig.js';
 import { shared } from './cloth.js';
+import { lods } from './lod.js';
 import { FX } from './fx.js';
 import { Player, Foe, Npc, wrap, resetBusy } from './actors.js';
 import { UI } from './ui.js';
@@ -27,7 +28,7 @@ G.quality = () => { const q = G.opt.q, top = Math.min(devicePixelRatio || 1, q =
 function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(px); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h > 1.9 ? 50 : 56; cam.updateProjectionMatrix(); G.pxScale = h * px / (2 * Math.tan(cam.fov * Math.PI / 360)); } addEventListener('resize', size);
 // immagini decodificate in memoria: nessun URL blob, e ridotte sui telefoni
 const images = max => p => ({ name: 'EXT_texture_webp', async loadTexture(i) { const t = p.json.textures[i], id = t.extensions?.EXT_texture_webp?.source ?? t.source; p.ms ??= {}; return p.ms[id] ??= (async () => { const im = p.json.images[id], buf = await p.getDependency('bufferView', im.bufferView), b = new Blob([buf], { type: im.mimeType }), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let bmp; try { bmp = await createImageBitmap(b, o); if (bmp.width > max) bmp = await createImageBitmap(b, { ...o, resizeWidth: max, resizeHeight: Math.round(max * bmp.height / bmp.width), resizeQuality: 'high' }); } catch { bmp = await createImageBitmap(b); } const x = new T.Texture(bmp); x.flipY = false; x.wrapS = x.wrapT = T.RepeatWrapping; x.needsUpdate = true; p.associations.set(x, { textures: i }); return x; })(); } });
-const cache = {}; const load = (n, max = 1024) => cache[n] ??= (async () => { const l = new GLTFLoader; l.register(images(max)); for (let k = 0; ; k++) try { return await l.loadAsync(`./${n}.glb`); } catch (e) { if (k > 2) throw e; await wait(500 * (k + 1)); } })();
+const cache = {}; const load = (n, max = coarse ? 1024 : 2048) => cache[n] ??= (async () => { const l = new GLTFLoader; l.register(images(max)); for (let k = 0; ; k++) try { const g = await l.loadAsync(`./${n}.glb`); lods(g.scene); g.scene.userData.chi = n; return g; } catch (e) { if (k > 2) throw e; await wait(500 * (k + 1)); } })();
 const srcOf = key => D.FOES[key].model ?? [key];
 // immagini facoltative messe dall'utente in assets/custom
 async function custom() { let L; try { const r = await fetch('./custom/elenco.json'); if (!r.ok || !/json/.test(r.headers.get('content-type') ?? '')) return; L = await r.json(); } catch { return; } await Promise.all(L.map(f => new Promise(r => { const i = new Image; i.onload = () => { W.slots[f.replace(/\.\w+$/, '')] = i; r(); }; i.onerror = r; i.src = './custom/' + f; }))); }
@@ -36,7 +37,7 @@ async function custom() { let L; try { const r = await fetch('./custom/elenco.js
 G.spawn = (key, x, z, ry, o = {}) => { const names = srcOf(key), n = names[Math.floor(Math.abs(x * 7.3 + z * 3.1)) % names.length], g = cache[n]?.done; if (!g) return null; const f = new Foe(G, key, g.scene, x, z, ry, o); G.foes.push(f); return f; };
 async function populate() {
   for (const f of G.foes) if (f.live) f.remove(); G.foes.length = 0; resetBusy(); G.lock = null; G.fight = null; G.minis = null; G.ui.boss(null); const id = G.pop = Symbol(), P = G.player.pos; const L = D.SPAWNS.map((s, i) => [s, i]).sort((a, b) => Math.hypot(a[0][1] - P.x, a[0][2] - P.z) - Math.hypot(b[0][1] - P.x, b[0][2] - P.z));
-  for (const [[key, x, z, ry, o], i] of L) { if (o && G.S.dead[key]) continue; const ns = srcOf(key), n = ns[Math.floor(Math.abs(x * 7.3 + z * 3.1)) % ns.length]; if (!cache[n]?.done) { const g = await load(n, coarse && !o ? 512 : 1024).catch(() => null); if (!g) continue; cache[n].done = g; } if (G.pop != id) return; G.spawn(key, x, z, ry, { ...o, id: i }); if (G.mode != 'title') await wait(12); }
+  for (const [[key, x, z, ry, o], i] of L) { if (o && G.S.dead[key]) continue; const ns = srcOf(key), n = ns[Math.floor(Math.abs(x * 7.3 + z * 3.1)) % ns.length]; if (!cache[n]?.done) { const g = await load(n, coarse ? 1024 : o ? 2048 : 1536).catch(() => null); if (!g) continue; cache[n].done = g; } if (G.pop != id) return; G.spawn(key, x, z, ry, { ...o, id: i }); if (G.mode != 'title') await wait(12); }
 }
 G.engage = f => { if (f.F.mini) { G.minis = f; G.ui.boss(f); G.ui.place(f.F.name, 'Collega'); A.music('boss1'); } G.calm = 0; }; G.disengage = f => { if (G.minis == f) { G.minis = null; G.ui.boss(null); mood(true); } };
 G.onKill = f => {
@@ -98,7 +99,7 @@ G.step = dt => { // un passo di simulazione, usato anche dai test
 function frame(now) {
   requestAnimationFrame(frame); const raw = Math.min(100, now - last || 16); last = now; if (document.hidden) return; avg += (raw - avg) * .05; if (G.opt.q == 'auto' && G.mode == 'play' && (slowT += raw) > 1400) { slowT = 0; const o = px; if (avg > 24 && px > .7) px = Math.max(.7, px - .12); else if (avg < 14 && px < G.top) px = Math.min(G.top, px + .06); if (Math.abs(o - px) > .01) size(); }
   let dt = raw / 1000; const real = dt; if (G.slow > 0) { G.slow -= dt; dt *= .06; } if (G.mode != 'title') { poll(real); if ($('#menu').classList.contains('on') && take('pause')) G.ui.back?.(); I.on = G.mode == 'play'; if (G.mode != 'play') { I.mx = I.my = 0; I.block = I.run = false; I.lx = I.ly = 0; } const n = dt > .034 ? Math.ceil(dt / .034) : 1; for (let i = 0; i < n; i++) G.step(dt / n); camera(Math.min(.05, real)); G.ui.frame(real); } else { G.time += dt; shared.time.value = G.time; const t = G.time * .05, z = 9 + 13 * Math.sin(t); cam.position.set(3.1 + .5 * Math.sin(t * 2.3), 1.45, z); cam.lookAt(3.9, 1.35, z - 6); for (const f of G.foes) if (f.live) f.update(dt); G.tone = D.ROOMS.corsie; G.fx.gn = 0; }
-  tone(dt); world.update(dt, G.time); light(); glows(); G.fx.update(dt, G); R.render(scene, cam);
+  tone(dt); world.update(dt, G.time); light(); glows(); G.fx.update(dt, G); for (const L of [G.foes, G.npcs]) for (const f of L) f.rig?.detail(1.75 * G.pxScale / Math.max(.5, f.rig.g.position.distanceTo(cam.position))); R.render(scene, cam);
 }
 async function begin(nw) {
   A.unlock(); A.play('clock'); I.sens = G.opt.sens; I.inv = G.opt.inv; if (coarse) { try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch {} } document.body.classList.remove('title'); if (nw) G.S = fresh(nw === true ? 0 : nw); G.mode = 'slides'; let off; if (nw) { A.music('vuoto'); off = await G.ui.slides(D.LORE.intro); } const S = G.S, p = G.player; p.equip(); p.hp = p.maxHp; p.sta = p.maxSta; p.heals = S.caffe; for (const d in S.doors) world.setDoor(d, true, true); if (S.dead.direttore) ending(); checkpoint(S.at); G.cam.p.set(p.pos.x, 1.46, p.pos.z); p.set('wake', 'LayToIdle', { r: 1.1 }); document.body.classList.add('play'); G.mode = 'play'; G.room = null; flush(); populate(); off?.(); G.save();

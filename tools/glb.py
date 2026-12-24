@@ -4,9 +4,11 @@ import numpy as np
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BN=['root','pelvis','spine_01','spine_02','spine_03','neck_01','Head','clavicle_l','upperarm_l','lowerarm_l','hand_l','clavicle_r','upperarm_r','lowerarm_r','hand_r',
     'thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r']
-BX=BN+['fore0_l','fore1_l','fore0_r','fore1_r']   # torsione dell'avambraccio: nessuna e meta'
+FORE=['fore0_l','fore1_l','fore0_r','fore1_r']   # torsione dell'avambraccio: nessuna e meta'
+DITA=[f'f{n}{q}_{s}' for s in 'lr' for n in range(1,6) for q in(1,2,3)]   # falangi: dito 1 = pollice; asse X locale = piega (src/dita.js)
+BX=BN+FORE+DITA
 
-def write(name,G,ims,path,skinned,extras=None):
+def write(name,G,ims,path,skinned,extras=None,dita=None):
     blob=bytearray(); views=[]; accs=[]
     def raw(b,**k):
         while len(blob)%4: blob.append(0)
@@ -34,14 +36,19 @@ def write(name,G,ims,path,skinned,extras=None):
       samplers=[dict(magFilter=9729,minFilter=9987)],textures=[dict(sampler=0,extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(len(ims))],images=[dict(mimeType='image/webp',bufferView=raw(b)) for b in ims])
     if extras: g['meshes'][0]['extras']=extras
     if skinned:
-        from posa import IBMX
+        from posa import IBMX, AP, TB
         import copy
         nodes=copy.deepcopy(skeleton()[0]); I=BN.index
-        for k,q in enumerate(BX[len(BN):]):      # stessa origine dell'avambraccio, figlie del braccio: le muove src/twist.js
+        for k,q in enumerate(FORE):      # stessa origine dell'avambraccio, figlie del braccio: le muove src/twist.js
             z=nodes[I('lowerarm_'+q[-1])]; nodes.append({'name':q,**{c:z[c] for c in('translation','rotation','scale') if c in z}}); nodes[I('upperarm_'+q[-1])]['children'].append(len(BN)+k)
+        ib=IBMX
+        if dita:                                 # le falangi hanno la misura della mano di ciascuno
+            for q in DITA:
+                pa='hand'+q[3:] if q[2]=='1' else q[:2]+str(int(q[2])-1)+q[3:]; M=np.linalg.inv(TB[I(pa)] if pa in BN else dita[pa])@dita[q]; nodes[BX.index(pa)].setdefault('children',[]).append(BX.index(q)); nodes.append(dict(name=q,translation=M[:3,3].tolist(),rotation=quat(M[:3,:3])))
+            ib=np.concatenate([IBMX,[np.linalg.inv(AP[I('hand'+q[3:])]@dita[q]) for q in DITA]])
         g['nodes']=nodes+[dict(name=name,mesh=0,skin=0)]
-        g['skins']=[dict(joints=list(range(len(BX))),inverseBindMatrices=add(IBMX.transpose(0,2,1).reshape(-1,16).astype(np.float32),5126,'MAT4',target=None))]
-        g['scenes']=[dict(nodes=[0,len(BX)])]
+        g['skins']=[dict(joints=list(range(len(nodes))),inverseBindMatrices=add(ib.transpose(0,2,1).reshape(-1,16).astype(np.float32),5126,'MAT4',target=None))]
+        g['scenes']=[dict(nodes=[0,len(nodes)])]
     else: g['nodes']=[dict(name=name,mesh=0)]; g['scenes']=[dict(nodes=[0])]
     g.update(accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(blob))])
     save(g,blob,path); print(f'{name:14} tri {tot:6}  {len(blob)//1024} KB (texture {sum(map(len,ims))//1024})',flush=True)
@@ -51,6 +58,9 @@ def save(g,blob,path):
     g['buffers'][0]['byteLength']=len(blob); js=json.dumps(g,separators=(',',':')).encode(); js+=b' '*(-len(js)%4)
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,28+len(js)+len(blob))+struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(blob),0x004E4942)+bytes(blob))
 
+def quat(R):
+    """Matrice di rotazione -> quaternione x,y,z,w."""
+    w,V=np.linalg.eigh(np.array([[R[0,0]-R[1,1]-R[2,2],R[1,0]+R[0,1],R[2,0]+R[0,2],R[2,1]-R[1,2]],[R[1,0]+R[0,1],R[1,1]-R[0,0]-R[2,2],R[2,1]+R[1,2],R[0,2]-R[2,0]],[R[2,0]+R[0,2],R[2,1]+R[1,2],R[2,2]-R[0,0]-R[1,1],R[1,0]-R[0,1]],[R[2,1]-R[1,2],R[0,2]-R[2,0],R[1,0]-R[0,1],R[0,0]+R[1,1]+R[2,2]]])/3); q=V[:,-1]; return (q*(1 if q[3]>=0 else -1)).tolist()
 _SK=None
 def skeleton():
     """Scheletro in posa di bind, letto da assets/anims.glb (prodotto da anims.py)."""
