@@ -70,12 +70,15 @@ Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato
 Un giro completo a qualità finale: magazzino, corsie, freschi, primo mini boss, chiave, serranda.
 - [ ] Clienti: umarell, vedova, volantinaio, gattara, anguria, assaggiatore.
 - [ ] Scaffalista, Wanda e Nando con divisa, mani e prese nuove.
+- [ ] Cella frigorifera e scorciatoia verso il magazzino ([mappa](MAPPA.md)).
 - [ ] Nemici che puniscono chi beve il caffè vicino. Attacchi ritardati.
 
 Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e difficoltà.
 
 ### Fase 2. Alfa: tutto dentro
 - [ ] Cassiera, Ivo, Ornella, Righetti, Direttore, Samira, Gino.
+- [ ] Baia di carico, fossa del compattatore, mensa, tetto, parcheggio ([mappa](MAPPA.md)).
+- [ ] Viaggio rapido solo dopo il badge di Ornella.
 - [ ] `CONTROFIGURE` vuoto, vecchi modelli eliminati.
 - [ ] Animazioni proprie per colpo alle spalle e contrattacco, peso dell'equipaggiamento, attacco in caduta.
 - [ ] Modelli caricati e scaricati per zona: a lavoro finito i file peseranno circa 68 MB.
