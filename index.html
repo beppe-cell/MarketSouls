@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>MARKET SOULS — Sottocosto</title>
+<meta name="claude:search" content="Market Souls, souls-like 3D nel browser: Tobia, commesso sfruttato, attraversa l'ipermercato Eterna tra clienti vacui e colleghi mostrificati dal lavoro fino al Direttore. Combattimento con fiato, schivate e parate, tre mini boss, due responsabili, due finali. Touch, tastiera, gamepad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body class="title">
+<canvas id="c"></canvas>
+<div id="vig"></div><div id="hurt"></div>
+<div id="pad"></div>
+<div id="bars"></div>
+
+<div id="hud">
+  <div id="vit"><div class="bar hp"><i class="lag"></i><i class="v"></i></div><div class="bar st"><i class="v"></i></div><div id="eq"></div></div>
+  <div id="ore"><span>Ore non pagate</span><b>0</b></div>
+  <div id="boss"><em></em><div class="bar hp"><i class="lag"></i><i class="v"></i></div></div>
+  <div id="place"><h2></h2><p></p></div>
+  <div id="flash"></div>
+  <div id="ann"></div>
+  <button id="use" data-act="use"><kbd>E</kbd><span></span></button>
+  <div id="stick"><div id="nub"></div></div>
+  <div id="btns">
+    <button data-act="light" class="b-light" aria-label="Attacco leggero"><svg viewBox="0 0 48 48"><path d="M10 38 33 15M29 9l10 10M8 30c2 5 5 8 10 10"/><path d="M14 12c9-3 20 2 24 14" opacity=".45"/></svg><s>Colpo</s></button>
+    <button data-act="heavy" class="b-heavy" aria-label="Attacco pesante"><svg viewBox="0 0 48 48"><path d="M24 6v24M15 23l9 9 9-9M10 41h28M8 34l4 3M40 34l-4 3"/></svg><s>Pesante</s></button>
+    <button data-act="roll" class="b-roll" aria-label="Schivata"><svg viewBox="0 0 48 48"><path d="M10 27a14 14 0 1 1 7 11M10 14v13h13"/></svg><s>Schiva</s></button>
+    <button data-act="block" class="b-block" aria-label="Para col cestino"><svg viewBox="0 0 48 48"><path d="M7 19h34l-4 20H11zM15 19c0-14 18-14 18 0M17 25v8M24 25v8M31 25v8"/></svg><s>Para</s></button>
+    <button data-act="heal" class="b-heal" aria-label="Caffè"><svg viewBox="0 0 48 48"><path d="M11 17h22l-2 20a4 4 0 0 1-4 3H17a4 4 0 0 1-4-3zM32 21c8-2 8 10-1 10M17 11c-2-3 2-3 0-6M25 11c-2-3 2-3 0-6"/></svg><b id="hn">4</b><s>Caffè</s></button>
+    <button data-act="lock" class="b-lock" aria-label="Aggancia"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="12"/><path d="M24 5v11M24 32v11M5 24h11M32 24h11"/></svg></button>
+    <button data-act="weapon" class="b-weap" aria-label="Cambia arma"><svg viewBox="0 0 48 48"><path d="M8 17h28l-7-7M40 31H12l7 7"/></svg></button>
+  </div>
+  <button id="pause" data-act="pause" aria-label="Pausa"><svg viewBox="0 0 48 48"><path d="M17 12v24M31 12v24"/></svg></button>
+</div>
+
+<div id="big"><h1></h1><p></p></div>
+<div id="say"><b></b><p></p><i>tocca o premi E</i></div>
+<div id="menu"><div class="rc"><header></header><section></section><footer></footer></div></div>
+<div id="slide"><p></p><button>Salta</button></div>
+<div id="ttl">
+  <h1>Market Souls</h1><h2>Sottocosto</h2>
+  <nav></nav><div id="load"><i></i><span>Apertura casse…</span></div>
+  <p id="tip"></p>
+</div>
+<div id="rot"><svg viewBox="0 0 96 96"><rect x="33" y="12" width="30" height="54" rx="5"/><path d="M14 58a36 36 0 0 0 26 26M14 58l-4 10M14 58l10 3"/></svg><p>Ruota il telefono.<br>Il turno si fa in orizzontale.</p></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

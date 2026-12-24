@@ -1,0 +1,177 @@
+// Testi, armi, spille, nemici e disposizione del mondo.
+export const LORE = {
+  intro: [
+    'Ipermercato ETERNA. Sempre aperti. Per sempre.',
+    'Nel 1998 il Direttore Bonifazi firmò con qualcuno, ai piani alti, il contratto perfetto: a tempo indeterminato. Nessuno lesse la clausola.',
+    'Da allora l’orologio segna le 19:55. Mancano cinque minuti alla chiusura. Mancano sempre cinque minuti.',
+    'I clienti aspettano in fila da così tanto che hanno dimenticato cosa dovevano comprare. Raccolgono bollini per una pentola che non arriverà. I colleghi sorridono. Hanno imparato a non smettere.',
+    'Tu sei Tobia, matricola 0417. Part-time venti ore. Ne hai fatte sessantamila.',
+    'Oggi hai chiesto le ferie.',
+  ],
+  liberta: [
+    'La serranda scende con un urlo di ruggine. Il primo rumore onesto da ventotto anni.',
+    'L’orologio scatta. Diciannove e cinquantasei.',
+    'I pensionati si guardano le mani, poi l’un l’altro. Qualcuno chiede scusa a qualcuno. Gino appallottola il numero quarantasette e lo mette in tasca, per ricordo.',
+    'Samira spegne le insegne, corsia per corsia. I colleghi provano a smettere di sorridere: fa male, poi passa.',
+    'Fuori piove. Nel parcheggio ci sono tutte le vostre macchine, coperte di foglie.',
+    'Nessuno timbra l’uscita.',
+  ],
+  contratto: [
+    'La penna è già calda. Il contratto ha già il tuo nome, scritto con la tua grafia.',
+    'La giacca del Direttore ti va larga. Poi, piano piano, ti va giusta.',
+    'Le luci si riaccendono tutte insieme. L’orologio torna indietro di un minuto, educatamente.',
+    'Convochi Samira in ufficio. Le parli di famiglia, di squadra, di sacrificio. Le parole ti vengono benissimo.',
+    'In magazzino, un ragazzo nuovo allaccia le scarpe antinfortunistiche. Vorrebbe chiederti le ferie.',
+    'Sempre aperti. Per sempre.',
+  ],
+  annunci: [
+    'Si avvisa la gentile clientela che il supermercato chiude tra cinque minuti.',
+    'Il dipendente zero quattro uno sette è atteso in direzione. Con le sue cose.',
+    'Oggi in offerta: tre ore di straordinario al prezzo di zero.',
+    'Ricordiamo ai collaboratori che il sorriso è parte integrante della divisa.',
+    'La pentola in omaggio è momentaneamente esaurita. Continuate a raccogliere.',
+    'Cassa quattro in apertura. Cassa quattro in chiusura.',
+    'Un bambino di nome Gino attende i genitori al banco informazioni. Ha settantanove anni.',
+  ],
+};
+
+export const WEAPONS = {
+  spazzolone: { name: 'Spazzolone', dmg: 30, for: 1.0, fur: .35, sta: 17, reach: 2.25, arc: 1.25, speed: 1.0, poise: 26, desc: 'Lungo, onesto, sottopagato. Tiene i clienti alla distanza prevista dal regolamento.' },
+  mannaia: { name: 'Mannaia del banco salumi', dmg: 42, for: 1.45, fur: .2, sta: 23, reach: 1.7, arc: 1.05, speed: .88, poise: 38, desc: 'Ha affettato mortadella per ventotto anni. Vorrebbe cambiare reparto.' },
+  baguette: { name: 'Baguette rafferma', dmg: 23, for: .3, fur: 1.4, sta: 12, reach: 1.75, arc: 1.15, speed: 1.24, poise: 16, desc: 'Sfornata nel 1998. Più dura dell’acciaio, e ha una crosta migliore.' },
+};
+export const PINS = {
+  tredici: { name: 'Tredicesima', desc: '+25% ore non pagate da ogni avversario.' },
+  pausa: { name: 'Pausa sindacale', desc: 'Il fiato si recupera il 25% più in fretta.' },
+  bollino: { name: 'Bollino d’oro', desc: 'Ogni avversario abbattuto restituisce 9 punti salute.' },
+  carrello: { name: 'Gettone del carrello', desc: 'La schivata costa il 30% di fiato in meno.' },
+  mese: { name: 'Dipendente del Mese', desc: '+18% danni quando la salute è piena.' },
+  cardio: { name: 'Certificato medico', desc: 'Il caffè cura il 30% in più.' },
+  sciopero: { name: 'Spilla dello Sciopero', desc: '+30% danni sotto metà salute.' },
+};
+export const STATS = {
+  tempra: ['Tempra', 'Salute massima'], fiato: ['Fiato', 'Riserva di fiato'], forza: ['Forza', 'Danno con armi pesanti'], furbizia: ['Furbizia', 'Danno con armi rapide'],
+};
+export const NOTES = {
+  n1: ['Biglietto sul bancale', '«Se leggi questo sei in turno. Leggero: J, tasto sinistro o il pulsante grande. Schiva: Spazio. Se ti siedi alla timbratrice, si rialzano tutti. Compresi loro.» — S.'],
+  n2: ['Volantino del 1998', 'SOTTOCOSTO! Solo per oggi! La data è stata corretta a penna. Poi ricorretta. Poi qualcuno ha scritto: «oggi».'],
+  n3: ['Regolamento interno, art. 9', '«Il collaboratore che si ferma è un collaboratore che si domanda. Il collaboratore che si domanda è un ex collaboratore.»'],
+  n4: ['Lettera di Ornella', '«Gentile Direttore, sono Dipendente del Mese da trecentotrentasei mesi. Mi chiedevo se fosse previsto un premio.» Risposta, timbrata in rosso: «IL PREMIO È IL MESE.»'],
+  n5: ['Contratto di Bonifazi, pag. 41', '«…e l’esercizio non chiuderà finché un Direttore lo dirige. In caso di vacanza della carica, il primo che firma subentra.» La penna è legata al foglio con una catenella.'],
+  n7: ['Fascicolo 0417', '«Carotaggio motivazionale: negativo. Ferie richieste: 1. Ferie concesse: vedi allegato. L’allegato non esiste. Si consiglia di far sorridere il soggetto.» — Dott. F. Righetti'],
+  n6: ['Tessera fedeltà di Gino', 'Bollini raccolti: 11.204. Bollini necessari: 11.205.'],
+};
+export const TALK = {
+  samira: {
+    first: ['Tobia. Sei in piedi. Allora le ferie te le hanno negate davvero.', 'Io sono il sindacato. Tutto il sindacato: gli altri li hanno promossi.', 'Bonifazi sta in Direzione, oltre il corridoio di servizio. Ci vuole il Nulla Osta di Righetti, Risorse Umane. E al corridoio si arriva solo col badge di Ornella, alle Casse. Sorride. Tu non fidarti.', 'Per le Casse serve la chiave dei Freschi. Ce l’ha Nando, del Banco Salumi. Un tempo dava via gli assaggi. Adesso affetta e basta.', 'Portami nastro da pacchi e ti rinforzo gli attrezzi. Non si vince da soli, ma ben attrezzati si perde più tardi.'],
+    after: ['Hai battuto Ornella? Vent’anni che le tenevo il posto in mensa.', 'Ora il Nulla Osta: Righetti archivia le persone. Letteralmente. Poi la Direzione. Ascolta: quando Bonifazi cade, non firmare niente. Niente.'],
+    idle: ['Nastro da pacchi. Tanto nastro. È così che si tiene insieme questo posto.'],
+  },
+  gino: {
+    first: ['Scusi, giovane. È lei il quarantasei?', 'Io ho il quarantasette. Dal novantotto. Due etti di crudo, tagliato sottile.', 'Gli altri hanno smesso di aspettare qualcosa e hanno cominciato ad aspettare e basta. Lì si diventa vuoti, sa? Io ripeto: due etti, sottile. Tutti i giorni.', 'Tenga questo. Me l’ha dato un’infermiera, ma la pressione qui non ce l’ha più nessuno.'],
+    idle: ['Due etti. Sottile. Se passa il quarantasei, gli dica che lo saluto.'],
+  },
+};
+
+// clip, r = velocita' dopo il caricamento, wu = secondi di caricamento, hit = finestra di colpo (tempo del clip), end = fine,
+// reach/arc = portata e semiampiezza, rm = moto dell'animazione, push = spinta extra, min/max = distanza utile
+const D = { // colpi dei clienti, per attrezzo
+  graffio: { clip: 'Zombie_Scratch', r: .95, wu: .7, hit: [.56, .72], end: 1.6, reach: 1.5, arc: .8, dmg: 16, push: .5, min: 0, max: 1.7 },
+  schiaffo: { clip: 'Melee_Hook', r: .7, wu: .5, hit: [.22, .34], end: .46, reach: 1.45, arc: .8, dmg: 13, push: .6, min: 0, max: 1.7 },
+  pugno: { clip: 'Punch_Cross', r: .8, wu: .6, hit: [.17, .28], end: .9, reach: 1.6, arc: .6, dmg: 20, push: .9, min: 0, max: 1.9 },
+  spallata: { clip: 'Sword_Dash_RM', r: .75, wu: .75, hit: [.20, .40], end: 1.4, reach: 1.4, arc: .7, dmg: 26, rm: .6, min: 1.8, max: 3.6 },
+  bastonata: { clip: 'Sword_Attack', r: .85, wu: .75, hit: [.36, .50], end: 1.45, reach: 2.05, arc: .55, dmg: 24, push: .6, min: 0, max: 2.4 },
+  rovescio: { clip: 'Sword_Regular_A', r: .62, wu: .62, hit: [.18, .30], end: .43, reach: 1.95, arc: 1.05, dmg: 16, rm: .5, min: 0, max: 2.2 },
+  cestata: { clip: 'Sword_Attack', r: .8, wu: .8, hit: [.36, .50], end: 1.45, reach: 1.7, arc: .7, dmg: 22, push: .8, min: 0, max: 2 },
+  cestino: { clip: 'Sword_Regular_B', r: .62, wu: .6, hit: [.20, .33], end: .53, reach: 1.65, arc: 1.1, dmg: 15, rm: .6, min: 0, max: 1.9 },
+  spinta: { walker: 'spinta', wu: .7, dur: .38, end: .75, reach: 1.7, arc: .55, dmg: 18, v: 4.4, min: 0, max: 2.6 },
+  sbarra: { walker: 'sbarra', wu: .85, dur: .22, end: .95, reach: 1.75, arc: .6, dmg: 27, v: 1.2, min: 0, max: 1.9 },
+};
+const poi = (a, next, chance = 1) => ({ ...a, next, chance }), solo = a => ({ ...a, wu: .34, min: 99, max: 99 });
+const lancio = (proj, dmg, o) => ({ clip: 'OverhandThrow', r: .85, wu: .55, fire: .36, end: 1.2, proj, dmg, min: 3.2, max: 12, ...o });
+const vacuo = { walk: 'Walk_Loop', idle: 'Idle_Loop', speed: 1.05, see: 9, poise: 18, scale: 1, vacuo: true, hunch: .16 };
+export const FOES = {
+  // ---- dieci clienti vacui: persone consumate, armate di quello che hanno in mano
+  pensionato: { ...vacuo, name: 'Il Quarantasei', hp: 74, ore: 55, weapon: 'bastone', hunch: .22, atk: [D.bastonata, poi(D.rovescio, 2, .35), solo(D.bastonata)] },
+  pensionata: { ...vacuo, name: 'La Signora del Deambulatore', hp: 88, ore: 75, speed: 1.0, poise: 34, walker: true, hunch: .2, scale: .97, atk: [D.spinta, D.sbarra] },
+  volantini: { ...vacuo, name: 'Il Volantinaio', hp: 66, ore: 60, speed: 1.2, weapon: 'cestino', idle: 'Idle_Talking_Loop', hunch: .2, atk: [poi(D.cestino, 1, .4), D.cestata] },
+  bigodini: { ...vacuo, name: 'La Permanente', hp: 70, ore: 60, speed: 1.55, walk: 'Zombie_Walk_Fwd_Loop', idle: 'Idle_No_Loop', scale: .96, atk: [poi(D.schiaffo, 1), poi(solo(D.schiaffo), 2, .7), solo(D.schiaffo), D.graffio] },
+  umarell: { ...vacuo, name: 'L’Umarell', hp: 90, ore: 75, see: 17, poise: 24, idle: 'Idle_FoldArms_Loop', speed: 1.3, scale: 1.03, weapon: 'bastone', hunch: .2, atk: [poi(D.rovescio, 1, .55), D.bastonata] },
+  anguria: { ...vacuo, name: 'Quello dell’Anguria', hp: 150, ore: 110, speed: .95, poise: 55, scale: 1.08, hunch: .1, atk: [D.pugno, { ...D.spallata, dmg: 30 }, { ...D.graffio, dmg: 22 }] },
+  vedova: { ...vacuo, name: 'La Vedova', hp: 56, ore: 60, speed: .8, see: 6, poise: 10, scale: 1.02, weapon: 'bastone', hunch: .26, atk: [{ ...D.bastonata, wu: 1.0, dmg: 29 }, poi(D.rovescio, 0, .3)] },
+  reclamo: { ...vacuo, name: 'Il Reclamo', hp: 84, ore: 80, see: 12, poise: 22, speed: 1.6, idle: 'Idle_Talking_Loop', weapon: 'cestino', hunch: .08, atk: [poi(D.cestino, 1, .7), solo(D.cestata), D.cestata] },
+  gattara: { ...vacuo, name: 'La Gattara', hp: 82, ore: 80, speed: 1.45, see: 11, poise: 30, walker: true, hunch: .24, scale: .98, atk: [poi(D.spinta, 1, .4), { ...D.sbarra, wu: .7 }] },
+  assaggi: { ...vacuo, name: 'L’Assaggiatore', hp: 125, ore: 95, speed: 1.1, walk: 'Zombie_Walk_Fwd_Loop', poise: 40, scale: 1.05, hunch: .12, atk: [D.graffio, poi(D.pugno, 2, .5), solo(D.schiaffo)] },
+  // ---- dipendenti
+  scaffalista: { model: ['scaffalista', 'scaffalista2'], name: 'Scaffalista Responsabile', glow: '#9ad4ff', hp: 115, ore: 120, speed: 3.0, walk: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 11, poise: 26, weapon: 'taglierino', scale: 1, strafe: true,
+    atk: [{ clip: 'Sword_Regular_A', r: .72, hit: [.18, .30], end: .43, reach: 1.7, arc: .8, dmg: 16, push: 1, rm: 1, min: 0, max: 2.1, next: 1 }, { clip: 'Sword_Regular_B', wu: .34, r: .85, hit: [.20, .33], end: .53, reach: 1.7, arc: .9, dmg: 16, rm: 1, push: .5, min: 99, max: 99, next: 2, chance: .7 }, { clip: 'Sword_Regular_C', r: .95, hit: [.58, .72], end: 1.9, reach: 1.9, arc: .7, dmg: 27, rm: .8, min: 99, max: 99 }, { clip: 'Sword_Dash_RM', r: .78, hit: [.20, .40], end: 1.5, reach: 1.7, arc: .5, dmg: 22, rm: .9, min: 3, max: 5 }] },
+  cassiera: { model: ['cassiera'], name: 'Cassiera Sorridente', glow: '#ff5a3a', hp: 70, ore: 95, speed: 2.4, walk: 'Jog_Fwd_Loop', idle: 'Idle_No_Loop', see: 15, poise: 14, scale: .97, ranged: true,
+    atk: [lancio('moneta', 14, {}), { clip: 'Melee_Hook', r: .62, hit: [.22, .34], end: .46, reach: 1.5, arc: .8, dmg: 14, push: .4, min: 0, max: 1.8 }] },
+  // ---- mini boss: tre colleghi
+  nando: { name: 'Nando, Banco Salumi', glow: '#ff7a4a', mini: true, hp: 430, ore: 650, speed: 1.9, walk: 'Walk_Loop', idle: 'Zombie_Idle_Loop', see: 12, poise: 85, scale: 1.24, spin: true,
+    atk: [{ clip: 'Sword_Attack', r: .60, hit: [.37, .52], end: 1.5, reach: 2.6, arc: .7, dmg: 40, push: 1.4, wave: 'carne', waveR: 3.2, min: 0, max: 3.2 }, { clip: 'Sword_Regular_A', r: .56, hit: [.18, .30], end: .43, reach: 2.4, arc: 1.1, dmg: 27, rm: .9, min: 0, max: 2.6, next: 2 }, { clip: 'Sword_Regular_B', r: .62, hit: [.20, .33], end: .53, reach: 2.4, arc: 1.1, dmg: 27, rm: 1, min: 99, max: 99, next: 0, chance: .45 }, { clip: 'Sword_Dash_RM', r: .58, hit: [.18, .44], end: 1.5, reach: 2.1, arc: .6, dmg: 34, rm: 1.2, min: 3.4, max: 7 }] },
+  wanda: { name: 'Wanda, Turno di Notte', glow: '#b7ff8a', mini: true, hp: 380, ore: 600, speed: 2.6, walk: 'Walk_Formal_Loop', idle: 'Sword_Idle', see: 11, poise: 55, scale: 1.14, weapon: 'spazzolone', strafe: true,
+    atk: [{ clip: 'Sword_Regular_A', r: .68, hit: [.18, .30], end: .43, reach: 2.6, arc: 1.1, dmg: 22, rm: 1, min: 0, max: 3, next: 1 }, { clip: 'Sword_Regular_B', r: .74, hit: [.20, .33], end: .53, reach: 2.6, arc: 1.1, dmg: 22, rm: 1, min: 99, max: 99 }, lancio('candeggina', 14, { lob: true, pool: true, min: 3, max: 11, r: .8 }), { clip: 'Sword_Attack', r: .62, hit: [.36, .50], end: 1.5, reach: 2.6, arc: 3.2, dmg: 28, wave: 'acqua', waveR: 5, min: 0, max: 4 }] },
+  ivo: { name: 'Ivo, il Carrellista', glow: '#ffb03a', mini: true, hp: 470, ore: 750, speed: 2.1, walk: 'Push_Loop', idle: 'Push_Loop', see: 12, poise: 110, scale: 1.22, beacon: true,
+    atk: [{ charge: true, clip: 'Push_Loop', wind: .95, dur: 1.9, v: 8.4, reach: 2.1, arc: .7, dmg: 42, min: 3.4, max: 14, rec: 1.7 }, { clip: 'Push_Loop', shove: true, wind: .6, r: 1, hit: [.60, .82], end: 1.5, reach: 2.5, arc: .6, dmg: 28, push: 2.6, min: 0, max: 3 }, { clip: 'TreeChopping_Loop', r: .6, hit: [.12, .24], end: .95, reach: 2.6, arc: .8, dmg: 34, push: .8, wave: 'timbro', waveR: 3.4, min: 0, max: 3 }] },
+  ornella: { title: 'Responsabile di Reparto', glow: '#ffe28a', name: 'Ornella, Dipendente del Mese', hp: 760, ore: 1500, speed: 2.5, walk: 'Walk_Formal_Loop', run: 'Sprint_Loop', idle: 'Idle_Shield_Loop', see: 99, poise: 95, scale: 1.12, weapon: 'spazzolone', shield: 'cartello', boss: 1, strafe: true,
+    atk: [
+      { clip: 'Sword_Regular_A', r: .72, hit: [.18, .30], end: .43, reach: 2.6, arc: .95, dmg: 24, rm: 1, min: 0, max: 3.1, next: 1 }, { clip: 'Sword_Regular_B', r: .80, hit: [.20, .33], end: .53, reach: 2.6, arc: 1, dmg: 24, rm: 1, push: .6, min: 99, max: 99, next: 2, chance: .75 }, { clip: 'Sword_Regular_C', r: .85, hit: [.58, .72], end: 1.95, reach: 2.8, arc: .8, dmg: 38, rm: 1, min: 99, max: 99 },
+      { clip: 'Sword_Dash_RM', r: .72, hit: [.20, .42], end: 1.5, reach: 2.3, arc: .6, dmg: 32, rm: 1.25, min: 3.5, max: 8 }, { clip: 'Shield_OneShot', r: .5, hit: [.05, .2], end: .8, reach: 1.9, arc: .8, dmg: 20, push: 1.2, min: 0, max: 1.9 },
+      { clip: 'Sword_Attack', r: .62, hit: [.36, .50], end: 1.5, reach: 2.7, arc: 3.2, dmg: 34, push: .3, wave: 'acqua', min: 0, max: 5, ph: 2 }] },
+  righetti: { title: 'Responsabile Risorse Umane', glow: '#cfe0ff', name: 'Dott. Righetti, Risorse Umane', hp: 900, ore: 2200, speed: 2.2, walk: 'Walk_Formal_Loop', run: 'Jog_Fwd_Loop', idle: 'Idle_FoldArms_Loop', see: 99, poise: 90, scale: 1.3, weapon: 'penna', boss: 1, blink: true,
+    atk: [
+      { clip: 'Sword_Dash_RM', r: .66, hit: [.20, .42], end: 1.5, reach: 2.9, arc: .38, dmg: 36, rm: 1.3, min: 2.5, max: 8 }, { clip: 'Sword_Regular_A', r: .62, hit: [.18, .30], end: .43, reach: 2.9, arc: .8, dmg: 25, rm: 1, min: 0, max: 3.2, next: 2 }, { clip: 'Sword_Regular_B', r: .68, hit: [.20, .33], end: .53, reach: 2.9, arc: .9, dmg: 25, rm: 1, min: 99, max: 99, next: 0, chance: .5 },
+      { clip: 'Spell_Simple_Shoot', r: .36, fire: .24, end: .5, proj: 'pratica', dmg: 17, n: 5, spread: .2, min: 3.5, max: 16 }, { clip: 'Sword_Attack', r: .58, hit: [.36, .50], end: 1.5, reach: 2.8, arc: 3.2, dmg: 32, wave: 'carta', min: 0, max: 5, ph: 2 }, { clip: 'Idle_TalkingPhone_Loop', r: 1.3, fire: .9, end: 1.8, summon: 'reclamo', min: 0, max: 20, ph: 2, cd: 24 }] },
+  direttore: { title: 'Il Direttore', glow: '#ff3a1a', name: 'Direttore Comm. Ettore Bonifazi', hp: 1250, ore: 5000, speed: 2.3, walk: 'Walk_Formal_Loop', run: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 99, poise: 170, scale: 1.75, weapon: 'timbro', boss: 2,
+    atk: [
+      { clip: 'Sword_Attack', r: .50, hit: [.38, .50], end: 1.5, reach: 3.7, arc: .75, dmg: 46, push: 1.6, wave: 'timbro', min: 0, max: 4.6 },
+      { clip: 'Sword_Regular_A', r: .55, hit: [.18, .30], end: .43, reach: 3.6, arc: 1.05, dmg: 32, rm: 1.2, min: 0, max: 4.2, next: 2 }, { clip: 'Sword_Regular_B', r: .62, hit: [.20, .33], end: .53, reach: 3.6, arc: 1.15, dmg: 32, rm: 1, push: 1, min: 99, max: 99, next: 3, chance: .7 }, { clip: 'Sword_Regular_C', r: .72, hit: [.58, .72], end: 1.95, reach: 3.9, arc: .85, dmg: 50, rm: 1.4, wave: 'timbro', min: 99, max: 99 },
+      { clip: 'Sword_Dash_RM', r: .62, hit: [.20, .44], end: 1.5, reach: 3.1, arc: .7, dmg: 42, rm: 1.9, min: 5, max: 12 },
+      { clip: 'Spell_Simple_Shoot', r: .33, fire: .24, end: .5, proj: 'cartellini', dmg: 20, min: 4, max: 16, ph: 2 },
+      { clip: 'TreeChopping_Loop', r: .7, hit: [.12, .24], end: .95, reach: 3.6, arc: 1.2, dmg: 34, push: 1, wave: 'timbro', min: 0, max: 4.4, ph: 2, next: 6, chance: .55 }] },
+};
+
+// Mondo: +x est, +z nord. Le stanze sono rettangoli [x0,x1,z0,z1].
+export const ROOMS = {
+  magazzino: { r: [-14, 14, 30, 54], name: 'Magazzino', sub: 'Dove il turno ricomincia', fog: '#1d211f', sky: '#aebbb0', gnd: '#3a342b', key: '#ffd9a0', floor: 'cemento', wall: 'lamiera' },
+  corsie: { r: [-26, 26, -14, 29], name: 'Le Corsie', sub: 'Sempre aperti. Per sempre.', fog: '#2a312e', sky: '#d6e6da', gnd: '#5a5647', key: '#fff1d2', floor: 'piastrelle', wall: 'intonaco' },
+  freschi: { r: [27, 46, -10, 26], name: 'Reparto Freschi', sub: 'La catena del freddo non si spezza', fog: '#1c2c33', sky: '#b4dbe6', gnd: '#39474a', key: '#d5efff', floor: 'piastrelle', wall: 'maiolica' },
+  casse: { r: [-26, 26, -31, -15], name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', gnd: '#5b4634', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
+  corridoio: { r: [-33, -28, -31, 41], name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#a3a79a', gnd: '#322b26', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
+  raccordo: { r: [-28, -15, 37, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
+  personale: { r: [-58, -34, 8, 30], name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#20262b', sky: '#c4d2d6', gnd: '#3d4040', key: '#e6efff', floor: 'moquette2', wall: 'intonaco' },
+  direzione: { r: [-64, -34, -31, -3], name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#e8b98a', gnd: '#4a2018', key: '#ffb872', floor: 'moquette', wall: 'boiserie' },
+};
+// varchi: rettangolo scavato e, se serve, cosa lo chiude
+export const DOORS = [
+  { id: 'strisce', r: [-2.5, 2.5, 29, 30], axis: 'x', kind: 'strisce' },
+  { id: 'freschi', r: [26, 27, 14, 19], axis: 'z', kind: 'aperto', sign: 'FRESCHI' },
+  { id: 'casse', r: [-3, 3, -15, -14], axis: 'x', kind: 'serranda', need: 'chiave', msg: 'Serve la chiave dei Freschi.' },
+  { id: 'badge', r: [-28, -26, -25, -21], axis: 'z', kind: 'porta', need: 'badge', msg: 'Serve il badge della caporeparto.' },
+  { id: 'scorcia', r: [-15, -14, 37, 41], axis: 'z', kind: 'porta', side: -1, msg: 'Chiusa dall’altro lato.' },
+  { id: 'personale', r: [-34, -33, 17, 21], axis: 'z', kind: 'nebbia' },
+  { id: 'direzione', r: [-34, -33, -19, -15], axis: 'z', kind: 'nebbia', need: 'nullaosta', msg: 'Serve il Nulla Osta delle Risorse Umane.' },
+];
+export const CLOCKS = [
+  { id: 'c1', p: [0, 52.6], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [44.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-32.2, 4], ry: Math.PI / 2, room: 'Corridoio di Servizio' },
+];
+export const SPAWNS = [ // tipo, x, z, direzione, opzioni
+  ['pensionato', 6.5, 39, 2], ['vedova', -7, 34, 1],
+  ['pensionato', -3.5, 21, 0], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 17.5, 20, 2], ['scaffalista', 17.5, 6, 0], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3], ['pensionata', -3.6, 16, 0],
+  ['wanda', -23.4, 8.5, 1.57, { mini: true, drop: { pin: 'sciopero', nastro: 1 } }],
+  ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
+  ['nando', 36.5, -6.6, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
+  ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 18, -18, -1.6], ['scaffalista', -29.5, 24, 3.1],
+  ['ivo', -30.5, 36, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
+  ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1 } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1 } }], ['direttore', -55, -17, 1.57, { boss: true }],
+];
+export const LOOT = [
+  { id: 'l1', p: [11.5, 50.5], it: { nastro: 1 } }, { id: 'l2', p: [-11.8, 32], it: { ore: 200 } }, { id: 'l3', p: [-24.5, 27], it: { arma: 'baguette' } }, { id: 'l4', p: [24.4, -12.4], it: { nastro: 1 } }, { id: 'l5', p: [-24.6, -12], it: { pin: 'carrello' } }, { id: 'l6', p: [24.5, 26.5], it: { caffe: 1 } },
+  { id: 'l7', p: [44.5, -8.6], it: { nastro: 1 } }, { id: 'l8', p: [28.4, -8.5], it: { pin: 'pausa' } }, { id: 'l9', p: [28.6, 24.4], it: { nastro: 1 } }, { id: 'l10', p: [24, -29], it: { nastro: 2 } }, { id: 'l11', p: [24.4, -17], it: { caffe: 1 } }, { id: 'l12', p: [-29.2, -29.6], it: { pin: 'tredici' } }, { id: 'l13', p: [-31.8, 39.6], it: { nastro: 2 } }, { id: 'l14', p: [-17, 40], it: { ore: 600 } }, { id: 'l15', p: [-13, 44], it: { pin: 'bollino' }, }, { id: 'l16', p: [-29, 20], it: { caffe: 1 } },
+  { id: 'n1', p: [3.2, 47.5], note: 'n1' }, { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [10.6, -12.6], note: 'n3' }, { id: 'n4', p: [12, -29.3], note: 'n4' }, { id: 'n5', p: [-32, -26], note: 'n5' }, { id: 'l17', p: [-56.6, 28.6], it: { nastro: 2 } }, { id: 'l18', p: [-36, 9.4], it: { caffe: 1 } },
+  { id: 'n7', p: [-56.8, 10], note: 'n7' }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
+];
+export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
+export const levelCost = l => Math.round(90 + 45 * l + 7 * l * l);
+export const upCost = l => ({ nastro: 1 + (l > 1) + (l > 3), ore: 150 + 220 * l });
