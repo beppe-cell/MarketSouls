@@ -88,7 +88,7 @@ def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0)
     spalle(h,o,off+.002); nr,nd,zn=gola(h); gp=lambda P:np.where(P[:,1]>1.40,.0050,.0070)+piu+.007*ss(1.0,.93,P[:,1])*ss(.72,.80,P[:,1])*(np.abs(P[:,0])<.21); fuori(h,o,gp)
     def ne(P): q=collo_m+1.3*np.maximum(0,P[:,1]-1.478); return (np.sqrt((P[:,0]/(nr+q))**2+((P[:,2]-zn+.003)/(nd+q-.003))**2)-1)*(nr+q)   # sopra le spalle il taglio si allarga: niente colonna attorno al collo
     def f(P): a=np.where(P[:,1]>1.38,ne(P),.2); return np.minimum(a,np.where(P[:,2]>zn+.004,apre(P),.2)) if apre else a
-    isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:gp(P)+.001,2); [fuori(h,o,lambda P:np.where(P[:,1]<1.04,-.006+.025*ss(1.04,.92,P[:,1]),-1.),4,BVHTree.FromPolygons(pts(q.guscio).tolist(),[list(g.vertices) for g in q.guscio.data.polygons])) for q in sotto]; apri(o,f); isola(o); outward(o); giro=scollo(h,o) if apre is None else None; o0=copy(o); orlo(o); I=BN.index; arms=[[I(x+q) for x in('upperarm','lowerarm','hand')] for q in('_l','_r')]
+    isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:gp(P)+.001,2); [fuori(h,o,lambda P:np.where(P[:,1]<1.04,-.006+.025*ss(1.04,.92,P[:,1]),-1.),4,BVHTree.FromPolygons(pts(q.guscio).tolist(),[list(g.vertices) for g in q.guscio.data.polygons])) for q in sotto]; apri(o,f); isola(o); outward(o); giro,o=scollo(h,o) if apre is None else (None,o); o0=copy(o); orlo(o); I=BN.index; arms=[[I(x+q) for x in('upperarm','lowerarm','hand')] for q in('_l','_r')]
     def fix(P,W_):
         orlofianchi(P,W_)
         for q in 'lr':

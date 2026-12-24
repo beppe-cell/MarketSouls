@@ -169,15 +169,15 @@ def costine(a,n,amp): return amp*np.abs(np.sin(a*n/2))**.7-amp*.7
 def felpa(h,tint=None,logo_on=True,tris=3400,ease=1.,hem=.885,wear=0.,under=()):
     """Felpa girocollo della divisa."""
     c=corpo(h); L=[torso_shell(h,hem-.03,1.33,ease)]; T=np.array(h.ARM)
-    up=copy(c['o']); up.hide_render=False; P,N=pts(up),nrm(up); sA=np.where(P[:,0]>0,arm_coord(P,'l')[0],arm_coord(P,'r')[0]); far=ss(.13,.20,np.abs(P[:,0])); setpts(up,P+N*(.012-.018*ss(.10,.24,sA)*far-.018*ss(1.20,1.10,P[:,1]))[:,None]); P=pts(up); nr,nd,zn=gola(h); rr=np.hypot(P[:,0]/nr,(P[:,2]-zn)/nd); q=(1-.55*ss(1.75,1.30,rr)*ss(1.40,1.44,P[:,1])*ss(1.62,1.60,P[:,1]-9*(P[:,1]>1.60)))[:,None]; setpts(up,V3(0,0,zn)*(1-q)*V3(0,0,1)+P*(V3(0,1,0)+q*V3(1,0,1))); L.append(up)   # le spalle sono quelle vere, allargate
+    up=copy(c['o']); up.hide_render=False; P,N=pts(up),nrm(up); sA=np.where(P[:,0]>0,arm_coord(P,'l')[0],arm_coord(P,'r')[0]); far=ss(.13,.20,np.abs(P[:,0])); nr,nd,zn=gola(h); vic=ss(1.55,1.18,np.hypot(P[:,0]/nr,(P[:,2]-zn)/nd))*ss(1.40,1.45,P[:,1]); setpts(up,P+N*(.012-.0075*vic-.018*ss(.10,.24,sA)*far-.018*ss(1.20,1.10,P[:,1]))[:,None]); P=pts(up); rr=np.hypot(P[:,0]/nr,(P[:,2]-zn)/nd); q=(1-.55*ss(1.34,1.12,rr)*ss(1.40,1.44,P[:,1])*ss(1.62,1.60,P[:,1]-9*(P[:,1]>1.60)))[:,None]; setpts(up,V3(0,0,zn)*(1-q)*V3(0,0,1)+P*(V3(0,1,0)+q*V3(1,0,1))); L.append(up)   # le spalle sono quelle vere, allargate
     for sd in 'lr':
         a,e,w=arm_axis(sd); l1=np.linalg.norm(e-a); S=np.r_[np.arange(.07,.50,.03),.505,.512,.52,.527,.54,.565,.60]; br=np.interp(S,T[:,0]-.192,T[:,4]); r=np.maximum(np.interp(S,AR[:,0],AR[:,1])*(1 if ease==1. else 0)+(br+.018)*(0 if ease==1. else 1),br+.007); Q=[a+(e-a)/l1*s if s<l1 else e+(w-e)/np.linalg.norm(w-e)*(s-l1) for s in S]; Q=np.array(Q)-V3(1 if sd=='l' else -1,.45,0)*(.011*ss(.51,.40,S))[:,None]; L.append(tube(Q,r,n=28,up=(0,0,1)))
     o=fuse(L,.0075,14); cut(o,(0,hem,0),(0,-1,0))
     for sd in 'lr': a,e,w=arm_axis(sd); d=(w-e)/np.linalg.norm(w-e); q=e+d*(.565-np.linalg.norm(e-a)); cut(o,q.tolist(),d.tolist())
     gx=SP[:,0]
     for _ in range(3):                           # la linea della spalla e' quella della foto (o del corpo, per gli altri fisici)
-        P=pts(o); X=np.abs(P[:,0]); top=np.array([P[(np.abs(X-x)<.007)][:,1].max() for x in gx]); tg=SP[:,1] if ease==1. else np.array([np.mean([c['bv'].ray_cast(Vector((q*x,1.7,-.035)),Vector((0,-1,0)))[0].y for q in(1,-1)]) for x in gx])+.013; by=np.array([np.mean([c['bv'].ray_cast(Vector((q*x,1.7,z)),Vector((0,-1,0)))[0].y for q in(1,-1)]) for x in gx for z in(-.055,-.035,-.015)]).reshape(-1,3).max(1); tg=np.maximum(tg,by+np.where(gx<.16,.009,.005)); d=gaussian_filter(np.clip(top-tg,-.03,.08),.7); t_=np.interp(X,gx,top); P[:,1]-=np.interp(X,gx,d)*ss(t_-.17,t_-.02,P[:,1])*ss(1.20,1.30,P[:,1])*ss(.05,.08,X); setpts(o,P); mod(o,'SMOOTH',iterations=2,factor=.5); bakemods(o)
-    nr,nd,zn=gola(h); ell_=lambda P,m:((P[:,0]/(nr+m))**2+((P[:,2]-zn+.003)/(nd+m-.003))**2); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0040,.0060)); [fuori(h,o,lambda P:np.where(P[:,1]<1.03,.010,-.05),4,BVHTree.FromPolygons(pts(q).tolist(),[list(f.vertices) for f in q.data.polygons])) for q in under]; scava(o,lambda P:((ell_(P,.0205)<1)&(P[:,1]>1.40)|((ell_(P,.045)<1)&(P[:,2]>zn+.012)&(P[:,1]>1.522-1.0*np.maximum(0,P[:,2]-zn))))|(P[:,1]>1.535)); isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0075,.0050),2); giro=scollo(h,o); o0=copy(o)
+        P=pts(o); X=np.abs(P[:,0]); top=np.array([P[(np.abs(X-x)<.007)&(P[:,1]<(1.545 if x<.125 else 9))][:,1].max() for x in gx]); tg=SP[:,1] if ease==1. else np.array([np.mean([c['bv'].ray_cast(Vector((q*x,1.7,-.035)),Vector((0,-1,0)))[0].y for q in(1,-1)]) for x in gx])+.013; by=np.array([np.mean([c['bv'].ray_cast(Vector((q*x,1.7,z)),Vector((0,-1,0)))[0].y for q in(1,-1)]) for x in gx for z in(-.055,-.035,-.015)]).reshape(-1,3).max(1); tg=np.maximum(np.where(gx<.105,np.minimum(tg,by+.010),tg),by+np.where(gx<.16,.009,.005)); _==0 and print('  spalla: foto',np.round(SP[:6,1],3),'corpo',np.round(by[:6],3),'guscio',np.round(top[:6],3)); d=gaussian_filter(np.clip(top-tg,-.03,.08),.7); t_=np.interp(X,gx,top); P[:,1]-=np.interp(X,gx,d)*ss(t_-.17,t_-.02,P[:,1])*ss(1.20,1.30,P[:,1])*ss(.062,.078,X); setpts(o,P); mod(o,'SMOOTH',iterations=2,factor=.5); bakemods(o)
+    nr,nd,zn=gola(h); ell_=lambda P,m:((P[:,0]/(nr+m))**2+((P[:,2]-zn+.003)/(nd+m-.003))**2); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0040,.0060)); [fuori(h,o,lambda P:np.where(P[:,1]<1.03,.010,-.05),4,BVHTree.FromPolygons(pts(q).tolist(),[list(f.vertices) for f in q.data.polygons])) for q in under]; intera=copy(o); dietro=lambda P:(P[:,0]/(nr+.0090))**2+((P[:,2]-zn)/(nd+.040))**2+9*(P[:,1]<np.interp(P[:,2]-zn,[-.045,-.030,-.010],[1.506,1.496,1.40])); scava(o,lambda P:((np.where(P[:,2]<zn,dietro(P),ell_(P,.0090))<1)&(P[:,1]>1.40)|((ell_(P,.026)<1)&(P[:,2]>zn+.012)&(P[:,1]>1.520-.85*np.maximum(0,P[:,2]-zn))))|(P[:,1]>1.535)); isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0075,.0050),2); giro,o=scollo(h,o,intera); o0=copy(o)
     orlo(o); red,_=stoffe(); I=BN.index; arms=[[I(x+q) for x in('upperarm','lowerarm','hand')] for q in('_l','_r')]
     def fix(P,W):                                # l'orlo resta sul bacino, il polsino sull'avambraccio
         orlofianchi(P,W)
@@ -202,7 +202,7 @@ def felpa(h,tint=None,logo_on=True,tris=3400,ease=1.,hem=.885,wear=0.,under=()):
             pass
         return C,disp
     if not np.isfinite(pts(o)).all(): print('  ! nan guscio',np.isnan(pts(o)).any(1).sum())
-    p=capo(h,o,o0,tris,colfn,.92,(520,.16),22,fix); p.dens=1.25; p=loosenA(p,1.02,hem,.012); R=[p,collo(h,p,red.col if tint is None else lin(tint),giro)]
+    p=capo(h,o,o0,tris,colfn,.92,(520,.16),22,fix); p.dens=1.25; w1=p.w; p.w=lambda Q:busto(w1(Q),ss(.070,.018,np.linalg.norm(Q-giro(np.arctan2(Q[:,2]-zn,Q[:,0]))[0],axis=1))); p=loosenA(p,1.02,hem,.012); R=[p,collo(h,p,red.col if tint is None else lin(tint),giro)]
     if logo_on:                                  # marchio ricamato: pezze sottili con texture propria, stessi pesi della felpa
         for x0,y0,z_,fr in((.102,1.332,.112,1),(0.,1.418,.122,0)): R.append(stampa(p,V3(x0,y0,0),z_,fr,zn))
     return R
@@ -221,28 +221,39 @@ def stampa(p,c,s_,front,zn,img=None,col=(.80,.78,.74),dens=3.2):
     H=copy(p.hi); P=pts(H); pd=max(np.abs(V[u][:,0]-c[0]).max(),np.abs(V[u][:,1]-c[1]).max())+.012; sel=(np.abs(P[:,0]-c[0])<pd)&(np.abs(P[:,1]-c[1])<pd)&((P[:,2]>zn)==bool(front)); scava(H,lambda P:~sel); C0=p.color(None,None)[sel]; T0=cKDTree(pts(H)); sub(H,2); M=logo_mask() if img is None else img; Q=pts(H); d,i=T0.query(Q,k=4); w=1/(d+1e-4); C=(C0[i]*(w/w.sum(1)[:,None])[:,:,None]).sum(1); x=((Q[:,0]-c[0])/s_*(1 if front else -1)+.5)*1023; y=(.5-(Q[:,1]-c[1])/s_)*1023; g=map_coordinates(M,[y,x],order=1,mode='constant'); C=C*(1-g[:,None])+V3(*col)*C.mean()/C0.mean()*g[:,None]
     q=Piece(H,0,lambda P_,N_:C,.85,w=p.w,lo=lo,bump=p.bump); q.space='A'; q.dens=dens; q.ext=p.ext; q.nfix=old; q.twin=p; q.grow=0; setpts(H,pts(H)+nrm(H)*.0005); return q
 def loosenA(p,top,bot,amp): p.loose=(top,bot,amp); return p
-def scollo(h,o):
+def scollo(h,o,intera=None):
     """Pulisce il bordo dello scollo: curva liscia e simmetrica. Rende la funzione che da' punto, normale e direzioni a ogni angolo."""
     nr,nd,zn=gola(h); e=np.empty(len(o.data.edges)*2,np.int32); o.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); cnt=np.zeros(len(e),int); le=np.empty(len(o.data.loops),np.int32); o.data.loops.foreach_get('edge_index',le); np.add.at(cnt,le,1)
     P,N=pts(o),nrm(o); k=np.zeros(len(P),bool); k[e[cnt==1].ravel()]=True; k&=(P[:,1]>1.36)&(np.abs(P[:,0])<.16); i=np.nonzero(k)[0]; ang=lambda Q:np.arctan2(Q[:,2]-zn,Q[:,0]); t0=ang(P[i])
     Q=np.concatenate([P[i],P[i]*V3(-1,1,1)]); M=np.concatenate([N[i],N[i]*V3(-1,1,1)]); tq=ang(Q)
-    def ker(V,t,sg): d=(t[:,None]-tq[None]+np.pi)%(2*np.pi)-np.pi; w=np.exp(-(d/sg)**2/2)+1e-12; return (w@V)/w.sum(1)[:,None]
-    E=np.zeros_like(P); E[i]=ker(Q,t0,.13)-P[i]; L=laplace(o); near=(P[:,1]>1.32)&(np.abs(P[:,0])<.18)
-    for _ in range(12): F=L@E; F[i]=E[i]; E=np.where(near[:,None],F,0)
-    setpts(o,P+E)
+    B_=lambda t:np.stack([np.ones_like(t)]+[f(k*t) for k in(1,2,3) for f in(np.cos,np.sin)],1); den=np.histogram(tq,48,(-np.pi,np.pi))[0]; wq=1/np.sqrt(np.maximum(den[np.clip(((tq+np.pi)/2/np.pi*48).astype(int),0,47)],1))   # poche armoniche: un ovale pulito, senza punte ne' tacche
+    def ker(V,t,sg): return B_(t)@np.linalg.lstsq(B_(tq)*wq[:,None],V*wq[:,None],rcond=None)[0]
+    taglia=lambda P:(lambda pc:(np.hypot(P[:,0],P[:,2]-zn)<np.hypot(pc[:,0],pc[:,2]-zn)-.0015)&(P[:,1]>pc[:,1]-.030)&(np.abs(P[:,0])<.16)|(P[:,1]>1.535))(ker(Q,ang(P),0))
+    if intera is not None:                       # il taglio di prova serve solo a trovare la curva: la stoffa vera si taglia una volta, lungo quella
+        bpy.data.objects.remove(o); o=intera; scava(o,taglia); isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0075,.0050),2); scava(o,taglia); isola(o)
     def giro(t):
         p=ker(Q,t,.13); n=ker(M,t,.20); n/=np.linalg.norm(n,axis=1)[:,None]; T=ker(Q,t+.02,.13)-ker(Q,t-.02,.13); b=np.cross(T,n); b/=np.linalg.norm(b,axis=1)[:,None]; g=(b*np.stack([np.cos(t),np.full(len(t),-.7),np.sin(t)],1)).sum(1); b*=np.sign(g)[:,None]; u=-.52*b+V3(0,.68,0); u/=np.linalg.norm(u,axis=1)[:,None]; return p,n,b,u
-    return giro
+    e=np.empty(len(o.data.edges)*2,np.int32); o.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); cnt=np.zeros(len(e),int); le=np.empty(len(o.data.loops),np.int32); o.data.loops.foreach_get('edge_index',le); np.add.at(cnt,le,1); P=pts(o); k=np.zeros(len(P),bool); k[e[cnt==1].ravel()]=True; k&=(P[:,1]>1.36)&(np.abs(P[:,0])<.16); i=np.nonzero(k)[0]; t0=ang(P[i])
+    E=np.zeros_like(P); g_=giro(t0); E[i]=g_[0]+g_[3]*(.0 if intera is None else .007)-P[i]; L=laplace(o);   # con la stoffa intera il bordo entra nel girocollo: niente fessure quando il collo si piega
+    near=(P[:,1]>1.32)&(np.abs(P[:,0])<.18)
+    for _ in range(40): F=L@E; F[i]=E[i]; E=np.where(near[:,None],F,0)
+    setpts(o,P+E)
+    return giro,o
+def busto(W,k):
+    """Sposta sul torace la quota k dei pesi di clavicole e braccia: lo scollo non si allarga quando le spalle si muovono."""
+    I=BN.index; W=W.copy()
+    for b,f in(('clavicle_l',1),('clavicle_r',1),('upperarm_l',1),('upperarm_r',1),('neck_01',.45),('Head',.45)): q=W[:,I(b)]*k*f; W[:,I(b)]-=q; W[:,I('spine_03')]+=q
+    return W
 def collo(h,p,col,giro,hgt=.021):
     """Girocollo a costine: nasce dal bordo dello scollo, lo sormonta fuori e lo chiude dentro."""
     zn=gola(h)[2]; H=hgt; o=p.shell
-    pr=[(0,-.0075,.0012,0),(0,-.0030,.0042,0),(.25,0,.0056,1),(.60,0,.0056,1),(.90,0,.0036,1),(1.,0,.0002,1),(.90,0,-.0034,1),(.45,0,-.0044,1),(0,-.004,-.0058,0)]
+    pr=[(0,-.0150,.0020,0),(0,-.0080,.0080,0),(.25,0,.0084,1),(.60,0,.0076,1),(.90,0,.0052,1),(1.,0,.0018,1),(.90,0,-.0016,1),(.45,0,-.0026,1),(0,-.004,-.0040,0)]
     def cor(n,pr):
         t=np.linspace(0,2*np.pi,n,endpoint=False); q,m,b,u=giro(t); R=[q+u*(H*a_)-b*b_+m*c_ for a_,b_,c_,_ in pr]; k=loft(R,(0,0)); j=len(pr); e=bmesh.new(); e.from_mesh(k.data); e.verts.ensure_lookup_table()
         for i in range(n): e.faces.new([e.verts[(j-1)*n+i],e.verts[(j-1)*n+(i+1)%n],e.verts[(i+1)%n],e.verts[i]])
         e.to_mesh(k.data); e.free(); fixn(k); return k
     hi=sub(cor(72,pr),2); lo=cor(28,[pr[i] for i in(0,1,3,5,7,8)]); mod(lo,'TRIANGULATE'); bakemods(lo); an=lambda P:np.arctan2(P[:,2]-zn,P[:,0]); P,N=pts(hi),nrm(hi); setpts(hi,P+N*(.0007*costine(an(P),120,1.))[:,None])
-    t=cKDTree(pts(o)); w0=p.w; q=Piece(hi,460,lambda P_,N_:np.tile(col,(len(P_),1))*(.95+.22*costine(an(P_),120,1.))[:,None],.92,w=lambda Q:w0(pts(o)[t.query(Q)[1]]),lo=lo,bump=(520,.16)); q.space='A'; q.dens=1.4; return q
+    t=cKDTree(pts(o)); w0=p.w; q=Piece(hi,460,lambda P_,N_:np.tile(col,(len(P_),1))*(.95+.22*costine(an(P_),120,1.))[:,None],.92,w=lambda Q:busto(w0(giro(an(Q))[0]),1.),lo=lo,bump=(520,.16)); q.space='A'; q.dens=1.4; return q
 interno=lambda y:float(np.interp(y,[.55,.66,.765,.795],[.0,.018,.017,.0065]))   # le due gambe restano staccate fino al cavallo
 cavallo=lambda P:np.where((np.abs(P[:,0])<.045)&(P[:,1]<.80)&(P[:,1]>.55),-1.,.004)
 def calzoni(h,tint=None,tris=3000,ease=1.,y0=.108,top=.925):

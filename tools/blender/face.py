@@ -54,7 +54,30 @@ def warp(V0,npz,size=1.,back=.85):
     g=~ey; src=np.concatenate([X[g],an,nk]); dst=np.concatenate([S_(Z)[g],SB(an),nk]); Q=V0[m]; sg=np.where(np.arange(len(src))<g.sum(),2e-4,1e-7); sg[g.sum()-10:g.sum()]=3e-3; Q1=go(src,dst,sg,Q); X1=go(src,dst,sg,X)
     lid=[k for k in LIDS]; far=np.concatenate([X1[g][::3],SB(an)[::4],nk[::3]]); s2=np.concatenate([X1[lid],far]); d2=np.concatenate([X1[lid]*.35+S_(Z)[lid]*.65,far]); d2[:len(lid),2]=X1[lid][:,2]
     Q2=go(s2,d2,np.full(len(s2),1e-4),Q1); V=V0.copy(); V[m]+=(Q2-Q)*fade(Q)
-    V_,C,ym,R,sc,xm=cam; return V,dict(e=e,size=size,cam=cam)
+    info=dict(e=e,size=size,cam=cam); d=np.load(npz,allow_pickle=True); return (nuca(V,info,d) if 'sag_r' in d else V),info
+def leggi_sagoma(img,npz,riga=(30,496),fronte=(2,446),profilo=(451,893),capelli=((30,18),(330,18),(415,3),(430,0))):
+    """Contorno di nuca e collo letto dalla foto (profilo rivolto a sinistra), senza lo spessore dei capelli. Lo salva accanto ai punti."""
+    from PIL import Image
+    I=np.asarray(Image.open(img).convert('RGB'),float)/255; pelle=~((I.max(2)-I.min(2)<.085)&(I.mean(2)>.38)); r=np.arange(*riga)
+    def bordi(y,a,b): k=np.nonzero(np.convolve(pelle[y,a:b],np.ones(5),'valid')==5)[0]; return (a+k[0],a+k[-1]+4) if len(k) else (np.nan,np.nan)
+    f=np.array([bordi(y,*fronte) for y in r],float); p=np.array([bordi(y,*profilo)[1] for y in r],float)-np.interp(r,*np.array(capelli,float).T); d=dict(np.load(npz,allow_pickle=True)); d.update(sag_r=r,sag_f=f,sag_p=p); np.savez(npz,**d)
+def nuca(V,info,d):
+    """Nuca e collo sulla sagoma della foto: i punti del volto non arrivano fin li' e la base li ha piu' larghi e arretrati."""
+    from scipy.ndimage import gaussian_filter1d
+    B=base(); nb=max(max(B[2][i]) for i in B[4]['body'])+1; ea=np.zeros(len(V),bool); X=marks(V); PX=pixels(info,V); PM=pixels(info,X); kp=[str(k) for k in d['viste']].index('p')
+    for sd in 'lr': i,q=target(f'ears/{sd}-ear-scale-incr'); q=np.linalg.norm(q,axis=1); ea[i[q>.02*q.max()]]=True
+    ok=(np.abs(V[:nb,0])<.115)&~ea[:nb]; F=[B[2][i] for i in B[4]['body']]; E=np.array(sorted({tuple(sorted((f[a],f[(a+1)%len(f)]))) for f in F for a in range(len(f))})); E=E[ok[E].all(1)]
+    def fetta(px,r):
+        a,b=px[E[:,0]],px[E[:,1]]; q=(a[:,1]-r)*(b[:,1]-r)<0; a,b=a[q],b[q]
+        if not len(a): return np.nan,np.nan
+        x=a[:,0]+(b[:,0]-a[:,0])*(r-a[:,1])/(b[:,1]-a[:,1]); return x.min(),x.max()
+    r=d['sag_r'].astype(float); mf=np.array([fetta(PX[0],y) for y in r]); mp=np.array([fetta(PX[kp],y)[1] for y in r]); g=np.arange(0,700.); em=PM[kp][468+5:468+10] if PM[kp][468:473,0].mean()<0 else PM[kp][468:473]; ch=PM[kp][152]; s=np.linalg.norm(PM[0][152]-PM[0][10])/np.linalg.norm(X[152]-X[10])
+    # profilo: la nuca viene avanti, l'orecchio resta sul suo attacco; sotto il collo si torna al corpo
+    k=np.isfinite(mp)&np.isfinite(d['sag_p'])&(r>ch[1]-310); D=np.interp(g,np.r_[ch[1]-385,ch[1]-350,r[k],ch[1]+62],np.r_[0,.5*(d['sag_p']-mp)[k][0],(d['sag_p']-mp)[k],0]); D=np.minimum(gaussian_filter1d(D,9),0); bm=gaussian_filter1d(np.interp(g,r[np.isfinite(mp)],mp[np.isfinite(mp)]),6)
+    y=PX[kp][:,1]; xc=np.interp(y,[ch[1]-110,ch[1]-40],[ch[0]+172,ch[0]+112]); x=np.where(ea,em[:,0].mean()-12,PX[kp][:,0]); t=np.clip((x-xc)/np.maximum(np.interp(y,g,bm)-xc,20),0,1.15)**1.35; dz=np.interp(y,g,D)*t/s; O=V.copy(); m=(V[:,1]>X[152,1]-.11)&(np.abs(V[:,0])<.13); O[m,2]-=dz[m]
+    # fronte: larghezza del collo, solo sotto la linea della mandibola
+    w=lambda A:A[:,1]-A[:,0]; k=np.isfinite(w(mf))&np.isfinite(w(d['sag_f']))&(r>ch[1]-60)&(r<ch[1]+22); K=np.interp(g,np.r_[ch[1]-75,r[k],ch[1]+42],np.r_[1,np.minimum(1.03,(w(d['sag_f'])/w(mf))[k]),1]); K=gaussian_filter1d(K,6); q=V[:,1]-(X[152,1]-.012+.42*(X[152,2]-V[:,2])); k_=1+(np.interp(PX[0][:,1],g,K)-1)*ss(.012,-.012,q)*m; cx=X[MID,0].mean(); O[:,0]=cx+(V[:,0]-cx)*k_
+    print('  nuca mm',np.round(D[::40]/s*1000).tolist(),'collo x%.2f'%K.min(),flush=True); return O
 def base_head(V0):
     d,w=rig(); n=max(max(base()[2][i]) for i in base()[4]['body'])+1; W=np.zeros(n)
     for b,l in w.items():
@@ -107,7 +130,7 @@ def photoskin(h,npz,img,base,out,size=2048,scalp=None,patch=None,grana=0.,grigi=
             if mir and abs(float(d['y_'+name]))<10: PX.append(None); WT.append(None); continue
             w=d['w_'+name]; m=(w>.5)&(np.arange(len(w))<468); r=d['p_'+name][m]-pm[k][m]; m2=np.linalg.norm(r,axis=1)<14; q=px[k]+RBFInterpolator(pm[k][m][m2]+np.random.RandomState(0).normal(0,.01,(m2.sum(),2)),r[m2],kernel='thin_plate_spline',smoothing=400.,degree=1)(np.clip(px[k],pm[k][m][m2].min(0),pm[k][m][m2].max(0)))
             Rv=Ro.from_euler('yxz',C[k][1:4]).as_matrix(); nz_=((B_n@R)@Rv.T)[:,2]; side=1. if not float(d['y_'+name]) else np.clip(ss(-.012,.012,A_[:,0]),0,1)
-            PX.append(q); collo=ss(-.034,.0,A_[:,1]-(mk[152,1]-.012+.42*(mk[152,2]-A_[:,2]))) if grigi else 1.; WT.append(collo*np.clip(nz_,0,1)**(3 if not float(d['y_'+name]) else 4)*side*(1. if not float(d['y_'+name]) else .55 if name=='q' else .8))
+            PX.append(q); collo=ss(-.085,-.050,A_[:,1]-(mk[152,1]-.012+.42*(mk[152,2]-A_[:,2]))) if grigi else 1.; WT.append(collo*np.clip(nz_,0,1)**(3 if not float(d['y_'+name]) else 4)*side*(1. if not float(d['y_'+name]) else .55 if name=='q' else .8))
     b=Image.open(base).convert('RGB').resize((size,size),3); B0=np.asarray(b,float)/255; acc=np.zeros((size,size,3)); wa=np.zeros((size,size)); uv=h.uv; cov=np.zeros((size,size),bool)
     for f,t in zip(F,T):
         r=raster(uv[t],size)
@@ -128,6 +151,11 @@ def photoskin(h,npz,img,base,out,size=2048,scalp=None,patch=None,grana=0.,grigi=
     P_=acc/np.maximum(wa,1e-6)[...,None]; t=np.clip(wa/.05,0,1); face=(wa>.4); skin=face&(P_[...,0]>.45)&(P_[...,0]-P_[...,2]>.08); gain=np.median(P_[skin],0)/np.median(B0[skin],0); O=np.clip(B0*gain,0,1)
     if grigi:                                    # pori e rughe sotto la risoluzione della foto
         m=(wa>.02).astype(float); sg=size*.0024; r=np.clip(B0/np.maximum(np.stack([gaussian_filter(B0[...,k]*m,sg)/np.maximum(gaussian_filter(m,sg),1e-3) for k in range(3)],2),.02),.6,1.5); P_=np.clip(P_*(1+(r-1)*.6),0,1); t=ss(.02,.42,wa)
+        yy=np.zeros((size,size)); jy=V[:,1]-(mk[152,1]-.012+.42*(mk[152,2]-V[:,2]))   # collo: via l'ombra dello studio verso la nuca, il chiaroscuro lo fa il motore
+        for f,t_ in zip(F,T):
+            z_=raster(uv[t_],size)
+            if z_ is not None: y,x,bc=z_; yy[y,x]=ss(.0,-.022,bc@jy[f])
+        lp=P_.mean(2); ok=((wa>.02)&(lp>.20)&(yy>.02)).astype(float); lb=gaussian_filter(lp*ok,size*.010)/np.maximum(gaussian_filter(ok,size*.010),1e-3); rif=np.percentile(lp[(ok>0)&(wa>.3)],62); P_=np.clip(P_*(1+(np.clip(rif/np.maximum(lb,.05),.8,2.)**.75-1)*yy*(ok>0))[...,None],0,1)
         g=lambda A,q:gaussian_filter(A,q); sk=skin.astype(float); q=size*.022; D=g(sk,q); vic=ss(.02,.22,D)[...,None]; cv=cov.astype(float); O=O*(1-vic)+vic*np.clip(O*np.stack([g(P_[...,k]*sk,q)/np.maximum(D,1e-4)/np.maximum(g(O[...,k]*cv,q)/np.maximum(g(cv,q),1e-3),.05) for k in range(3)],2),0,1)   # la pelle base prende il tono della foto vicina
     if grana:                                    # i pori, le rughe e le macchie sotto la risoluzione della foto vengono dalla pelle base
         m=(wa>.02).astype(float); sg=size*.0030*grana; bl=lambda A:np.stack([gaussian_filter(A[...,k]*m,sg)/np.maximum(gaussian_filter(m,sg),1e-3) for k in range(3)],2); r=np.clip(B0/np.maximum(bl(B0),.02),.55,1.5); ed=skin&(wa<.75); gain=np.median(P_[ed],0)/np.median(B0[ed],0) if ed.sum()>500 else gain; O=np.clip(B0*gain,0,1); t=np.clip(wa/.55,0,1)**1.3; t=t*t*(3-2*t); wide=np.stack([gaussian_filter(P_[...,k]*m,sg*1.7)/np.maximum(gaussian_filter(m,sg*1.7),1e-3) for k in range(3)],2); P_=np.clip(P_+.75*(P_-wide),.02,1)*(1+(r-1)*.9)   # le rughe della foto, rese piu' incise
@@ -168,7 +196,8 @@ def capelli(h,npz,img,dy,mask,out,patch,size=2048,vista=0):
         Rv=Ro.from_euler('yxz',C[k][1:4]).as_matrix(); nz_=((N[us]@R)@Rv.T)[:,2]; w=(1-np.abs(nz_))**2+.02; num[us]+=w*np.interp(th,g,de); den[us]+=w; print('  sagoma',n,'spessore mm',np.round(de[(g>-2.8)&(g<-.3)][::8]*1000).tolist())
     t=np.clip(num/np.maximum(den,1e-6),.004,.034); tr=cKDTree(V[us]); _,ix=tr.query(V[us],k=14); q=t[us]
     for _ in range(4): q=q[ix].mean(1)
-    t=np.zeros(nb); t[us]=q; e=ss(-.008,.030,mP); t=t*e; Vd=V+N*(t/kk)[:,None]; M_,NM=Vd*V3(-1,1,1),N*V3(-1,1,1); J=np.concatenate([I,buona[...,None]],2); acc=np.zeros((size,size,3)); wa=np.zeros((size,size)); fill=np.zeros((size,size,3)); L_=[]
+    t=np.zeros(nb); t[us]=q; e=ss(-.008,.030,mP); t=t*e; zo=h.eye[2]-.080; t=np.where(P[:,2]<zo,np.minimum(t,np.interp(P[:,1]-h.eye[1],[-.083,-.034,.02],[.0012,.0085,.034])),t);     # sfumatura: sulla nuca i capelli si assottigliano fino alla pelle
+    Vd=V+N*(t/kk)[:,None]; M_,NM=Vd*V3(-1,1,1),N*V3(-1,1,1); J=np.concatenate([I,buona[...,None]],2); acc=np.zeros((size,size,3)); wa=np.zeros((size,size)); fill=np.zeros((size,size,3)); L_=[]
     for mir in(0,1):
         A_,B_=(M_,NM) if mir else (Vd,N); px=pixels(h.info,A_)
         for k,n in enumerate(vk):
@@ -179,7 +208,7 @@ def capelli(h,npz,img,dy,mask,out,patch,size=2048,vista=0):
     for f,t_ in zip(F,T):
         z=raster(h.uv[t_],size)
         if z is None: continue
-        y,x,bc=z; ac=np.zeros((len(y),3)); w_=np.zeros(len(y)); q=bc@P[f]; a=np.arctan2(q[:,0],q[:,1]-(h.eye[1]+.02)); u=np.abs(((q[:,2]+.12)/.24)%2-1); v=np.abs((a/1.9+.03*np.sin(q[:,2]*40))%2-1); fill[y,x]=sample(HP,np.stack([(1-u)*(x1-x0-1),v*(y1-y0-1)],1))
+        y,x,bc=z; ac=np.zeros((len(y),3)); w_=np.zeros(len(y)); q=bc@P[f]; a=np.arctan2(q[:,0],q[:,1]-(h.eye[1]+.02)); u=np.abs(((q[:,2]+.12)/.24)%2-1); v=np.abs((a/1.9+.03*np.sin(q[:,2]*40))%2-1); wb=ss(h.eye[2]-.085,h.eye[2]-.125,q[:,2])[:,None]; ub=np.abs((q[:,0]/.095+.04*np.sin(q[:,1]*55)+.5)%2-1); vb=np.abs(((h.top-q[:,1])/.080)%2-1); fill[y,x]=sample(HP,np.stack([(1-u)*(x1-x0-1),v*(y1-y0-1)],1))*(1-wb)+wb*sample(HP,np.stack([(.14+.62*ub)*(x1-x0-1),(.32+.66*vb)*(y1-y0-1)],1))   # dietro le ciocche scendono, senza raggiera
         for p_,w in L_:
             if w[f].max()<.004: continue
             s_=sample(J,bc@p_[f]); g=np.clip(bc@w[f],0,1)*s_[:,3]; ac+=s_[:,:3]*g[:,None]; w_+=g
