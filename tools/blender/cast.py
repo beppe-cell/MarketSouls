@@ -99,11 +99,11 @@ def uniform(L,wear=.0,pants=None,top=None,**k):
     """Divisa: felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche."""
     P=divisa(L.h,pants=pants,tint=top,wear=wear,**k); L.tr,L.sw=P[0],P[1]; L.o=[L.sw.hi]
     return P+safety()
-def sottocollo(L,P):
+def sottocollo(L,P,davanti=1.):
     """La pelle sotto lo scollo rientra: niente spalla che buca la felpa."""
     from sarto import gola
     nr,nd,zn=gola(L.h)
-    for o in(P[0].hi,P[0].lo): Q=pts(o); r=np.hypot(Q[:,0]/(nr+.008),(Q[:,2]-zn+.003)/(nd+.006)); Q[:,1]-=.020*ss(1.06,1.28,r)*ss(0,-.012,Q[:,1]-1.530+1.15*np.maximum(0,Q[:,2])); setpts(o,Q)
+    for o in(P[0].hi,P[0].lo): Q=pts(o); r=np.hypot(Q[:,0]/(nr+.008),(Q[:,2]-zn+.003)/(nd+.006)); Q[:,1]-=.020*(1-(1-davanti)*ss(.0,.04,Q[:,2]))*ss(1.06,1.28,r)*ss(0,-.012,Q[:,1]-1.530+1.15*np.maximum(0,Q[:,2])); setpts(o,Q)
     return P
 def soft(P,fn): return Piece(P,fn[0],fn[1],.9,w=w_cape)
 def bun(L,c,r,n,tint,seed=3,**k):
@@ -289,11 +289,11 @@ def samira():
 VIEWS=dict(full=[((1.4,1.35,4.4),(0,.92,0),25),((.42,1.66,1.05),(0,1.60,0),24)],low=[((.8,.5,1.6),(0,.35,0),34),((1.2,.5,-1.5),(0,.45,0),34)],back=[((-1.4,1.45,-4.2),(0,.92,0),25),((-.9,1.75,-.8),(0,1.58,0),26)])
 CAST=dict(tobia=tobia,pensionato=pensionato,pensionato2=lambda:pensionato(1),pensionata=pensionata,pensionata2=lambda:pensionata(1),scaffalista=scaffalista,scaffalista2=lambda:scaffalista(1),cassiera=cassiera,ornella=ornella,direttore=direttore,samira=samira,gino=lambda:pensionato(1,True))
 if __name__=='__main__':
-    import time,cast as _c,monsters,clienti; CAST=dict(_c.CAST,**monsters.MON)   # i nemici passano dalla mostrificazione
+    import time,cast as _c,monsters,clienti,anziani; CAST=dict(_c.CAST,**monsters.MON,**{k:v for k,v in anziani.ANZIANI.items() if k not in monsters.MON}); CAST.update(anziani.ANZIANI)   # i nemici passano dalla mostrificazione
     a=sys.argv[1:]; pv=None
     if '--preview' in a: i=a.index('--preview'); pv=a[i+1]; a=a[:i]+a[i+2:]
     for n in a or list(CAST):
-        t=time.time(); reset(); P=CAST[n](); print(n,'modellato',round(time.time()-t),'s',sum(len(p.lo.data.polygons) if p.kind!='hair' else len(p.F) for p in P),'tri',flush=True)
+        t=time.time(); reset(); P=CAST[n](); os.environ.get('CONTA') and print([(p.kind,len(p.lo.data.polygons)) for p in P if p.kind!='hair']); print(n,'modellato',round(time.time()-t),'s',sum(len(p.lo.data.polygons) if p.kind!='hair' else len(p.F) for p in P),'tri',flush=True)
         if pv: preview(P,f'{pv}/{n}_',VIEWS.get(os.environ.get('VIEW','full')),(760,900),16)
         else: bake(n,P)
         print(n,'totale',round(time.time()-t),'s',flush=True)

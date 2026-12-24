@@ -165,6 +165,7 @@ def w_skirt(P,k=.8,y0=1.0,y1=.62):
 # ---------------------------------------------------------------- pezzi e bake
 class Piece:
     def __init__(s,o,tris,color,rough=.85,metal=0.,w=w_body,dens=1.,bump=(300,.12),lo=None,kind='body',sym=False,gloss=None):
+        import sys; q=sys._getframe(1); q=q.f_back if q.f_code.co_name=='capo' else q; s.nome=q.f_code.co_name
         s.hi,s.tris,s.color,s.rough,s.metal,s.w,s.dens,s.bump,s.kind,s.gloss=o,tris,color,rough,metal,w,dens,bump,kind,gloss
         if lo is None:
             lo=copy(o); mod(lo,'TRIANGULATE'); bakemods(lo); n=len(lo.data.polygons)
@@ -174,11 +175,66 @@ FAB={420:3,520:1,700:1,620:2,560:2}   # 1 maglia, 2 saia, 3 lana
 def loosen(p,top,bot,amp):
     """Quanto il lembo oscilla in gioco: zero a quota top, amp metri a quota bot."""
     p.loose=(top,bot,amp); return p
-def clothattr(p,v):
+def clothattr(p,v,w=None,i=0):
+    """x: quanto ondeggia; y: tipo di tessuto; z: ordine dello strato; w: distanza da tenere dalle gambe (0 = nessuna spinta)."""
     c=np.zeros((len(v),4),np.uint8); l=getattr(p,'loose',None)
     if l: c[:,0]=np.clip(ss(l[0],l[1],v[:,1])*l[2]/.25*255,0,255)
     if p.bump and p.rough>=.6 and not getattr(p,'image',None): c[:,1]=FAB.get(p.bump[0],0)*60
+    c[:,2]=min(255,i*10); sc_=getattr(p,'scosta',0)
+    if sc_ and w is not None: from glb import BN; arm=w[:,[k for k,b in enumerate(BN) if b.startswith(('upperarm','lowerarm','hand','clavicle'))]].sum(1); c[:,3]=np.where((arm<.15)&(v[:,1]<1.02),np.clip(sc_/.04*255,1,255),0)
     return c
+PELLE=('part','piece','flesh','volto')
+def strati(ps):
+    """Strati a contatto, stessi pesi: chi sta sotto prende quelli di chi lo copre, cosi' si muovono insieme e non si bucano."""
+    from scipy.spatial import cKDTree
+    C=[p for p in ps if p.nome not in PELLE and p.nome not in('braghe','calzoni','trousers')]; D=[]
+    for p in C[::-1]:
+        P=pts(p.lo); W=np.asarray(p.w(P),float)
+        if D:
+            A=np.concatenate([a for a,_ in D]); B=np.concatenate([b for _,b in D]); d,i=cKDTree(A).query(P,k=4); q=1/(d+1e-4)**2; T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.080,.038,d[:,0])
+            e=np.empty(len(p.lo.data.edges)*2,np.int32); p.lo.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); g=np.maximum(1,np.bincount(e.ravel(),minlength=len(P)))
+            for _ in range(3): z=np.zeros(len(P)); np.add.at(z,e[:,0],c[e[:,1]]); np.add.at(z,e[:,1],c[e[:,0]]); c=.5*c+.5*z/g
+            W=W*(1-c)[:,None]+T_*c[:,None]
+        W/=W.sum(1)[:,None]+1e-9; D.append((P,W)); t=cKDTree(P)
+        def w(Q,t=t,W=W): d,i=t.query(Q,k=3); q=1/(d+1e-5)**2; return (W[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
+        p.w=w
+def rientra(ps,quanto=.014):
+    """Cio' che un altro capo copre per bene rientra di qualche millimetro: non si vede e nel movimento non buca chi sta sopra."""
+    from mathutils.bvhtree import BVHTree
+    from scipy.spatial import cKDTree
+    for k,p in enumerate(ps):
+        if p.nome=='shoes':                      # il fondo della tomaia, chiuso dentro la suola, non serve
+            v=pts(p.lo)
+            if v[:,1].max()>.06: b=bmesh.new(); b.from_mesh(p.lo.data); bmesh.ops.delete(b,geom=[f for f in b.faces if all(v[q.index][1]<.021 for q in f.verts)],context='FACES'); b.to_mesh(p.lo.data); b.free()
+        if p.nome in('fascia','colletto','shoes','ciabatte'): continue
+        T=[]
+        for z in ps[k+1:]:
+            if z.nome in('fascia','colletto'): continue
+            f=copy(z.lo); mod(f,'TRIANGULATE'); bakemods(f); q=np.empty(len(f.data.polygons)*3,np.int32); f.data.polygons.foreach_get('vertices',q); T.append(BVHTree.FromPolygons(pts(f).tolist(),q.reshape(-1,3).tolist())); bpy.data.objects.remove(f)
+        P,N=pts(p.lo),nrm(p.lo); cop=np.zeros(len(P),bool)
+        for t in T:
+            for i in np.nonzero(~cop)[0]: h=t.ray_cast(Vector((P[i]+N[i]*.0005).tolist()),Vector(N[i].tolist()),.07); cop[i]=h[0] is not None
+        if not cop.any(): continue
+        pelle=p.nome in PELLE; dn=cKDTree(P[~cop]).query(P)[0] if (~cop).any() else np.ones(len(P)); a=(np.where(P[:,1]>1.25,.018,quanto)*ss(.008,.035,dn) if pelle else quanto*ss(.002,.034,dn))*cop; e=np.empty(len(p.lo.data.edges)*2,np.int32); p.lo.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); g=np.maximum(1,np.bincount(e.ravel(),minlength=len(P))); M=N.copy()
+        for _ in range(4):
+            z=np.zeros(len(P)); np.add.at(z,e[:,0],a[e[:,1]]); np.add.at(z,e[:,1],a[e[:,0]]); a=np.minimum(a,.4*a+.6*z/g); y=np.zeros_like(M); np.add.at(y,e[:,0],M[e[:,1]]); np.add.at(y,e[:,1],M[e[:,0]]); M=M+y; M/=np.linalg.norm(M,axis=1)[:,None]+1e-9
+        t=cKDTree(P); w=p.w; H=pts(p.hi); d,i=t.query(H,k=3); q=1/(d+1e-4)**2; q/=q.sum(1)[:,None]; setpts(p.hi,H-((M*a[:,None])[i]*q[:,:,None]).sum(1)); setpts(p.lo,P-M*a[:,None])
+        if hasattr(p,'nfix'): del p.nfix
+        if pelle:                                # la pelle ben dentro i vestiti non serve: via
+            b=bmesh.new(); b.from_mesh(p.lo.data); x=[f for f in b.faces if all(cop[q.index] and dn[q.index]>.05 for q in f.verts)]
+            if 0<len(x)<len(b.faces): bmesh.ops.delete(b,geom=x,context='FACES'); b.to_mesh(p.lo.data)
+            b.free()
+def gambe(ps):
+    """Sei misure (coscia, ginocchio, caviglia per lato) nello spazio dell'osso: le usa src/legs.js per tenere fuori gonne e falde."""
+    from posa import IBM
+    from glb import BN,skeleton
+    N={x['name']:x for x in skeleton()[0]}; ps=[p for p in ps if p.kind=='body' and not getattr(p,'scosta',0)]; P=np.concatenate([pts(p.lo) for p in ps]); W=np.concatenate([np.asarray(p.w(pts(p.lo)),float) for p in ps]); W/=W.sum(1)[:,None]+1e-9; out=[]
+    for s in 'lr':
+        for b,ch,a,z,r0 in(('thigh_','calf_',.25,.5,.084),('thigh_','calf_',.82,1.02,.060),('calf_','foot_',.15,.45,.056)):
+            i=BN.index(b+s); e=np.array(N[ch+s]['translation'],float); l=np.linalg.norm(e); ax=e/l; Q=P@IBM[i][:3,:3].T+IBM[i][:3,3]; t=Q@ax/l; Q=Q[(W[:,i]>.45)&(t>=a)&(t<=z)]; Q=Q-np.outer(Q@ax,ax); c=np.zeros(3); r=r0
+            if len(Q)>=12: S_=np.sort(Q,0); n=len(Q); c=(S_[int(n*.06)]+S_[int(np.ceil(n*.94))-1])/2; r=np.sort(np.linalg.norm(Q-c,axis=1))[int(n*.93)]
+            out.append([b+s]+[round(float(x),4) for x in (*(c+ax*l*{.25:.12,.82:.92,.15:.42}[a]),r)])
+    return out
 def material(p):
     m=bpy.data.materials.new('m'); m.use_nodes=True; t=m.node_tree; N=t.nodes; L=t.links; b=N['Principled BSDF']; a=N.new('ShaderNodeAttribute'); a.attribute_name='Col'; col=a.outputs['Color']; im=getattr(p,'image',None)
     if im:                                      # texture fotografica moltiplicata per la maschera dipinta
@@ -288,6 +344,8 @@ def cull(P,blk,n=26,thr=.08):
         vis&=~fod; kv=np.zeros(len(v),bool); kv[f[vis].ravel()]=True; drop=~kv[f].any(1)|fod
         if drop.any() and not drop.all(): b=bmesh.new(); b.from_mesh(p.lo.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b,geom=[b.faces[i] for i in np.nonzero(drop)[0]],context='FACES'); b.to_mesh(p.lo.data); b.free()
 def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=20):
+    PROVA=os.environ.get('PROVA','0')!='0'                       # solo geometria e pesi, per compenetra.py
+    if PROVA: size=512
     if os.environ.get('BOZZA'): size,ao_samples=768,6      # prova veloce
     import xatlas
     from posa import split
@@ -295,6 +353,8 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     hairs=[p for p in pieces if p.kind=='hair']; pieces=[p for p in pieces if p.kind!='hair']
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.use_denoising=False; sc.render.bake.margin=0; sc.render.bake.use_selected_to_active=True; sc.render.bake.use_clear=False; sc.view_settings.view_transform='Standard'
     for p in pieces+hairs: (paint(p) if p.kind!='hair' else None); bind(p)
+    strati([p for p in pieces if p.kind=='body']); EX=dict(gambe=gambe(pieces),strati=[p.nome for p in pieces]) if skinned and any(getattr(p,'scosta',0) for p in pieces) else None
+    if EX: rientra([p for p in pieces if p.kind=='body'])
     cull([p for p in pieces if p.kind=='body'],pieces)
     at=xatlas.Atlas(); D=[]
     for p in pieces:
@@ -310,8 +370,8 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     for i,p in enumerate(pieces):
         vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; w=split(v,p.w(v)); lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
         lo.data.shade_smooth(); lo.data.normals_split_custom_set_from_vertices(B(n).tolist()); m=bpy.data.materials.new('b'); m.use_nodes=True; tx=m.node_tree.nodes.new('ShaderNodeTexImage'); lo.data.materials.append(m); lo.hide_render=True; lows.append((lo,m,tx))
-        ix=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,ix,1); ww/=ww.sum(1)[:,None]+1e-9; G_.setdefault(p.kind,[]).append((v,n,uv,ix,ww,F,clothattr(p,v)))
-    for i,p in enumerate(pieces):
+        ix=np.argsort(-w,1)[:,:4]; ww=np.take_along_axis(w,ix,1); ww/=ww.sum(1)[:,None]+1e-9; G_.setdefault(p.kind,[]).append((v,n,uv,ix,ww,F,clothattr(p,v,w,i+1)))
+    for i,p in enumerate(pieces if not PROVA else []):
         lo,m,tx=lows[i]; tw=[z.hi for z in pieces if getattr(z,'twin',0) is p or getattr(p,'twin',0) is z]; [setattr(z,'hide_render',True) for z in tw]; lo.hide_render=False; bpy.ops.object.select_all(action='DESELECT'); p.hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active=lo; m.node_tree.nodes.active=tx; met=p.metal; k=dict(use_selected_to_active=True,cage_extrusion=getattr(p,'ext',ext),max_ray_distance=getattr(p,'ext',ext)*2.6,margin=0,use_clear=False)
         for key,t,sm in(('c','EMIT',4),('n','NORMAL',4),('a','AO',ao_samples),('r','ROUGHNESS',1)):
             tx.image=ims[key]; sc.cycles.samples=sm; hm=p.hi.data.materials[0].node_tree; b=hm.nodes['Principled BSDF']; out=next(x for x in hm.nodes if x.type=='OUTPUT_MATERIAL')
@@ -335,7 +395,7 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
         if getattr(p,'noao',False): [dr.polygon([tuple(q) for q in at[i][2][t]*size],fill=255,outline=255) for t in at[i][1]]
     a=np.maximum(a,(np.asarray(mi)/255.)[...,None]*.96)
     miss=(c[...,3]<.5)|(n[...,2]<.35)
-    if miss.any():                               # raggi a vuoto (cavallo, ascelle, orli): colore dal vertice denso piu' vicino, normale liscia
+    if miss.any() and not PROVA:                               # raggi a vuoto (cavallo, ascelle, orli): colore dal vertice denso piu' vicino, normale liscia
         from scipy.spatial import cKDTree
         from face import raster
         for i,p in enumerate(pieces):
@@ -355,4 +415,4 @@ def bake(name,pieces,size=1024,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     hi=None
     if hairs: G_['hair'],hi=hair_atlas(hairs)
     print(name,'visibili',sum(len(g[5]) for q in G_.values() for g in q),'tri',flush=True)
-    write(name,G_,([] if hi is None else [])+[enc(col),enc(n[...,:3]),enc(orm,size//2)]+([hi] if hi else []),path or f'{ROOT}/assets/'+('hi/' if skinned else '')+name+'.glb',skinned)
+    write(name,G_,([] if hi is None else [])+[enc(col),enc(n[...,:3]),enc(orm,size//2)]+([hi] if hi else []),path or f'{ROOT}/assets/'+('hi/' if skinned else '')+name+'.glb',skinned,EX)

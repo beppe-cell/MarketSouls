@@ -26,9 +26,9 @@ class Cloth:
     def __init__(s,sh,mask,erode=2,sig=15,holes=None,contrast=.72,ref='f'):
         s.sh=sh; s.L={}; ref_=None
         for v,q in sh.v.items():
-            I=q['I']; m=mask(v,I,sh.yy(v))&q['m']; h=holes(v,I,sh.yy(v)) if holes else np.zeros_like(m); m=binary_erosion(m,iterations=erode)&~h
-            ix=distance_transform_edt(~m,return_distances=False,return_indices=True); F=I[ix[0],ix[1]]; F=np.where(m[...,None],F,gaussian_filter(F,(1.6,1.6,0))); l=F.mean(2); w=m.astype(float)+1e-4; b=gaussian_filter(l*w,sig)/gaussian_filter(w,sig); d=l/b; md=np.median(F[m],0)
-            ref_=md if ref_ is None else ref_; C=F*(ref_/md); lc=C.mean(2,keepdims=True); mean=ref_.mean(); C=C/lc*(mean*(d[...,None]**.95)*((b/np.median(l[m]))[...,None]**(contrast-.45)))   # la luce dello studio si attenua, le pieghe restano
+            I=q['I']; m=mask(v,I,sh.yy(v))&q['m']; h=holes(v,I,sh.yy(v)) if holes else np.zeros_like(m); m=(binary_erosion(m,iterations=erode) if erode else m)&~h
+            ix=distance_transform_edt(~m,return_distances=False,return_indices=True); F=I[ix[0],ix[1]]; F=np.where(m[...,None],F,gaussian_filter(F,(1.6,1.6,0))); l=F.mean(2); w=m.astype(float)+1e-4; b=gaussian_filter(l*w,sig)/gaussian_filter(w,sig); d=l/np.maximum(b,1e-4); md=np.median(F[m],0)
+            ref_=md if ref_ is None else ref_; C=F*(ref_/md); lc=C.mean(2,keepdims=True); mean=ref_.mean(); C=C/np.maximum(lc,1e-3)*(mean*(d[...,None]**.95)*((b/np.median(l[m]))[...,None]**(contrast-.45)))   # la luce dello studio si attenua, le pieghe restano
             s.L[v]=(np.clip(C,0,1)**2.2,np.clip(gaussian_filter(d,1.3)-1,-.35,.30))
         s.col=ref_**2.2
     def __call__(s,v,X,Y):
@@ -80,6 +80,8 @@ def orlo(o,t=.0045,d=.016):
             n=sum((f for f in nb[v]),Vector())/max(1,len(nb[v])); c=Vector()
             for f in v.link_faces: c+=f.calc_center_median()-v.co
             inn[v]=(n.normalized(),c.normalized())
+        vic={v:[e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in V0}
+        for _ in range(4): inn={v:tuple((inn[v][i]*1.+sum((inn[u][i] for u in vic[v]),Vector())).normalized() for i in(0,1)) for v in V0}
         r=bmesh.ops.extrude_edge_only(b,edges=E); nv=[g for g in r['geom'] if isinstance(g,bmesh.types.BMVert)]; kd={tuple(np.round(v.co,7)):v for v in V0}
         for v in nv:
             u=kd[tuple(np.round(v.co,7))]; n,c=inn[u]; step0=getattr(orlo,'dir',{})

@@ -1,5 +1,6 @@
 // Materiali dei personaggi: trama dei tessuti, inerzia dei lembi, occhi accesi e dissolvenza.
 import * as T from 'three';
+import { LEGS_VERT, LEGS_MOVE } from './legs.js';
 const N = 128;
 function weave() { // tre altezze: maglia, saia, lana -> normali in un DataArrayTexture
   const H = [(x, y) => { const u = (x * 8) % 1, v = (y * 8 + Math.abs(u - .5) * 1.1) % 1; return Math.sin(u * Math.PI) ** .7 * (.45 + .55 * Math.sin(v * Math.PI)); }, (x, y) => { const d = ((x + y) * 16) % 1; return .5 + .5 * Math.sin(d * 6.283) + .25 * Math.sin(x * 32 * 6.283); }, null];
@@ -8,27 +9,33 @@ function weave() { // tre altezze: maglia, saia, lana -> normali in un DataArray
   const t = new T.DataArrayTexture(d, N, N, 3); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 let W; export const shared = { time: { value: 0 } };
-const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime; varying float vFab;`;
+const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime; varying float vFab;` + LEGS_VERT;
 const MOVE = `
 #ifdef USE_SKINNING
-{ float a = _cloth.x * .25; if (a > .0) { vec3 q = transformed; vec3 s = uPull + cross(uSpin, vec3(q.x, 0., q.z)); float f = sin(uTime * 1.7 + q.x * 7. + q.y * 5.) + .5 * sin(uTime * 3.1 + q.z * 9.); vec3 o = s * a + vec3(f * .05, 0., cos(uTime * 1.3 + q.y * 6.) * .05) * a; float m = length(o); transformed += o * min(1., a * 1.15 / max(m, 1e-4)) + vec3(0., .35 * m * min(1., m * 4.), 0.); } }
+{ float a = _cloth.x * .25; if (a > .0) { vec3 q = transformed; vec3 s = uPull + cross(uSpin, vec3(q.x, 0., q.z)); float f = sin(uTime * 1.7 + q.x * 7. + q.y * 5.) + .5 * sin(uTime * 3.1 + q.z * 9.); vec3 o = s * a + vec3(f * .05, 0., cos(uTime * 1.3 + q.y * 6.) * .05) * a; float in_ = dot(o, objectNormal); o -= objectNormal * in_ * (in_ < 0. ? .85 : _cloth.w > .0 && _cloth.w < .5 ? .7 : 0.); // il capo esterno non rientra, quello interno non sporge
+ float m = length(o); transformed += o * min(1., a * 1.15 / max(m, 1e-4)) + vec3(0., .35 * m * min(1., m * 4.), 0.); } }
+#endif`;
+// lo strato esterno vince sulla profondita' di quanto sta staccato dalle gambe: i lembi sovrapposti non si bucano
+const DEPTH = `
+#ifdef USE_SKINNING
+if (_cloth.w > .0) { vec4 b = projectionMatrix * (mvPosition + vec4(0., 0., _cloth.w * .06, 0.)); gl_Position.z = b.z / b.w * gl_Position.w; }
 #endif`;
 export function dress(mat, o = {}) {
-  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') } };
+  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
   const hair = mat.name == 'hair'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
   mat.normalScale?.set(1.15, 1.15);
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = _cloth.y;' + MOVE);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = _cloth.y;' + LEGS_MOVE + MOVE).replace('#include <project_vertex>', '#include <project_vertex>' + DEPTH);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform highp sampler2DArray uWeave; uniform float uGone, uHit; uniform vec3 uRim; varying float vFab; float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n float gn = 1.; if (uGone > 0.) { gn = h21(floor(vMapUv * 210.)) * .55 + h21(floor(vMapUv * 60.)) * .45; if (gn < uGone) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        ${hair ? '' : `float fb = vFab * 255. / 60.; if (fb > .5) { vec4 wv = texture(uWeave, vec3(vMapUv * 34., floor(fb + .5) - 1.)); vec3 wn = wv.xyz * 2. - 1.;
+        ${hair ? '' : `float fb = vFab * 255. / 60.; if (fb > .5) { vec4 wv = texture(uWeave, vec3(vMapUv * (fb < 1.5 ? 78. : fb < 2.5 ? 104. : 58.), floor(fb + .5) - 1.)); vec3 wn = wv.xyz * 2. - 1.;
           #ifdef USE_NORMALMAP_TANGENTSPACE
-            normal = normalize(normal + (tbn * vec3(wn.xy, 0.)) * .55);
+            normal = normalize(normal + (tbn * vec3(wn.xy, 0.)) * .42);
           #endif
-          diffuseColor.rgb *= .62 + .62 * wv.a; }`}`)
+          diffuseColor.rgb *= .76 + .39 * wv.a; }`}`)
       .replace('#include <opaque_fragment>', `float rm = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${hair ? '' : `(vFab > .1 ? diffuseColor.rgb * rm * .55 : vec3(0.)) +`} uRim * rm; outgoingLight = mix(outgoingLight, vec3(1., .62, .42), uHit * (.25 + rm)); if (uGone > 0. && gn < uGone + .07) outgoingLight = vec3(2.2, .75, .18);
         #include <opaque_fragment>`);
   };

@@ -4,6 +4,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { dress, Sway } from './cloth.js';
 import { lit } from './world.js';
 import { twister } from './twist.js';
+import { Legs } from './legs.js';
+import { shoulders, hunch } from './shoulders.js';
 
 const UP = /^(spine|neck|Head|clavicle|upperarm|lowerarm|hand)/, clips = {}, roots = {};
 export const env = { msaa: true };
@@ -37,8 +39,8 @@ export class Rig {
   constructor(src, { scale = 1, glow, glowK, rim } = {}) {
     this.g = new T.Group; const o = this.o = clone(src); this.g.add(o); this.scale = scale; this.g.scale.setScalar(scale); this.bones = {}; this.mats = []; this.meshes = []; this.ax = {}; const M = new Map;
     o.traverse(b => { if (b.isBone || /^(root|pelvis|spine|neck|Head|clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball|fore)/.test(b.name)) this.bones[b.name] = b; if (b.isMesh) { let m = M.get(b.material); if (!m) { m = b.material.clone(); m.userData = {}; m.name = b.material.name; if (m.name != 'eyes') { if (m.normalMap) m.normalMap.anisotropy = 2; } if (m.map) m.map.anisotropy = 4; lit(dress(m, { glow, glowK, rim, msaa: env.msaa })); M.set(b.material, m); this.mats.push(m); } b.material = m; b.castShadow = m.name != 'eyes'; b.receiveShadow = true; b.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.2); this.meshes.push(b); } });
-    o.updateMatrixWorld(true); this.rest = {}; this.untwist = twister(o); for (const n in this.bones) { this.rest[n] = this.bones[n].matrixWorld.clone().invert(); const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1)]; }
-    this.sk = this.meshes.find(m => m.isSkinnedMesh)?.skeleton; this.mixer = new T.AnimationMixer(o); this.lo = new Channel(this.mixer, 'lo'); this.up = new Channel(this.mixer, 'up'); this.sway = new Sway(this.mats); this.hunch = 0; this.twist = 0; this.look = 0; this.lookP = 0; this.n = null; this.t = 0; this.r = 1; this.props = [];
+    o.updateMatrixWorld(true); this.rest = {}; this.untwist = twister(o); this.shoulders = shoulders(o); this.bend = hunch(o); this.hk = 1; this.relax = 1; for (const n in this.bones) { this.rest[n] = this.bones[n].matrixWorld.clone().invert(); const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1)]; }
+    this.sk = this.meshes.find(m => m.isSkinnedMesh)?.skeleton; this.mixer = new T.AnimationMixer(o); this.lo = new Channel(this.mixer, 'lo'); this.up = new Channel(this.mixer, 'up'); this.sway = new Sway(this.mats); this.legs = new Legs(o, this.mats); this.hunch = 0; this.twist = 0; this.look = 0; this.lookP = 0; this.n = null; this.t = 0; this.r = 1; this.props = [];
     const eyes = this.meshes.find(m => m.material.name == 'eyes'); if (eyes && this.sk) { const p = eyes.geometry.attributes.position, L = [0, 0, 0, 0], R = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), S = x > 0 ? L : R; S[0] += x; S[1] += p.getY(i); S[2] = Math.max(S[2], p.getZ(i)); S[3]++; } const inv = this.inverse('Head'); this.eyes = [L, R].filter(s => s[3]).map(s => new T.Vector3(s[0] / s[3], s[1] / s[3], s[2] + .015).applyMatrix4(inv)); }
   }
   inverse(n) { return this.rest[n]; } // posa a T dei nodi: le maglie hanno un'altra posa di bind (tools/blender/posa.py)
@@ -52,11 +54,11 @@ export class Rig {
   rate(r) { this.r = r; if (this.lo.cur) this.lo.cur.a.timeScale = r; if (!this.over && this.up.cur) this.up.cur.a.timeScale = r; }
   root(dt) { const a = Math.min(this.d, this.t), b = Math.min(this.d, this.t + dt * this.r); return roots[this.n] ? (rootZ(this.n, b) - rootZ(this.n, a)) * this.scale : 0; }
   update(dt, pos, ry) {
-    this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; this.lo.update(dt); this.up.update(dt); this.mixer.update(dt); const B = this.bones, turn = (n, i, a) => { if (B[n] && Math.abs(a) > .001) B[n].quaternion.premultiply(q1.setFromAxisAngle(this.ax[n][i], a)); };
-    if (this.hunch) { turn('spine_01', 0, this.hunch * .45); turn('spine_02', 0, this.hunch * .8); turn('spine_03', 0, this.hunch * .7); turn('neck_01', 0, this.hunch * .25); turn('Head', 0, -this.hunch * .75); }
+    this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; this.lo.update(dt); this.up.update(dt); this.mixer.update(dt); if (this.relax) this.shoulders(this.relax); const B = this.bones, turn = (n, i, a) => { if (B[n] && Math.abs(a) > .001) B[n].quaternion.premultiply(q1.setFromAxisAngle(this.ax[n][i], a)); };
+const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : .45) - this.hk) * Math.min(1, dt * 7); this.bend(this.hunch * this.hk, Math.max(0, (this.hk - .45) / .55)); // chi attacca si raddrizza un poco
     if (this.twist) for (const n of ['spine_01', 'spine_02', 'spine_03']) turn(n, 1, this.twist / 3);
     if (this.look || this.lookP) { turn('neck_01', 1, this.look * .4); turn('Head', 1, this.look * .55); turn('Head', 0, this.lookP); }
-    this.untwist(); this.g.position.copy(pos); this.g.rotation.y = ry; this.sway.update(pos, ry, dt);
+    this.untwist(); this.legs.update(); this.g.position.copy(pos); this.g.rotation.y = ry; this.sway.update(pos, ry, dt);
   }
   point(bone, v, out) { this.bones[bone].updateWorldMatrix(true, false); return out.copy(v).applyMatrix4(this.bones[bone].matrixWorld); }
   reach(side, target, pole) { // braccio a due ossa verso un punto del mondo

@@ -6,7 +6,7 @@ BN=['root','pelvis','spine_01','spine_02','spine_03','neck_01','Head','clavicle_
     'thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r']
 BX=BN+['fore0_l','fore1_l','fore0_r','fore1_r']   # torsione dell'avambraccio: nessuna e meta'
 
-def write(name,G,ims,path,skinned):
+def write(name,G,ims,path,skinned,extras=None):
     blob=bytearray(); views=[]; accs=[]
     def raw(b,**k):
         while len(blob)%4: blob.append(0)
@@ -32,6 +32,7 @@ def write(name,G,ims,path,skinned):
         mats.append(d); prims.append(dict(attributes=at,indices=ind,material=len(mats)-1))
     g=dict(asset=dict(version='2.0',generator='MarketSouls tools/blender'),scene=0,meshes=[dict(name=name,primitives=prims)],materials=mats,extensionsUsed=['EXT_texture_webp'],extensionsRequired=['EXT_texture_webp'],
       samplers=[dict(magFilter=9729,minFilter=9987)],textures=[dict(sampler=0,extensions=dict(EXT_texture_webp=dict(source=i))) for i in range(len(ims))],images=[dict(mimeType='image/webp',bufferView=raw(b)) for b in ims])
+    if extras: g['meshes'][0]['extras']=extras
     if skinned:
         from posa import IBMX
         import copy
