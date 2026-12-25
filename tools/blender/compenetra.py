@@ -34,7 +34,7 @@ TERRA=('Knockback','Roll','Death','Lay','Kneel')
 class Modello:
     spalle=True; gobba=0.; passo=0.
     def __init__(s,f):
-        s.passo=float(os.path.basename(f)[:-4] in VACUI); s.gonna=os.path.basename(f)[:-4] in('pensionata','bigodini','vedova','gattara'); s.j,d=leggi(f); j=s.j; s.n=j['nodes']; s.par={c:i for i,n in enumerate(s.n) for c in n.get('children',[])}; s.ix={n.get('name'):i for i,n in enumerate(s.n)}; m=next(m for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); p=next(p for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); a=p['attributes']; sk=j['skins'][0]; s.J=sk['joints']; s.I=acc(j,d,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
+        s.passo=float(os.path.basename(f)[:-4] in VACUI+('nando',)); s.gonna=os.path.basename(f)[:-4] in('pensionata','bigodini','vedova','gattara'); s.j,d=leggi(f); j=s.j; s.n=j['nodes']; s.par={c:i for i,n in enumerate(s.n) for c in n.get('children',[])}; s.ix={n.get('name'):i for i,n in enumerate(s.n)}; m=next(m for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); p=next(p for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); a=p['attributes']; sk=j['skins'][0]; s.J=sk['joints']; s.I=acc(j,d,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
         s.P=acc(j,d,a['POSITION']).astype(float); s.N=acc(j,d,a['NORMAL']).astype(float); s.ji=acc(j,d,a['JOINTS_0']).astype(int); s.w=acc(j,d,a['WEIGHTS_0']).astype(float); s.w/=s.w.sum(1)[:,None]; s.F=acc(j,d,p['indices']).reshape(-1,3).astype(int); c=acc(j,d,a['_CLOTH']).astype(float); c=c/255 if c.max()>1 else c; s.C=c; z=np.round(c[:,2]*255).astype(int); due=j['meshes'][0].get('extras',{}).get('arretra')==2; s.strato=z//8 if due else np.round(z/10).astype(int); s.arr=z%8*.005 if due else z*0.; s.gambe(); s.cor=acc(j,d,a['_COR'])[:,:3]*2.5 if '_COR' in a and '--lineare' not in sys.argv else None
     def mondo(s,pose=None):
         M={}; R=[]; pose=dict(pose or {})
@@ -102,16 +102,13 @@ class Modello:
         if spinta and s.L and len(k):
             U=[(B[b][:3,:3]@c+B[b][:3,3],r) for b,c,r in s.L]; p=P[k].copy()
             def vicino(p):
-                cs=[];Rs=[];us=[]
-                for a in(0,3):
-                    best=np.full(len(p),9.); c=np.zeros_like(p); R=np.zeros(len(p)); up=np.zeros(len(p))
-                    for i in(a,a+1): (x,r0),(y,r1)=U[i],U[i+1]; ab=y-x; h=np.clip((p-x)@ab/(ab@ab),0,1); q=x+ab*h[:,None]; e=np.linalg.norm(p-q,axis=1); z=e<best; best[z]=e[z]; c[z]=q[z]; R[z]=(r0+(r1-r0)*h)[z]; up[z]=abs(ab[1])/np.linalg.norm(ab)
-                    cs.append(c); Rs.append(R); us.append(up)
-                return cs,Rs,us
+                cs=[];Rs=[]
+                for i in(0,1,3,4): (x,r0),(y,r1)=U[i],U[i+1]; ab=y-x; h=np.clip((p-x)@ab/(ab@ab),0,1); cs.append(x+ab*h[:,None]); Rs.append(r0+(r1-r0)*h)
+                return cs,Rs
             D=s.P[k]*[1,0,1]+[0,0,.01]; D/=np.maximum(np.linalg.norm(D,axis=1),1e-4)[:,None]; D=np.einsum('nij,nj->ni',M[k][:,:3,:3],D) if s.cor is None else D+2*np.cross(q[k][:,:3],np.cross(q[k][:,:3],D)+q[k][:,3:]*D); D/=np.linalg.norm(D,axis=1)[:,None]   # verso di fuori del telo, senza le pieghe
             mg=.007+s.C[k,3]*.04-.003*((N[k]*D).sum(1)<0)
             for _ in range(3):
-                cs,Rs,us=vicino(p); t=np.zeros(len(p))
+                cs,Rs=vicino(p); t=np.zeros(len(p))
                 for c,R in zip(cs,Rs): v=c-p; al=(v*D).sum(1); pe=np.linalg.norm(v-D*al[:,None],axis=1); r_=R+mg; t=np.maximum(t,al+np.where(pe<r_*.7071,np.sqrt(np.maximum(0,r_*r_-pe*pe)),r_*1.4142-pe))
                 p=p+D*t[:,None]
             g=p-P[k]; n=np.linalg.norm(g,axis=1); f=np.clip((1-s.P[k,1])/.1,0,1); f=f*f*(3-2*f); P[k]+=g*(np.minimum(1,.35/np.maximum(n,1e-4))*f)[:,None]

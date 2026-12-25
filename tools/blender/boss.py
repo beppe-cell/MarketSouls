@@ -733,7 +733,7 @@ def grembiule(h,sf,cl,sw,T,sotto_,B,pieghe,tris=1500):
     o=loft(R,(0,0),closed=False)
     if nrm(o)[:,2].mean()<0: o.data.flip_normals()
     sub(o,2); o0=copy(o); orlo(o,.0022,.008)
-    def fix(P,W): return gonna_w(P,W)
+    def fix(P,W): return gonna_w(P,W,1.04,.80,.05)      # telo corto e chiuso davanti: segue le cosce quasi per intero, cosi' la spinta di src/legs.js resta piccola
     def colfn(P,N,W):
         p=sf.px('f',P[:,0]*.985,P[:,1]); C,d=camp(cl,p); C,d=triplo(cl,p,P,N,C,d); go=np.zeros(len(P))
         for A in pieghe:
@@ -741,7 +741,7 @@ def grembiule(h,sf,cl,sw,T,sotto_,B,pieghe,tris=1500):
             for a,b in zip(q[:-1],q[1:]): e=b-a; t=np.clip(((P[:,:2]-a)@e)/(e@e),0,1); m=np.minimum(m,np.linalg.norm(P[:,:2]-a-t[:,None]*e,axis=1))
             go+=(-.0042*np.exp(-(m/.0055)**2)+.0030*np.exp(-((m-.017)/.010)**2))*(P[:,2]>0)
         disp=.017*np.clip(d,-.22,.2)+.0008*nz(P,34)+go; q_=np.array([(lambda q:q[3]-.03 if q[0] is not None else 9.)(sotto_.ray_cast(Vector((a+b*.03).tolist()),Vector((-b).tolist()),.075)) for a,b in zip(P,N)]); fu=(N*V3(1,0,1)*(P-V3(0,0,zc))).sum(1)>0; disp=np.where(fu,np.maximum(disp,np.minimum(.0035-q_,.012)),disp); return C*(1+.07*nz(P*V3(1,.4,1),160))[:,None]*(1-.35*np.exp(-((P[:,1]-yb-.016)/.0012)**2)-.35*np.exp(-((P[:,1]-yt+.020)/.0012)**2))[:,None],disp
-    p=capo(h,o,o0,tris,colfn,.90,(560,.18),22,fix); p.dens=1.2; return loosen(p,.98,yb,.055)
+    p=capo(h,o,o0,tris,colfn,.90,(560,.18),22,fix); p.dens=1.2; p.scosta=.012; return loosen(p,.98,yb,.055)   # le cosce lo spingono fuori (src/legs.js): senza, il ginocchio lo buca
 def fiocco(c,n,col,l=(.060,.115),w=.0,r=.0024,seme=0,W=None,tris=420):
     """Fiocco: nodo, due occhielli che ricadono, due code. w>0 = fettuccia piatta larga w, altrimenti cordoncino."""
     c,n=V3(*c),V3(*n); n=n*V3(1,.2,1); n/=np.linalg.norm(n); x=np.cross((0,1,0),n); x/=np.linalg.norm(x); y=np.cross(n,x); rs=np.random.RandomState(seme); O=[ell(c+n*.006,(.0075 if w else .0055,.0065 if w else .005,.006),lev=2)]; a,b=l
@@ -813,12 +813,13 @@ def b_nando():
     te=sf.stoffa(sf.poli(GR,no=[gr_(q,3.) for q in SPF]+[[(228,384),(292,384),(292,462),(228,462)]]),0,trama=(262,480,340,545),fine=5.,morbido=True); tb=tronco(sw); G=grembiule(h,sf,te,sw,T,giunta(tb,T),[(209,41),(230,59),(270,67),(310,79),(345,94),(360,98),(400,99),(450,101),(500,104),(557,106)],SPF); bg=giunta(tb,G); Q=Punti(bg,sf,sb); fe='#cbbf9f'; tl=lambda P,N,u,v:np.tile(lin(fe),(len(P),1))*(1+.10*nz(P,60)+.08*nz(P,300))[:,None]*(1-.35*np.exp(-((np.abs(v)-.78)/.06)**2))[:,None]
     bn=giunta(tb,SW[1],G); Qn=Punti(bn,sf,sb); PS=[Qn.f(220,214),Qn.f(221.5,190),Qn.f(225.5,166)]; al=[Qn.l(.072,Y(152),-.030),Qn.b(1066,139)]; PS2=[Qn.f(297,214),Qn.f(296,190),Qn.f(291.5,166)]; rg=738-1.487/k; NK=nastro(bn,sw,PS+[Qn.su(-.118,.014),Qn.su(-.117,-.030),Qn.b(1126,rg-6),Qn.b(1108,rg),Qn.b(1088,rg+1),Qn.b(1068,rg),Qn.b(1050,rg-6),Qn.su(.117,-.030),Qn.su(.118,.014)]+PS2[::-1],.022,.0025,.0016,tl,tris=260,giri=5,rig=.014)
     # spago
-    Lt=lambda y,s:Q.l(s*.26,y,0.); an=lambda F_,B_,yl:[Q.f(*q) for q in F_]+[Lt(yl,1)]+[Q.b(*q) for q in B_]+[Lt(yl,-1)]; SPAG=[spago(bg,sw,an(SPF[0],SPB[0],1.205),chiuso=True),spago(bg,sw,an(SPF[1],SPB[1],1.165),chiuso=True),spago(bg,sw,an([(168,308),(215,318),(258,327),(305,318),(350,308)],SPB[2],1.105),chiuso=True),spago(bg,sw,an([(168,350),(215,337),(258,328),(305,337),(350,350)],[(998,336),(1040,334),(1088,333),(1136,334),(1177,336)],1.022),chiuso=True)]
+    WG=lambda P:(lambda b:G.w(P)*b+sw.w(P)*(1-b))(ss(-.03,.05,P[:,2])[:,None])     # davanti lo spago segue il grembiule, dietro la felpa
+    Lt=lambda y,s:Q.l(s*.26,y,0.); an=lambda F_,B_,yl:[Q.f(*q) for q in F_]+[Lt(yl,1)]+[Q.b(*q) for q in B_]+[Lt(yl,-1)]; SPAG=[spago(bg,sw,an(SPF[0],SPB[0],1.205),chiuso=True),spago(bg,sw,an(SPF[1],SPB[1],1.165),chiuso=True),spago(bg,sw,an([(168,308),(215,318),(258,327),(305,318),(350,308)],SPB[2],1.105),chiuso=True),spago(bg,sw,an([(168,350),(215,337),(258,328),(305,337),(350,350)],[(998,336),(1040,334),(1088,333),(1136,334),(1177,336)],1.022),chiuso=True,W=WG)]
     for sd in 'lr':
         a_,e_,d_,o_,f_,l1=assi_braccio(sd); u=(e_-a_)/l1; o2=np.cross(u,V3(0,0,1)); o2/=np.linalg.norm(o2); f2=np.cross(o2,u); b1=giunta(sw)
         for s in SG: c=a_+u*s; ce=lambda P,a_=a_,u=u:P-(a_+((P-a_)@u)[:,None]*u); SPAG.append(spago(b1,sw,[np.array(b1.find_nearest(Vector((c+(o2*math.cos(t)+f2*math.sin(t))*.075+u*.010*math.sin(t)).tolist()))[0]) for t in np.linspace(0,2*np.pi,12,endpoint=False)],chiuso=True,centro=ce,giri=8))
-    CI=spago(bg,sw,an(SPF[4],[(998,355),(1040,353.5),(1088,352),(1136,353.5),(1177,355)],Y(354)),r=.0030,chiuso=True,col='#bfae88'); TI=nastro(giunta(tb),sw,[Q.f(350,357) if 0 else np.array(giunta(tb).find_nearest(Vector((.25,Y(355),.02)))[0]),Q.b(1010,355),Q.b(1050,353),Q.b(1088,352),Q.b(1126,353),Q.b(1166,355),np.array(giunta(tb).find_nearest(Vector((-.25,Y(355),.02)))[0])],.019,.0035,.0015,tl,tris=150,m=3); wp=misto(pelvis=.6,spine_01=.4)
-    q,n=davanti_di(bg,X(258),Y(388)); KF=fiocco(q,n,'#bfae88',(.058,.150),0.,.0030,1,wp); q,n=davanti_di(giunta(tb,TI),(1088-1090)*k,Y(352),-1); KB=fiocco(q,n,fe,(.058,.215),.0165,seme=2,W=wp); loosen(KF,Y(392),Y(455),.022); loosen(KB,Y(356),Y(450),.030)
+    CI=spago(bg,sw,an(SPF[4],[(998,355),(1040,353.5),(1088,352),(1136,353.5),(1177,355)],Y(354)),r=.0030,chiuso=True,col='#bfae88',W=WG); TI=nastro(giunta(tb),sw,[Q.f(350,357) if 0 else np.array(giunta(tb).find_nearest(Vector((.25,Y(355),.02)))[0]),Q.b(1010,355),Q.b(1050,353),Q.b(1088,352),Q.b(1126,353),Q.b(1166,355),np.array(giunta(tb).find_nearest(Vector((-.25,Y(355),.02)))[0])],.019,.0035,.0015,tl,tris=150,m=3); wp=misto(pelvis=.6,spine_01=.4)
+    q,n=davanti_di(bg,X(258),Y(388)); KF=fiocco(q,n,'#bfae88',(.058,.150),0.,.0030,1,lambda P:G.w(P)); q,n=davanti_di(giunta(tb,TI),(1088-1090)*k,Y(352),-1); KB=fiocco(q,n,fe,(.058,.215),.0165,seme=2,W=wp); loosen(KF,Y(392),Y(455),.022); KF.scosta=G.scosta+.008; CI.scosta=G.scosta+.004; loosen(KB,Y(356),Y(450),.030)
     # erbe
     H=[]; ba=lambda P,N:np.tile(lin('#3f5227'),(len(P),1))*(1+.35*nz(P,40)+.25*nz(P,160))[:,None]*(1+.35*ss(.0,-.4,N[:,1]))[:,None]; ro=lambda P,N:np.tile(lin('#4d5f45'),(len(P),1))*(1+.45*nz(P,120))[:,None]
     def erba(P,n,tp,sm,su,nm):

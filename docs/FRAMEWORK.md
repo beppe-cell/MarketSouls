@@ -48,6 +48,13 @@ I sei boss nascono dalle tavole con lo stesso metodo del protagonista e dei pens
 - Cinghie e spaghi si tendono sui capi veri (`nastro`, `spago`); il fondo dei capi si allarga sopra ciò che copre (`orlo_libero`, `largo`).
 - Strisce e disegni su facce piane passano da `dipinto`, che infittisce la maglia prima di colorare.
 
+Regole degli strati, valide per ogni personaggio:
+- Ogni telo che scende sulle cosce (gonna, cappotto, grembiule) dichiara `scosta`: le gambe lo spingono fuori (`src/legs.js`). Senza, il ginocchio lo buca. Fiocchi e spaghi cuciti sopra prendono pesi e `scosta` del telo. Un telo chiuso e corto segue le cosce quasi per intero (`gonna_w` con `bacino=.05`) e chi lo porta ha `passo: 1` in `src/data.js`: affondi più corti (`src/stance.js`). `maglie.cjs` conta questi teli a parte, limite 8 su mille.
+- Uno strato coperto prende i pesi di quello che lo copre e in gioco arretra in profondità fino a 3,5 cm, il doppio e il quadruplo nelle due versioni leggere (`profondita` in `kit.py`, letto da `src/cloth.js`).
+- La stoffa affonda sotto cinghie e spaghi (`stringi`): non si alza la cinghia, si abbassa il capo.
+- Mani, bottoni e placche hanno un peso solo: si spostano, non si piegano. Le due cinghie di una ginocchiera restano sulla loro gamba.
+- Prima della cottura piena basta `PROVA=1` (geometria e pesi, tre minuti) con `MODELLI=cartella compenetra.py` e `VECCHI=cartella maglie.cjs`.
+
 ## 2 bis. Catena di una stanza
 
 | # | Passo | Dove |
@@ -76,10 +83,10 @@ Regole imparate:
 |---|---|---|---|
 | Avvio, boss, porte, due finali | tutto ok, zero errori | ok | `npm run prova` |
 | Mano dentro l'oggetto | 0,3 mm | 0,3 mm | `tools/blender/prese.py` |
-| Vestiti: punti coperti che sbucano, media | 1,5% | 1,32% | `tools/blender/compenetra.py --ott` |
-| Vestiti: fotogramma peggiore | 4% | 3,94% | come sopra |
-| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | vedi sotto | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
-| Personaggi veri in posa, a ogni distanza | da guardare | | `tools/test/pose.cjs` |
+| Vestiti: punti coperti che sbucano, media | 1,5% | 1,36% (Direttore) | `tools/blender/compenetra.py --ott` |
+| Vestiti: fotogramma peggiore | 4% | 3,94% (protagonista); **Direttore 4,5%**, tutto sotto il cappotto, controllato in foto | come sopra |
+| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | 3,8; eccezioni scritte nello strumento, guardate in foto: Direttore 6,4, scaffalisti 4,6, Wanda 4,5 | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
+| Personaggi veri in posa, a ogni distanza | da guardare | | `tools/test/pose.cjs` (`MIRA=osso,distanza,angolo` da vicino, `LIVELLI=1` solo la versione fitta) |
 | Luce, nebbia e colore prima e dopo | da guardare | | `tools/test/confronto.cjs` |
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |

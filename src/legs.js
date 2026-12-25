@@ -1,12 +1,12 @@
 // Le gambe spingono fuori gonne, falde e orli: due catene anca-ginocchio-caviglia misurate sul modello. Stessa formula in tools/blender/compenetra.py.
 import * as T from 'three';
 export const LEGS_VERT = 'uniform vec4 uLeg[6];';
-const NEAR = `for (int s = 0; s < 2; s++) { float best = 1e9; for (int k = 0; k < 2; k++) { vec4 A = uLeg[s * 3 + k], B = uLeg[s * 3 + k + 1]; vec3 ab = B.xyz - A.xyz; float h = clamp(dot(p - A.xyz, ab) / dot(ab, ab), 0., 1.); vec3 q = A.xyz + ab * h; float e = distance(p, q); if (e < best) { best = e; c[s] = q; R[s] = mix(A.w, B.w, h); } } }`;
-// il telo esce lungo il suo verso di fuori (raggio a riposo ruotato con la pelle, senza le pieghe): sopra la gamba segue il cilindro, ai lati scende a 45 gradi. Cosi' il ginocchio non lo buca e la stoffa non si stira
+// il telo esce lungo il suo verso di fuori (raggio a riposo ruotato con la pelle, senza le pieghe): sopra la gamba segue il cilindro, ai lati scende a 45 gradi. Cosi' il ginocchio non lo buca e la stoffa non si stira.
+// Vale la spinta piu' grande fra cosce e polpacci, non quella del pezzo piu' vicino: a ginocchio piegato il piu' vicino cambia di colpo fra due punti accanto e il telo si spezza
 export const LEGS_MOVE = `
 #ifdef USE_SKINNING
-if (_cloth.w > .0 && uLeg[0].w > .0) { vec3 p = transformed, c[2]; float R[2]; vec3 d = normalize((bindMatrixInverse * vec4(qrot(bq, (bindMatrix * vec4(position.x, 0., position.z + .01001, 0.)).xyz), 0.)).xyz); float mg = .007 + _cloth.w * .04 - (dot(objectNormal, d) < 0. ? .003 : 0.);
-  for (int it = 0; it < 3; it++) { ${NEAR} float t = 0.; for (int s = 0; s < 2; s++) { vec3 v = c[s] - p; float al = dot(v, d), pe = length(v - d * al), r = R[s] + mg; t = max(t, al + (pe < r * .7071 ? sqrt(r * r - pe * pe) : r * 1.4142 - pe)); } p += d * t; }
+if (_cloth.w > .0 && uLeg[0].w > .0) { vec3 p = transformed; vec3 d = normalize((bindMatrixInverse * vec4(qrot(bq, (bindMatrix * vec4(position.x, 0., position.z + .01001, 0.)).xyz), 0.)).xyz); float mg = .007 + _cloth.w * .04 - (dot(objectNormal, d) < 0. ? .003 : 0.);
+  for (int it = 0; it < 3; it++) { float t = 0.; for (int k = 0; k < 5; k++) { if (k == 2) continue; vec4 A = uLeg[k], B = uLeg[k + 1]; vec3 ab = B.xyz - A.xyz; float h = clamp(dot(p - A.xyz, ab) / dot(ab, ab), 0., 1.); vec3 v = A.xyz + ab * h - p; float al = dot(v, d), pe = length(v - d * al), r = mix(A.w, B.w, h) + mg; t = max(t, al + (pe < r * .7071 ? sqrt(r * r - pe * pe) : r * 1.4142 - pe)); } p += d * t; }
   vec3 g = p - transformed; float n = length(g); transformed += g * min(1., .35 / max(n, 1e-4)) * smoothstep(1., .9, position.y); }
 #endif`;
 const M = new T.Matrix4, L = new T.Matrix4, v = new T.Vector3;

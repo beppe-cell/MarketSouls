@@ -75,9 +75,9 @@ def spalle(h,o,off,giri=2):
     """La linea delle spalle segue quella del corpo piu' lo spessore del capo."""
     bv=corpo(h)['bv']; gx=SP[:,0]; ry=lambda x,z:max([r.y for q in(1,-1) for r in[bv.ray_cast(Vector((q*x,1.7,z)),Vector((0,-1,0)))[0]] if r is not None and r.y>1.22] or [0.]); by=np.array([ry(x,z) for x in gx for z in(-.055,-.035,-.015)]).reshape(-1,3).max(1); by=np.where(by<1.23,SP[:,1]-.013-.02*(gx>.2),by); by=np.minimum(by,np.interp(.112,gx,by)+.42*np.maximum(0,.112-gx)); tg=gaussian_filter(by,.7)+off
     for _ in range(giri): P=pts(o); X=np.abs(P[:,0]); top=np.array([P[np.abs(X-x)<.007][:,1].max() for x in gx]); d=gaussian_filter(np.clip(top-tg,-.03,.08),.7); t_=np.interp(X,gx,top); P[:,1]-=np.interp(X,gx,d)*ss(t_-.17,t_-.02,P[:,1])*ss(1.20,1.30,P[:,1])*ss(.05,.08,X); setpts(o,P); mod(o,'SMOOTH',iterations=2,factor=.5); bakemods(o)
-def gonna_w(P,W,y0=.98,y1=.70):
+def gonna_w(P,W,y0=.98,y1=.70,bacino=.40):
     """Sotto il bacino un telo solo: peso condiviso fra bacino e cosce, sfumato fra le due gambe."""
-    I=BN.index; k=ss(y0,y1,P[:,1]); s=np.clip(.5+P[:,0]/.44,0,1); Q=np.zeros_like(W); Q[:,I('pelvis')]=.40; Q[:,I('thigh_l')]=.60*s; Q[:,I('thigh_r')]=.60*(1-s)   # da un fianco all'altro in modo uniforme: il telo non si stira in mezzo, alle gambe pensa src/legs.js
+    I=BN.index; k=ss(y0,y1,P[:,1]); s=np.clip(.5+P[:,0]/.44,0,1); Q=np.zeros_like(W); Q[:,I('pelvis')]=bacino; Q[:,I('thigh_l')]=(1-bacino)*s; Q[:,I('thigh_r')]=(1-bacino)*(1-s)   # da un fianco all'altro in modo uniforme: il telo non si stira in mezzo, alle gambe pensa src/legs.js
     arm=W[:,[I(x+q) for x in('upperarm','lowerarm','hand') for q in('_l','_r')]].sum(1); k=k*ss(.5,.1,arm); return W*(1-k)[:,None]+Q*k[:,None]
 def cade(o,y0=.80,y1=1.44,pend=.10,passo=.008,vox=.0075):
     """Davanti la stoffa scende dal petto quasi a piombo: niente vestito incollato sotto il seno. Va chiamata sul guscio ancora chiuso."""
