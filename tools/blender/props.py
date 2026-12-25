@@ -109,7 +109,49 @@ def penna():
     nib=solid(sub(loft(nb,(0,0),closed=False),1),.003,0.,0); fd=tube([(0,-.004,.52),(0,-.003,.70)],[.014,.003],n=10)
     def ink(P,N): C=mixc(np.tile(lin('#b08d3e'),(len(P),1))*(1+.15*nz(P,60))[:,None],lin('#17110a'),((np.abs(P[:,0])<.0011)&(P[:,2]>.62))|(np.hypot(P[:,0],P[:,2]-.615)<.0055)); return mixc(C,lin('#5a0d0d'),ss(.60,.76,P[:,2]+.03*nz(P,40))*.95)
     return [P_(bd,520,lambda P,N:mixc(np.tile(lin('#141216'),(len(P),1)),lin('#3a1418'),ss(-.1,.3,nz(P*V3(1,1,.35),26))),.16,dens=1.2),P_(join(au),300,steel('#b99a4c'),.25,.95),P_(nib,220,ink,.22,.9),P_(fd,60,flat('#0d0c0d'),.4)]
-PROPS={k:v for k,v in dict(spazzolone=spazzolone,mannaia=mannaia,baguette=baguette,cestino=cestino,bastone=bastone,taglierino=taglierino,carrello=carrello,timbro=timbro,cartello=cartello,timbratrice=timbratrice,macchinetta=macchinetta,bancale=bancale,deambulatore=deambulatore,penna=penna).items()}
+def mezzena(garza=False):
+    """Mezzena di manzo appesa per il garretto: 2,45 m verso il basso da y=0 (il gancio). Dorso a -Z, pancia a +Z, taglio e costato a -X.
+    Fuori: coscia a fasci, grasso di copertura avorio, spalla e zampa davanti. Dentro: 13 costole, vertebre segate, grasso di rognone."""
+    Y=np.array([.03,0,-.10,-.22,-.36,-.55,-.75,-.92,-1.08,-1.25,-1.45,-1.65,-1.85,-2.0,-2.15,-2.30,-2.42])
+    T_=np.array([[-.020,.020,.022,0],[-.044,.040,.045,0],[-.046,.042,.046,0],[-.075,.060,.070,0],[-.150,.140,.155,0],[-.225,.215,.235,0],[-.262,.215,.262,.015],[-.258,.150,.225,.045],[-.245,.125,.180,.070],[-.238,.190,.172,.085],[-.235,.275,.195,.110],[-.238,.315,.215,.125],[-.256,.315,.235,.120],[-.262,.270,.225,.080],[-.240,.160,.190,.020],[-.190,.060,.135,0],[-.120,-.010,.080,0]])
+    from scipy.interpolate import PchipInterpolator
+    F=PchipInterpolator(Y[::-1],T_[::-1]); R=[]
+    for y in np.linspace(.028,-2.42,190):
+        zb,zf,w,c=F(y); m=(zb+zf)/2; h=(zf-zb)/2; a=np.linspace(0,np.pi,84); q=np.cos(a); pancia=ss(-.95,-1.35,y); sp=1-pancia*(.50*ss(-.1,1.,-q)); o=np.stack([w*np.sin(a)**.78*sp,np.full(84,y),m-h*q],1); u=np.linspace(0,1,54)[1:-1]; k=1-u*2
+        i=np.stack([np.minimum(c*np.sin(np.pi*np.clip((u*1.18-.02),0,1))**.62,.0+c),np.full(52,y),m+h*k],1); R.append(np.concatenate([o,i]))
+    bd=loft(R,(1,1)); zampa=tube([(.115,-1.72,.17),(.125,-1.90,.225),(.115,-2.06,.255),(.10,-2.20,.262),(.095,-2.33,.262),(.092,-2.40,.262)],[.105,.092,.066,.046,.040,.043],n=26,smooth=40); rogn=[ell((.050,-1.08,-.055),(.060,.170,.085),(8,0,0),lev=4),ell((.030,-.86,-.03),(.045,.130,.075),(-12,0,0),lev=4),ell((.055,-1.24,-.075),(.045,.085,.060),lev=3)]
+    mb=[ell(c,r,e,lev=4) for c,r,e in(((.150,-.62,.075),(.100,.270,.115),(-10,0,4)),((.165,-.66,-.115),(.090,.290,.110),(8,0,4)),((.120,-.40,-.02),(.070,.190,.085),(0,0,8)),((.150,-1.88,.06),(.095,.215,.135),(14,0,0)),((.140,-1.62,-.125),(.085,.420,.085),(2,0,0)))]   # fasci: noce, controfiletto, geretto, spalla, lombata
+    o=fuse([bd,zampa]+rogn+mb,.0050 if not garza else .007,6 if not garza else 14)
+    ph=lambda P:(P[:,1]+.42*(P[:,2]+.2)+1.16)/-.0635                       # costole oblique
+    def zone(P,N):
+        den=ss(.25,-.25,N[:,0])*ss(.14,.10,P[:,0]); co=den*ss(-1.10,-1.20,P[:,1]+.42*(P[:,2]+.2))*ss(-2.02,-1.93,P[:,1]+.42*(P[:,2]+.2))*ss(-.150,-.120,P[:,2])*ss(-.012,-.042,P[:,2]-F(np.clip(P[:,1],-2.4,0))[:,1])*ss(.125,.095,P[:,0]); ve=den*ss(-.112,-.128,P[:,2]+.012*nz(P,14))*ss(-.86,-.92,P[:,1])*ss(-.262,-.222,P[:,2]); rg=den*ss(.95,.62,np.sqrt(((P[:,1]+1.06)/.215)**2+((P[:,2]+.055)/.10)**2)); return den,co,ve,rg
+    rib=lambda P:np.clip(np.cos(2*np.pi*ph(P))*.5+.5,0,1)
+    vt=lambda P:np.abs(((P[:,1]+.9)/-.078)%1-.5)*2                         # 0 al centro del corpo, 1 sul disco
+    SE=[((-.30,.02),(-.95,-.02)),((-.42,.09),(-.88,.165)),((-.44,-.10),(-.98,-.17)),((-1.52,.10),(-2.08,.02)),((-1.60,-.05),(-2.05,-.08)),((-1.70,.23),(-1.96,.12))]
+    def solco(P):
+        d=np.zeros(len(P))
+        for (y0,z0),(y1,z1) in SE:
+            v=V3(y1-y0,z1-z0,0)[:2]; l=np.hypot(*v); q=P[:,[1,2]]-V3(y0,z0,0)[:2]; t=np.clip((q@v)/l**2,0,1); w=.05*np.sin(t*7+y0*9); e=np.hypot(q[:,0]-t*v[0],q[:,1]-t*v[1]-w*.35); d=np.maximum(d,np.exp(-(e/.011)**2)*np.sin(np.pi*np.clip(t,.04,.96))**.4)
+        return d
+    if not garza:
+        def f(P):
+            N=nrm(o); den,co,ve,rg=zone(P,N); r=rib(P); fu=1-den
+            return co*(.0085*ss(.30,.72,r)-.004)*(1-rg)+ve*(.004*ss(.9,.6,vt(P))-.003*ss(.86,.95,vt(P))-.008*np.exp(-((P[:,2]+.150+.008*nz(P,9))/.009)**2)+.0025*nz(P,50))+rg*.007*nz(P,26)+fu*(-.0085*solco(P)+.0050*nz(P*V3(1,.45,1),9)+.0016*nz(P*V3(1,.30,1),46))+den*.0018*nz(P,60)
+        displace(o,f)
+    else: displace(o,lambda P:.0042*np.sin(P[:,1]*70+5*nz(P,5))*nz(P*V3(1,2.5,1),7)*ss(-2.4,-2.0,P[:,1])+.003*nz(P*V3(1,.4,1),18)+.004)
+    def c(P,N):
+        n=len(P); den,co,ve,rg=zone(P,N); fu=1-den; a,b,d=nz(P,7),nz(P*V3(1,.35,1),24),nz(P*V3(1,.22,1),75); lean=mixc(np.tile(lin('#7c2c27'),(n,1)),lin('#511715'),ss(-.1,.5,a+.5*b)); lean=mixc(lean,lin('#a8564a'),.45*ss(.18,.5,d+.3*b)); fat=mixc(np.tile(lin('#d9c49b'),(n,1)),lin('#c79f78'),ss(-.1,.5,b)); fat=mixc(fat,lin('#eadfc4'),ss(.1,.5,a)*.7)
+        cop=.48+.8*ss(-.95,-1.15,P[:,1])*ss(-1.78,-1.6,P[:,1])+.55*ss(-.02,-.16,P[:,2])*ss(-.5,-.8,P[:,1])-.35*ss(-.55,-.35,P[:,1])*ss(-.16,-.30,P[:,1])-.22*ss(-1.7,-1.95,P[:,1]); m0=cop-.42+.55*a+.34*b+.26*d; velo=ss(-.45,.10,m0); m=ss(-.12,.34,m0); lean=mixc(lean,lin('#a9665a'),velo*.62); m=np.maximum(m,ss(.45,1.,solco(P))*.55); C=mixc(lean,fat,m*fu+0*m)
+        inn=mixc(lean,lin('#8e3a34'),.5); inn=mixc(inn,fat,ss(-.05,.25,a*.8+b*.6-.05)*.75*ss(-.80,-.95,P[:,1])); taglio=ss(-.10,.25,.45*a+.7*b+.25*d-.02); top=ss(-.95,-.80,P[:,1]); inn=mixc(inn,mixc(lean,fat,taglio*.55),top); r=rib(P); inn=mixc(inn,mixc(np.tile(lin('#c99a86'),(n,1)),lin('#dcc6b0'),ss(0,.4,b)),co*ss(.34,.66,r)*.92); inn=mixc(inn,lin('#4d1113'),co*ss(.30,.08,r)*.75)
+        v=vt(P); osso=mixc(np.tile(lin('#8c3f36'),(n,1)),lin('#b06a58'),ss(-.2,.3,nz(P,120))); osso=mixc(osso,lin('#dccbb2'),ss(.62,.80,v)); osso=mixc(osso,lin('#e9e2d2'),ss(.88,.95,v)); can=np.exp(-((P[:,2]+.150+.008*nz(P,9))/.009)**2)*ve; osso=mixc(osso,lin('#2c0b0c'),ss(.45,.9,can)*.85); osso=mixc(osso,fat,ss(-.205,-.225,P[:,2]+.02*nz(P,20))*.8); inn=mixc(inn,osso,ve*(.80+.2*ss(-.1,.2,nz(P,35)))); inn=mixc(inn,mixc(np.tile(lin('#e6d9ba'),(n,1)),lin('#cda98a'),ss(0,.45,nz(P,22))),rg); C=mixc(C,inn,den)
+        C=mixc(C,lin('#d8cfb8'),ss(-.16,-.05,P[:,1])*.8); C=mixc(C,lin('#3a1110'),ss(-2.16,-2.42,P[:,1]+.10*a+.05*b)*ss(.20,.14,P[:,2])*.62); C=mixc(C,lin('#dcd0ba'),ss(-2.33,-2.39,P[:,1])*ss(.18,.22,P[:,2])*.9)
+        for y,z,k in((-.78,-.02,0),(-1.42,.03,.5),(-1.86,.05,0)):                       # bolli viola
+            e=np.sqrt(((P[:,1]-y)/.034)**2+((P[:,2]-z)/.050)**2); C=mixc(C,lin('#4a2a66'),fu*.62*((np.abs(e-1)<.085)|((e<.7)&(np.sin(P[:,2]*420+y)>.35)&(np.abs((P[:,1]-y)%.022-.011)<.0065)))*ss(-.35,.1,nz(P,90)+.15))
+        return np.clip(C,0,1)
+    def g(P,N): n=len(P); s=ss(.05,.45,nz(P*V3(1,.3,1),16)+.4*nz(P,40)); s=np.maximum(s,.85*ss(-1.7,-2.4,P[:,1])*ss(-.2,.3,nz(P,18))); k=ss(-.2,.2,np.sin(P[:,1]*900)*np.sin(P[:,2]*900)); C=mixc(np.tile(lin('#cfc8b4'),(n,1)),lin('#b3a88e'),ss(-.3,.4,nz(P*V3(1,.4,1),10))); C=mixc(C,lin('#7a2a22'),s*.62); return mixc(C,C*.72,k*.5)
+    return [P_(o,3200,g if garza else c,.90 if garza else .46,bump=(700,.35) if garza else (240,.10),gloss=None if garza else (lambda P,N:np.clip(.40+.30*ss(-.2,.4,nz(P*V3(1,.4,1),20)),0,1)))]
+def mezzena_garza(): return mezzena(True)
+PROPS={k:v for k,v in dict(spazzolone=spazzolone,mannaia=mannaia,baguette=baguette,cestino=cestino,bastone=bastone,taglierino=taglierino,carrello=carrello,timbro=timbro,cartello=cartello,timbratrice=timbratrice,macchinetta=macchinetta,bancale=bancale,deambulatore=deambulatore,penna=penna,mezzena=mezzena,mezzena_garza=mezzena_garza).items()}
 if __name__=='__main__':
     a=sys.argv[1:]; pv=None
     if '--preview' in a: i=a.index('--preview'); pv=a[i+1]; a=a[:i]+a[i+2:]
@@ -118,4 +160,4 @@ if __name__=='__main__':
         for p in P: p.kind='body'
         V=np.concatenate([pts(p.hi) for p in P]); c=(V.min(0)+V.max(0))/2; r=np.linalg.norm(V.max(0)-V.min(0)); print(n,sum(len(p.lo.data.polygons) for p in P),'tri',flush=True)
         if pv: preview(P,f'{pv}/pr_{n}_',[(tuple(c+V3(.75,.45,.9)*r*1.25),tuple(c),32)],(560,420),12)
-        else: bake(n,P,512,False,ext=.004 if r<2.4 else .01)
+        else: bake(n,P,1024 if n.startswith('mezzena') else 512,False,ext=.004 if r<2.4 else .01)

@@ -4,7 +4,7 @@ import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@
 import { weld, prune, reorder } from '@gltf-transform/functions'; import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import fs from 'node:fs'; await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 // Triangoli da vicino; LOD: quota per le due versioni da lontano, che usano gli stessi vertici (src/lod.js).
-const T = { tobia: 64000, direttore: 60000 }, BASE = 50000, LOD = [.36, .11], SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
+const T = { tobia: 64000, direttore: 60000, mezzena: 2900, mezzena_garza: 2900 }, BASE = 50000, LOD = [.36, .11], SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS); const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(SRC).map(f => f.replace('.glb', ''));
 // Centri di rotazione per src/skin.js: media dei triangoli con pesi simili, vertice per vertice.
 const COR = 2.5, NB = 64;
@@ -42,12 +42,12 @@ for (const n of names) {
   const r = Math.min(1, Math.max(.3, (t - fissi) / Math.max(1, a - fissi)));
   for (const { p, pos, at, lock, ix, f } of L) { const goal = Math.round((f + (ix.length / 3 - f) * r)) * 3; if (goal >= ix.length) continue; const [q] = MeshoptSimplifier.simplifyWithAttributes(ix, pos, 3, at, 4, [.45, .45, .45, 1], lock, goal, .02); p.setIndices(d.createAccessor().setType('SCALAR').setArray(q).setBuffer(d.getRoot().listBuffers()[0])); }
   await d.transform(weld(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }));
-  const root = d.getRoot(), buf = root.listBuffers()[0], base = root.listNodes().filter(q => q.getMesh() && q.getSkin()), conta = [cnt()];
+  const root = d.getRoot(), buf = root.listBuffers()[0], fermo = /^mezz/.test(n), base = root.listNodes().filter(q => q.getMesh() && (q.getSkin() || fermo)), conta = [cnt()];
   LOD.forEach((k, l) => { let tot = 0; for (const q of base) for (const p of q.getMesh().listPrimitives()) { const m = p.getMaterial().getName(); if (m == 'eyes') continue;
     const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), C = p.getAttribute('_CLOTH'), v = P.getCount(), pos = new Float32Array(v * 3), at = new Float32Array(v * 4), e = []; for (let i = 0; i < v; i++) { P.getElement(i, e); pos.set(e.slice(0, 3), i * 3); N.getElement(i, e); at.set(e.slice(0, 3), i * 4); if (C) { C.getElement(i, e); at[i * 4 + 3] = e[2]; } }
     teste(d, p, at, 1.6); let ix = new Uint32Array(p.getIndices().getArray()); const goal = Math.round(ix.length / 3 * k) * 3;
     if (m == 'hair') { ix = ciuffi(ix, v, Math.max(1, Math.round(1 / k))); } else [ix] = MeshoptSimplifier.simplifyWithAttributes(ix, pos, 3, at, 4, [.3, .3, .3, 1], null, goal, l ? .08 : .03);
     const u = d.createPrimitive().setMaterial(p.getMaterial()).setIndices(d.createAccessor().setType('SCALAR').setArray(v > 65535 ? ix : new Uint16Array(ix)).setBuffer(buf)); for (const s of p.listSemantics()) u.setAttribute(s, p.getAttribute(s)); tot += ix.length / 3;
-    const nd = d.createNode(`LOD${l + 1}_${m}`).setMesh(d.createMesh(`LOD${l + 1}_${m}`).addPrimitive(u)).setSkin(q.getSkin()); const pa = q.getParentNode(); pa ? pa.addChild(nd) : root.listScenes()[0].addChild(nd); } conta.push(Math.round(tot)); });
+    const nd = d.createNode(`LOD${l + 1}_${m}`).setMesh(d.createMesh(`LOD${l + 1}_${m}`).addPrimitive(u)); if (q.getSkin()) nd.setSkin(q.getSkin()); const pa = q.getParentNode(); pa ? pa.addChild(nd) : root.listScenes()[0].addChild(nd); } conta.push(Math.round(tot)); });
   fs.writeFileSync(`${DST}/${n}.glb`, await io.writeBinary(d)); console.log(n, a, '->', conta.join(' / '), 'fissi', fissi, Math.round(fs.statSync(`${DST}/${n}.glb`).size / 1024) + ' KB');
 }

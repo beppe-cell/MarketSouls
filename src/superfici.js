@@ -1,0 +1,33 @@
+// Superfici fotografate degli ambienti (assets/sup, vedi tools/superfici.py) e pezzi modellati (assets/ambiente.bin, vedi tools/blender/ambiente.py).
+import * as T from 'three';
+// lato in metri di una ripetizione, e carattere del materiale
+export const SUP = {
+  piastrelle: { m: 3.0, nk: .8 }, cemento: { m: 4.2, nk: 1 }, moquette: { m: 2.4, nk: 1 }, moquette2: { m: 1.3, nk: 1 }, cella: { m: 5.2, nk: 1 }, mandorlata: { m: .9, nk: 1, metal: .6 },
+  intonaco: { m: 3.4, nk: .9 }, lamiera: { m: 2.6, nk: 1, metal: .35 }, maiolica: { m: 1.8, nk: .8 }, legnoscuro: { m: 1.9, nk: 1 }, pannello: { m: 2.6, nk: .8, metal: .1 }, controsoffitto: { m: 3.6, nk: 1 },
+  vernice: { m: 1.15, nk: .7, us: 1 }, acciaio: { m: .7, nk: .6, metal: .85 }, zinco: { m: 1.3, nk: .7, metal: .55 }, legno: { m: .55, nk: 1 }, cartone: { m: .9, nk: 1 }, neve: { m: 1.2, nk: 1 }, ghiaccio: { m: 1.1, nk: .6 }, ruggine: { m: 1.0, nk: 1 },
+};
+const img = {}; let maxPx = 1024;
+async function bitmap(f) { const b = await (await fetch(`./sup/${f}.webp`)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(b, o); if (i.width > maxPx) i = await createImageBitmap(b, { ...o, resizeWidth: maxPx, resizeHeight: maxPx, resizeQuality: 'high' }); return i; }
+export async function carica(px, giro = x => x) { // scarica tutto una volta; sui telefoni le immagini si riducono subito
+  maxPx = px; await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco'].map(async f => { const t = new T.Texture(await bitmap(f)); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c')) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; img[f] = t; giro(); }));
+}
+export const tex = f => img[f];
+// ---- pezzi: tutti in un file solo, un blocco di numeri per materiale
+const pezzi = {};
+export async function caricaPezzi() {
+  const b = await (await fetch('./ambiente.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n + (4 - n % 4) % 4;
+  for (const k in J) pezzi[k] = J[k].map(q => { const nv = q.v, P = new Uint16Array(b, o + q.p, nv * 3), N = new Int8Array(b, o + q.n, nv * 3), U = new Int16Array(b, o + q.u, nv * 2), A = new Uint8Array(b, o + q.a, nv * 4), K = new Uint8Array(b, o + q.k, nv * 3), I = q.big ? new Uint32Array(b, o + q.i, q.t * 3) : new Uint16Array(b, o + q.i, q.t * 3);
+    const p = new Float32Array(nv * 3), u = new Float32Array(nv * 2), c = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { for (let a = 0; a < 3; a++) { p[i * 3 + a] = q.o[a] + P[i * 3 + a] / 65535 * q.s[a]; c[i * 4 + a] = K[i * 3 + a]; } c[i * 4 + 3] = 255; u[i * 2] = U[i * 2] / 32767 * q.us; u[i * 2 + 1] = U[i * 2 + 1] / 32767 * q.us; }
+    return { m: q.m, p, n: N, u, c, a: A, i: I }; });
+}
+export const pezzo = k => pezzi[k];
+// ---- scatola smussata: 24 vertici di faccia piu' gli smussi, con l'usura sugli spigoli. UV in metri.
+export function scatola(w, h, d, s) {
+  const m = Math.min(w, h, d); s ??= Math.min(.012, m * .16); const X = w / 2, Y = h / 2, Z = d / 2, p = [], n = [], u = [], a = [], ix = [], H = [X, Y, Z];
+  const pt = (q, ax, big) => { p.push(...q); const v = [0, 0, 0]; v[ax] = Math.sign(q[ax]); n.push(...v); const [i, j] = ax == 0 ? [2, 1] : ax == 1 ? [0, 2] : [0, 1]; u.push(q[i], q[j]); a.push(255, big ? 0 : 255, 0, 128); return p.length / 3 - 1; };
+  const tri = (i, j, k) => { const P = q => [p[q * 3], p[q * 3 + 1], p[q * 3 + 2]], A = P(i), B = P(j), D = P(k), e = B.map((x, q) => x - A[q]), f = D.map((x, q) => x - A[q]), c = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; (c[0] * (A[0] + B[0] + D[0]) + c[1] * (A[1] + B[1] + D[1]) + c[2] * (A[2] + B[2] + D[2])) < 0 ? ix.push(i, k, j) : ix.push(i, j, k); };
+  const quad = (A, B, D, E) => { tri(A, B, D); tri(A, D, E); }, S = [-1, 1];
+  for (let ax = 0; ax < 3; ax++) { const [i, j] = [(ax + 1) % 3, (ax + 2) % 3]; for (const g of S) { const c = (a_, b_) => { const q = [0, 0, 0]; q[ax] = g * H[ax]; q[i] = a_ * (H[i] - s); q[j] = b_ * (H[j] - s); return pt(q, ax, 1); }; quad(c(-1, -1), c(1, -1), c(1, 1), c(-1, 1)); } }
+  if (s > 0) { for (let ax = 0; ax < 3; ax++) { const [i, j] = [(ax + 1) % 3, (ax + 2) % 3]; for (const g of S) for (const f of S) { const c = (t, su) => { const q = [0, 0, 0]; q[ax] = t * (H[ax] - s); q[i] = g * (H[i] - (su ? 0 : s)); q[j] = f * (H[j] - (su ? s : 0)); const k = pt(q, su ? i : j); const [ui, vi] = ax == 1 ? [i, j].includes(0) ? [0, 1] : [2, 1] : [ax, su ? j : i]; u[k * 2] = q[ui]; u[k * 2 + 1] = q[vi]; return k; }; quad(c(-1, 1), c(1, 1), c(1, 0), c(-1, 0)); } } for (const x of S) for (const y of S) for (const z of S) tri(pt([x * X, y * (Y - s), z * (Z - s)], 0), pt([x * (X - s), y * Y, z * (Z - s)], 1), pt([x * (X - s), y * (Y - s), z * Z], 2)); }
+  const g = new T.BufferGeometry; g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); g.setAttribute('aux', new T.Uint8BufferAttribute(a, 4, true)); g.setIndex(ix); return g;
+}

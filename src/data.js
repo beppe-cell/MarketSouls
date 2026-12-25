@@ -47,6 +47,7 @@ export const PINS = {
   carrello: { name: 'Gettone del carrello', desc: 'La schivata costa il 30% di fiato in meno.' },
   mese: { name: 'Dipendente del Mese', desc: '+18% danni quando la salute è piena.' },
   cardio: { name: 'Certificato medico', desc: 'Il caffè cura il 30% in più.' },
+  guanti: { name: 'Guanti da cella', desc: 'Parare costa il 35% di fiato in meno.' },
   sciopero: { name: 'Spilla dello Sciopero', desc: '+30% danni sotto metà salute.' },
 };
 export const STATS = {
@@ -59,6 +60,7 @@ export const NOTES = {
   n4: ['Lettera di Ornella', '«Gentile Direttore, sono Dipendente del Mese da trecentotrentasei mesi. Mi chiedevo se fosse previsto un premio.» Risposta, timbrata in rosso: «IL PREMIO È IL MESE.»'],
   n5: ['Contratto di Bonifazi, pag. 41', '«…e l’esercizio non chiuderà finché un Direttore lo dirige. In caso di vacanza della carica, il primo che firma subentra.» La penna è legata al foglio con una catenella.'],
   n7: ['Fascicolo 0417', '«Carotaggio motivazionale: negativo. Ferie richieste: 1. Ferie concesse: vedi allegato. L’allegato non esiste. Si consiglia di far sorridere il soggetto.» — Dott. F. Righetti'],
+  n8: ['Registro della cella', '«−18,0. −18,4. −19,1. Ore 19:55: −19,55. Il pulsante UOMO IN CELLA suona in Direzione. In Direzione hanno abbassato il volume. Ho contato le mezzene: sono sempre una in più.» — turno del 17/4/98'],
   n6: ['Tessera fedeltà di Gino', 'Bollini raccolti: 11.204. Bollini necessari: 11.205.'],
 };
 export const TALK = {
@@ -139,6 +141,7 @@ export const ROOMS = {
   magazzino: { r: [-14, 14, 30, 54], name: 'Magazzino', sub: 'Dove il turno ricomincia', fog: '#1d211f', sky: '#aebbb0', gnd: '#3a342b', key: '#ffd9a0', floor: 'cemento', wall: 'lamiera' },
   corsie: { r: [-26, 26, -14, 29], name: 'Le Corsie', sub: 'Sempre aperti. Per sempre.', fog: '#2a312e', sky: '#d6e6da', gnd: '#5a5647', key: '#fff1d2', floor: 'piastrelle', wall: 'intonaco' },
   freschi: { r: [27, 46, -10, 26], name: 'Reparto Freschi', sub: 'La catena del freddo non si spezza', fog: '#1c2c33', sky: '#b4dbe6', gnd: '#39474a', key: '#d5efff', floor: 'piastrelle', wall: 'maiolica' },
+  cella: { r: [15, 38, 30, 46], name: 'Cella Frigorifera', sub: 'Conservare al fresco, colleghi compresi', fog: '#4a626d', sky: '#c4e2ee', gnd: '#8ea3ab', key: '#d8efff', floor: 'cella', wall: 'pannello', ceil: 'pannello', gelo: .85, nebbia: .058, faro: { p: [31, 3.0, 44.4], c: '#ff2a18', w: 6 } },
   casse: { r: [-26, 26, -31, -15], name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', gnd: '#5b4634', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
   corridoio: { r: [-33, -28, -31, 41], name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#a3a79a', gnd: '#322b26', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
   raccordo: { r: [-28, -15, 37, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
@@ -149,6 +152,8 @@ export const ROOMS = {
 export const DOORS = [
   { id: 'strisce', r: [-2.5, 2.5, 29, 30], axis: 'x', kind: 'strisce' },
   { id: 'freschi', r: [26, 27, 14, 19], axis: 'z', kind: 'aperto', sign: 'FRESCHI' },
+  { id: 'cella', r: [29, 33, 26, 30], axis: 'x', kind: 'strisce', muto: true, wall: 'pannello' },
+  { id: 'gelata', r: [14, 15, 36, 39], axis: 'z', kind: 'scorre', side: 1, msg: 'Bloccata dal ghiaccio. Si apre solo da dentro.' },
   { id: 'casse', r: [-3, 3, -15, -14], axis: 'x', kind: 'serranda', need: 'chiave', msg: 'Serve la chiave dei Freschi.' },
   { id: 'badge', r: [-28, -26, -25, -21], axis: 'z', kind: 'porta', need: 'badge', msg: 'Serve il badge della caporeparto.' },
   { id: 'scorcia', r: [-15, -14, 37, 41], axis: 'z', kind: 'porta', side: -1, msg: 'Chiusa dall’altro lato.' },
@@ -163,6 +168,7 @@ export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['pensionato', -3.5, 21, 0], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 17.5, 20, 2], ['scaffalista', 17.5, 6, 0], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3], ['pensionata', -3.6, 16, 0],
   ['wanda', -23.4, 8.5, 1.57, { mini: true, drop: { pin: 'sciopero', nastro: 1 } }],
   ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
+  ['pensionato', 24.4, 34.8, 1.2], ['bigodini', 21.6, 42.3, .5], ['reclamo', 35.2, 42.4, 3.7], ['pensionata', 34.6, 34.8, 2.4], ['scaffalista', 18.8, 33.2, 1.6],
   ['nando', 36.5, -6.6, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
   ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 18, -18, -1.6], ['scaffalista', -29.5, 24, 3.1],
   ['ivo', -30.5, 36, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
@@ -172,6 +178,7 @@ export const LOOT = [
   { id: 'l1', p: [11.5, 50.5], it: { nastro: 1 } }, { id: 'l2', p: [-11.8, 32], it: { ore: 200 } }, { id: 'l3', p: [-24.5, 27], it: { arma: 'baguette' } }, { id: 'l4', p: [24.4, -12.4], it: { nastro: 1 } }, { id: 'l5', p: [-24.6, -12], it: { pin: 'carrello' } }, { id: 'l6', p: [24.5, 26.5], it: { caffe: 1 } },
   { id: 'l7', p: [44.5, -8.6], it: { nastro: 1 } }, { id: 'l8', p: [28.4, -8.5], it: { pin: 'pausa' } }, { id: 'l9', p: [28.6, 24.4], it: { nastro: 1 } }, { id: 'l10', p: [24, -29], it: { nastro: 2 } }, { id: 'l11', p: [24.4, -17], it: { caffe: 1 } }, { id: 'l12', p: [-29.2, -29.6], it: { pin: 'tredici' } }, { id: 'l13', p: [-31.8, 39.6], it: { nastro: 2 } }, { id: 'l14', p: [-17, 40], it: { ore: 600 } }, { id: 'l15', p: [-13, 44], it: { pin: 'bollino' }, }, { id: 'l16', p: [-29, 20], it: { caffe: 1 } },
   { id: 'n1', p: [3.2, 47.5], note: 'n1' }, { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [10.6, -12.6], note: 'n3' }, { id: 'n4', p: [12, -29.3], note: 'n4' }, { id: 'n5', p: [-32, -26], note: 'n5' }, { id: 'l17', p: [-56.6, 28.6], it: { nastro: 2 } }, { id: 'l18', p: [-36, 9.4], it: { caffe: 1 } },
+  { id: 'l19', p: [33.4, 44.9], it: { pin: 'guanti' } }, { id: 'l20', p: [16.6, 43.2], it: { nastro: 2 } }, { id: 'l21', p: [36.4, 32.2], it: { ore: 500 } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
   { id: 'n7', p: [-56.8, 10], note: 'n7' }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
 ];
 export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
