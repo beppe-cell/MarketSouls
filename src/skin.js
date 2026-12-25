@@ -13,9 +13,11 @@ export const SKIN_NORMAL = `
 #ifdef USE_SKINNING
 vec4 bq = qskin(); objectNormal = normalize((bindMatrixInverse * vec4(qrot(bq, (bindMatrix * vec4(objectNormal, 0.)).xyz), 0.)).xyz);
 #endif`;
+// Quarto numero di _cor: 0 nei modelli con i centri; se l'attributo manca vale 1 e la pelle torna lineare invece di esplodere.
 export const SKIN_MOVE = `
 #ifdef USE_SKINNING
-{ vec4 c = bindMatrix * vec4(_cor.xyz * ${COR.toFixed(1)}, 1.); vec3 r = (bindMatrix * vec4(transformed, 1.)).xyz - c.xyz;
+{ vec4 c = bindMatrix * vec4(_cor.w > .5 ? transformed : _cor.xyz * ${COR.toFixed(1)}, 1.);
+  vec3 r = (bindMatrix * vec4(transformed, 1.)).xyz - c.xyz;
   vec4 k = boneMatX * c * skinWeight.x + boneMatY * c * skinWeight.y + boneMatZ * c * skinWeight.z + boneMatW * c * skinWeight.w;
   transformed = (bindMatrixInverse * vec4(k.xyz + qrot(bq, r) * uBS, 1.)).xyz; }
 #endif`;

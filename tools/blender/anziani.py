@@ -345,27 +345,39 @@ largo=lambda sc,T:np.array(sorted((float(sc.Y(r)),w*sc.k) for r,w in T))
 lineare=lambda s,k,*q:sorted([(y,s-y/k) for y in np.arange(0,1.8,.1)]) if not q else list(q)
 
 # ---------------------------------------------------------------- 1. l'uomo col numeretto
-def a_pensionato():
-    """IL QUARANTASEI: berretto, cardigan di lana, camicia a quadretti, velluto liso, bastone."""
-    L=volto('pensionato',('old','caucasian','male'),2,eye='brownlight',eyetint=(.74,.70,.67),age=.92,weight=.05); h=L.h
+def ritinta(c,hexa):
+    """La stessa stoffa in un altro colore: restano luci, pieghe e trama della foto."""
+    t=lin(hexa); m=c.col.mean(); C,d=c.L['f']; f=lambda A:np.clip(A.mean(2,keepdims=True)/m*t,0,1); c.L['f']=(f(C),d); c.B=f(c.B); c.T=c.T if c.T is None else np.repeat(c.T.mean(2,keepdims=True),3,2); c.col=t; return c
+def volto_gino():
+    """GINO, l'ultimo cliente vivo: guance ancora piene, occhi aperti, baffi curati, qualcosa da aspettare."""
+    L=Look(('old','caucasian','male'),'bluegreen',9,'#a9a498',tint=(1.03,.95,.88),red=.62,bags=.7,sallow=.1,lips=(.97,.82,.80),seed=7,scalp='#8f8a80',moles=8,eyetint=(.86,.84,.80),sex='male',age=.86,weight=.22,muscle=-.35,morph={'nose/nose-volume-incr':.6,'nose/nose-scale-vert-incr':.2,'nose/nose-hump-incr':.2,'lr:ears/ear-scale-incr':.55,'lr:ears/ear-wing-incr':.3,'lr:eyes/eye-bag-incr':.6,'lr:cheek/cheek-volume-incr':.4,'neck/neck-double-incr':.25,'mouth/mouth-laugh-lines-in':.45,'ex:eye-*-closure':.10,'ex:eyebrows-*-inner-up':.36}); eyes_at(L); L.line=(0,.03,0); return L
+def a_pensionato(gino=False):
+    """IL QUARANTASEI: berretto, cardigan di lana, camicia a quadretti, velluto liso, bastone. Con gino=True lo stesso taglio di capi, tenuti meglio, addosso a un altro uomo."""
+    L=volto_gino() if gino else volto('pensionato',('old','caucasian','male'),2,eye='brownlight',eyetint=(.74,.70,.67),age=.92,weight=.05); h=L.h
     sc=Scatto((70,350),215,.00263,[(0,718),(.10,677),(.745,455),(.838,408),(1.26,243),(1.445,172),(1.495,152),(1.55,132)])
     V=[(184,146),(188,160),(196,183),(204,210),(211,236),(215,246),(219,236),(227,210),(235,183),(243,160),(247,146)]; N_=[(216,366),(202,409),(229,410)]
     lana=sc.stoffa(sc.poli([(70,130),(345,130),(345,402),(296,398),(296,420),(140,420),(135,398),(126,374),(70,372)],no=[V,N_,[(80,100),(184,100),(184,146),(80,146)]]),trama=(152,240,206,300),fine=3.,contrast=.56)
     qua=sc.stoffa(sc.poli([(184,145),(189,150),(203,172),(217,193),(230,172),(243,147),(247,145),(243,165),(236,185),(227,210),(215,242),(204,210),(194,185),(187,165)]),1); vel=sc.stoffa(sc.poli([(137,412),(200,412),(283,412),(283,455),(287,520),(284,672),(230,678),(231,560),(219,470),(204,560),(203,672),(158,678),(143,560)]),3)
+    if gino: ritinta(lana,'#6e3a34'); ritinta(vel,'#54504a')
     V_=largo(sc,((250,-3),(243,0),(236,4),(210,11.5),(183,19.),(160,24.5),(150,25.),(130,25.))); B_=largo(sc,((362,-4),(372,0),(390,6),(409,13.5),(430,20)))
     def apre(P): x=np.abs(P[:,0]); return np.minimum(np.where(P[:,1]>1.15,x-I1(V_,P[:,1]),.2),np.where(P[:,1]<.96,x-I1(B_,P[:,1]),.2))
     mL=[(.0,284,188,19),(.08,292,214,19),(.17,303,250,19.5),(.27,313,292,20),(.36,316,330,19),(.45,315,362,18.5),(.52,312,386,17.5),(.565,310,398,17)]; mR=[(.0,148,188,19),(.08,139,214,19),(.17,127,250,20),(.27,107,290,21),(.36,103,322,21),(.45,105,338,20),(.52,107,352,19),(.565,107,361,18)]
     T=braghe(h,sc,vel,[(414,216,293),(440,216,292),(470,219,290),(500,221,289),(560,225,287),(600,226,284),(640,228,282),(676,230,280)],y0=.098,cima=417)
-    pl=quadri('#d2c3ad','#5d4334','#80776b',bottoni=[float(sc.Y(r)) for r in(176,203,231)]); Vc=largo(sc,((177,-3),(172,0),(160,8),(150,14),(140,19))); cam=sotto(h,sc,qua,.0035,1.10,.004,.004,tinta=pl,visto=apre,apre=lambda P:np.where(P[:,1]>1.36,np.abs(P[:,0])-I1(Vc,P[:,1]),.2))
+    pl=quadri(*(('#d3d8d6','#8fa3ad','#b3bfc2') if gino else ('#d2c3ad','#5d4334','#80776b')),bottoni=[float(sc.Y(r)) for r in(176,203,231)]); Vc=largo(sc,((177,-3),(172,0),(160,8),(150,14),(140,19))); cam=sotto(h,sc,qua,.0035,1.10,.004,.004,tinta=pl,visto=apre,apre=lambda P:np.where(P[:,1]>1.36,np.abs(P[:,0])-I1(Vc,P[:,1]),.2))
     rm=[(0,.058),(.08,.060),(.17,.057),(.27,.056),(.40,.053),(.50,.049),(.53,.047),(.565,.044)]
     g=giacchetto(h,sc,lana,sc.tab([(409,134,295),(395,134,293),(380,135,293),(340,136,294),(300,137,294),(260,139,292),(220,142,288),(180,140,290)]),.838,.562,mL,mR,rm,D=[(.8,.135),(1.1,.135),(1.3,.12)],off=.013,agio=.022,apre=apre,rilievo=.030,collo_m=.0165,piu=.0015,coste_=.00055); fa=fascia(h,g,sc,lana,1.,.026,coste=.0006); g.fab=fa.fab=4
     c=colletto(h,sc,qua,r0=.009,giu=.044,tinta=pl); ciocche(L,'#b9b5ad',260,.030,lambda P:np.minimum(scalp_line(L,P,0,.02,0),L.ey+.064-P[:,1]),lambda p,n:V3(0,-1,-.55),width=.010,seg=4)
-    F=L.flesh(); b=F[0].color; ny,ch=h.nose[1],h.chin; F[0].color=lambda P,N:b(P,N)*(1+.42*ss(ny-.010,ny-.030,P[:,1]+.4*np.maximum(0,np.abs(P[:,0])-.03))*ss(ch-.040,ch-.004,P[:,1])*ss(-.01,.03,P[:,2])*(1-gb(P,(0,ny-.0405,.12),(.027,.009,.03)))*np.clip(nz(P,640)+.25,0,1))[:,None]
+    if gino: L.P.append(moustache(L,('#a8a398','#dcd8cc')))
+    F=L.flesh(); b=F[0].color; ny,ch=h.nose[1],h.chin; F[0].color=b if gino else lambda P,N:b(P,N)*(1+.42*ss(ny-.010,ny-.030,P[:,1]+.4*np.maximum(0,np.abs(P[:,0])-.03))*ss(ch-.040,ch-.004,P[:,1])*ss(-.01,.03,P[:,2])*(1-gb(P,(0,ny-.0405,.12),(.027,.009,.03)))*np.clip(nz(P,640)+.25,0,1))[:,None]
     F=scollo_pelle(L,F); y0=L.ey+.058
     for p in F:                                  # la testa sta dentro il berretto
         if hasattr(p,'hi'):
             for o in(p.hi,p.lo): Q=pts(o); k=ss(y0,y0+.03,Q[:,1]); Q[:,1]-=.020*k; setpts(o,Q)
-    return F+coppola(L,'#4b453b')+[T,cam,g,fa,c,sprone(h,sc,qua,.0050,tinta=pl,r0=.017),calzini(h,'#2c2a2b',k=1.02/1.12)]+antinfortunistica('#2a2321','#12100f','#59493b',stile='derby',lacci_='#171413',usura=1.6,k=1.02/1.12)
+    papillon=[]
+    if gino:                                     # il farfallino della domenica: due ali e un nodo, appoggiati sotto il colletto
+        z=surfz(L,0,1.440); z=max(z,h.TORSO and L.nz+L.nr)+.013; o=join([ell((s*.026,1.443,z-.001),(.026,.0145,.0065),rot=(0,s*10,s*7)) for s in(1,-1)]+[ell((0,1.443,z+.004),(.0085,.0095,.0075),lev=2)]); displace(o,lambda P:.0012*np.sin(np.abs(P[:,0])*420)*ss(.044,.012,np.abs(P[:,0])))
+        papillon=[Piece(o,300,fabric('#3a1d22',.1,20,lambda P,N,C:mixc(C,lin('#b8a878'),(np.sin(P[:,0]*520)*np.sin(P[:,1]*520)>.72)*.8)),.55,w=lambda Q:np.tile(w_bone('spine_03')(Q[:1]),(len(Q),1)))]
+    return F+papillon+coppola(L,'#4e4a42' if gino else '#4b453b')+[T,cam,g,fa,c,sprone(h,sc,qua,.0050,tinta=pl,r0=.017),calzini(h,'#2c2a2b',k=1.02/1.12)]+antinfortunistica('#2a2321','#12100f','#59493b',stile='derby',lacci_='#171413',usura=1.6,k=1.02/1.12)
 # ---------------------------------------------------------------- 2. la signora del deambulatore
 def a_pensionata():
     """LA SIGNORA DEL DEAMBULATORE: cardigan malva sformato, vestito a fiorellini, calze di lana scese, ciabatte."""
@@ -413,4 +425,4 @@ def a_bigodini():
     g=giacchetto(h,sc,ves,W,.366,.562,mL,mR,[(0,.060),(.08,.062),(.17,.060),(.27,.058),(.40,.058),(.48,.060),(.565,.060)],D=[(.36,.172),(.6,.160),(.9,.145),(1.02,.125),(1.2,.128)],off=.020,agio=.030,apre=apre,piu=.003,collo_m=.009,rilievo=.026,dietro=.5,gonna=True,tris=3600,bump=(420,.25),extra=extra,larghe=1.,seno=1.06); loosen(g,1.0,.366,.085); fa=fascia(h,g,sc,ves,1.,.056,.0070,tris=900)
     R=retina(L); F=scollo_pelle(L,L.flesh())
     return F+R+[N1,N2,g,fa,sprone(h,sc,not_,.0045,tinta=fl_),calze(h,sc,cal,[(632,1167,1197),(660,1168,1196),(682,1168,1195)],.235)]+ciabatte(L,'#3a3637','#1d1b1c',.058)
-ANZIANI=dict(pensionato=a_pensionato,pensionata=a_pensionata,reclamo=a_reclamo,bigodini=a_bigodini)
+ANZIANI=dict(gino=lambda:a_pensionato(True),pensionato=a_pensionato,pensionata=a_pensionata,reclamo=a_reclamo,bigodini=a_bigodini)

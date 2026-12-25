@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage(), err = new Set;
   p.on('pageerror', e => err.add(e.message.slice(0, 200)));
   await p.goto(url); await p.waitForFunction(() => window.G?.ready || /Qualcosa non/.test(document.body.innerText), null, { timeout: 45000 }); ok('avvio', await p.evaluate(() => !!G.ready)); if (bad.length) { console.log(await p.evaluate(() => document.body.innerText.slice(-300))); process.exit(1); }
-  await p.getByText('Timbra l').first().tap(); for (let i = 0; i < 25 && await p.evaluate(() => G.mode) != 'play'; i++) { await p.touchscreen.tap(320, 150); await p.waitForTimeout(400); }
+  await p.getByText('Timbra l').first().tap(); await p.locator('#firma button').tap(); for (let i = 0; i < 25 && await p.evaluate(() => G.mode) != 'play'; i++) { await p.touchscreen.tap(320, 150); await p.waitForTimeout(400); }
   // mentre i nemici si caricano non serve disegnare: col disegno a processore ogni fotogramma costa un secondo. Si riprende subito dopo.
   await p.evaluate(() => { window.disegna = G.renderer.render; G.renderer.render = () => {}; });
   await p.waitForFunction(() => G.foes.some(f => f.key == 'direttore'), null, { timeout: 60000 });

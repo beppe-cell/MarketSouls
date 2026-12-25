@@ -1,11 +1,11 @@
-// Testi, armi, spille, nemici e disposizione del mondo.
+// Testi, armi, spille, nemici e disposizione del mondo. {nome} diventa il nome scelto da chi gioca (src/nome.js).
 export const LORE = {
   intro: [
     'Ipermercato ETERNA. Sempre aperti. Per sempre.',
     'Nel 1998 il Direttore Bonifazi firmò con qualcuno, ai piani alti, il contratto perfetto: a tempo indeterminato. Nessuno lesse la clausola.',
     'Da allora l’orologio segna le 19:55. Mancano cinque minuti alla chiusura. Mancano sempre cinque minuti.',
     'I clienti aspettano in fila da così tanto che hanno dimenticato cosa dovevano comprare. Raccolgono bollini per una pentola che non arriverà. I colleghi sorridono. Hanno imparato a non smettere.',
-    'Tu sei Tobia, matricola 0417. Part-time venti ore. Ne hai fatte sessantamila.',
+    'Tu sei {nome}, matricola 0417. Part-time venti ore. Ne hai fatte sessantamila.',
     'Oggi hai chiesto le ferie.',
   ],
   liberta: [
@@ -17,7 +17,7 @@ export const LORE = {
     'Nessuno timbra l’uscita.',
   ],
   contratto: [
-    'La penna è già calda. Il contratto ha già il tuo nome, scritto con la tua grafia.',
+    'La penna è già calda. Sul contratto c’è già scritto {nome}, con la tua grafia.',
     'La giacca del Direttore ti va larga. Poi, piano piano, ti va giusta.',
     'Le luci si riaccendono tutte insieme. L’orologio torna indietro di un minuto, educatamente.',
     'Convochi Samira in ufficio. Le parli di famiglia, di squadra, di sacrificio. Le parole ti vengono benissimo.',
@@ -59,13 +59,13 @@ export const NOTES = {
   n3: ['Regolamento interno, art. 9', '«Il collaboratore che si ferma è un collaboratore che si domanda. Il collaboratore che si domanda è un ex collaboratore.»'],
   n4: ['Lettera di Ornella', '«Gentile Direttore, sono Dipendente del Mese da trecentotrentasei mesi. Mi chiedevo se fosse previsto un premio.» Risposta, timbrata in rosso: «IL PREMIO È IL MESE.»'],
   n5: ['Contratto di Bonifazi, pag. 41', '«…e l’esercizio non chiuderà finché un Direttore lo dirige. In caso di vacanza della carica, il primo che firma subentra.» La penna è legata al foglio con una catenella.'],
-  n7: ['Fascicolo 0417', '«Carotaggio motivazionale: negativo. Ferie richieste: 1. Ferie concesse: vedi allegato. L’allegato non esiste. Si consiglia di far sorridere il soggetto.» — Dott. F. Righetti'],
+  n7: ['Fascicolo 0417', '«{nome}. Carotaggio motivazionale: negativo. Ferie richieste: 1. Ferie concesse: vedi allegato. L’allegato non esiste. Si consiglia di far sorridere il soggetto.» — Dott. F. Righetti'],
   n8: ['Registro della cella', '«−18,0. −18,4. −19,1. Ore 19:55: −19,55. Il pulsante UOMO IN CELLA suona in Direzione. In Direzione hanno abbassato il volume. Ho contato le mezzene: sono sempre una in più.» — turno del 17/4/98'],
   n6: ['Tessera fedeltà di Gino', 'Bollini raccolti: 11.204. Bollini necessari: 11.205.'],
 };
 export const TALK = {
   samira: {
-    first: ['Tobia. Sei in piedi. Allora le ferie te le hanno negate davvero.', 'Io sono il sindacato. Tutto il sindacato: gli altri li hanno promossi.', 'Bonifazi sta in Direzione, oltre il corridoio di servizio. Ci vuole il Nulla Osta di Righetti, Risorse Umane. E al corridoio si arriva solo col badge di Ornella, alle Casse. Sorride. Tu non fidarti.', 'Per le Casse serve la chiave dei Freschi. Ce l’ha Nando, del Banco Salumi. Un tempo dava via gli assaggi. Adesso affetta e basta.', 'Portami nastro da pacchi e ti rinforzo gli attrezzi. Non si vince da soli, ma ben attrezzati si perde più tardi.'],
+    first: ['{nome}. Sei in piedi. Allora le ferie te le hanno negate davvero.', 'Io sono il sindacato. Tutto il sindacato: gli altri li hanno promossi.', 'Bonifazi sta in Direzione, oltre il corridoio di servizio. Ci vuole il Nulla Osta di Righetti, Risorse Umane. E al corridoio si arriva solo col badge di Ornella, alle Casse. Sorride. Tu non fidarti.', 'Per le Casse serve la chiave dei Freschi. Ce l’ha Nando, del Banco Salumi. Un tempo dava via gli assaggi. Adesso affetta e basta.', 'Portami nastro da pacchi e ti rinforzo gli attrezzi. Non si vince da soli, ma ben attrezzati si perde più tardi.'],
     after: ['Hai battuto Ornella? Vent’anni che le tenevo il posto in mensa.', 'Ora il Nulla Osta: Righetti archivia le persone. Letteralmente. Poi la Direzione. Ascolta: quando Bonifazi cade, non firmare niente. Niente.'],
     idle: ['Nastro da pacchi. Tanto nastro. È così che si tiene insieme questo posto.'],
   },
@@ -137,16 +137,17 @@ export const FOES = {
 };
 
 // Mondo: +x est, +z nord. Le stanze sono rettangoli [x0,x1,z0,z1].
+// tinta: colore delle ombre e delle luci, saturazione, contrasto, quanta aria si vede (aria) e quanta resta a terra (bassa)
 export const ROOMS = {
-  magazzino: { r: [-14, 14, 30, 54], name: 'Magazzino', sub: 'Dove il turno ricomincia', fog: '#1d211f', sky: '#b9c4b8', hi: 1.45, gnd: '#746a58', key: '#ffd9a0', floor: 'cemento', wall: 'lamiera' },
-  corsie: { r: [-26, 26, -14, 29], name: 'Le Corsie', sub: 'Sempre aperti. Per sempre.', fog: '#2a312e', sky: '#dcebe0', hi: 1.55, gnd: '#96907c', key: '#fff1d2', floor: 'piastrelle', wall: 'intonaco' },
-  freschi: { r: [27, 46, -10, 26], name: 'Reparto Freschi', sub: 'La catena del freddo non si spezza', fog: '#1c2c33', sky: '#c0e2ec', hi: 1.5, gnd: '#7d8f92', key: '#d5efff', floor: 'piastrelle', wall: 'maiolica' },
-  cella: { r: [15, 38, 30, 46], name: 'Cella Frigorifera', sub: 'Conservare al fresco, colleghi compresi', fog: '#4a626d', sky: '#c4e2ee', gnd: '#8ea3ab', key: '#d8efff', floor: 'cella', wall: 'pannello', ceil: 'pannello', gelo: .85, nebbia: .058, faro: { p: [31, 3.0, 44.4], c: '#ff2a18', w: 6 } },
-  casse: { r: [-26, 26, -31, -15], name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', hi: 1.45, gnd: '#8f7a5e', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
-  corridoio: { r: [-33, -28, -31, 41], name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#b0b3a6', hi: 1.35, gnd: '#6e6254', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
+  magazzino: { r: [-14, 14, 30, 54], tinta: { ombre: '#8f9a9d', luci: '#fff0da', sat: .92, con: .46 }, name: 'Magazzino', sub: 'Dove il turno ricomincia', fog: '#1d211f', sky: '#b9c4b8', hi: 1.45, gnd: '#746a58', key: '#ffd9a0', floor: 'cemento', wall: 'lamiera' },
+  corsie: { r: [-26, 26, -14, 29], tinta: { ombre: '#929e9a', luci: '#fffaee', sat: .90, con: .46 }, name: 'Le Corsie', sub: 'Sempre aperti. Per sempre.', fog: '#2a312e', sky: '#dcebe0', hi: 1.55, gnd: '#96907c', key: '#fff1d2', floor: 'piastrelle', wall: 'intonaco' },
+  freschi: { r: [27, 46, -10, 26], tinta: { ombre: '#7f9cb0', luci: '#f0f9ff', sat: .92, con: .44, aria: 1.15 }, name: 'Reparto Freschi', sub: 'La catena del freddo non si spezza', fog: '#1c2c33', sky: '#c0e2ec', hi: 1.5, gnd: '#7d8f92', key: '#d5efff', floor: 'piastrelle', wall: 'maiolica' },
+  cella: { r: [15, 38, 30, 46], tinta: { ombre: '#7c98b0', luci: '#e8f4ff', sat: .86, con: .46, aria: 1.5, bassa: 2.4 }, name: 'Cella Frigorifera', sub: 'Conservare al fresco, colleghi compresi', fog: '#4a626d', sky: '#c4e2ee', gnd: '#8ea3ab', key: '#d8efff', floor: 'cella', wall: 'pannello', ceil: 'pannello', gelo: .85, nebbia: .058, faro: { p: [31, 3.0, 44.4], c: '#ff2a18', w: 6 } },
+  casse: { r: [-26, 26, -31, -15], tinta: { ombre: '#8c93a4', luci: '#ffe6bc', sat: .96, con: .46 }, name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', hi: 1.45, gnd: '#8f7a5e', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
+  corridoio: { r: [-33, -28, -31, 41], tinta: { ombre: '#8b939c', luci: '#ffdcac', sat: .86, con: .62, aria: 1.2 }, name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#b0b3a6', hi: 1.35, gnd: '#6e6254', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
   raccordo: { r: [-28, -15, 37, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
-  personale: { r: [-58, -34, 8, 30], name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#262c30', sky: '#c9d5d8', hi: 1.5, gnd: '#8b8d88', key: '#e6efff', floor: 'moquette2', wall: 'intonaco', ceil: 'controsoffitto', quota: 3.9, nebbia: .030 },
-  direzione: { r: [-64, -34, -31, -3], name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#eec49a', hi: 1.7, nebbia: .026, gnd: '#8c5442', key: '#ffb872', floor: 'moquette', wall: 'boiserie' },
+  personale: { r: [-58, -34, 8, 30], tinta: { ombre: '#8a9ab0', luci: '#f4f6ff', sat: .76, con: .44, aria: .8 }, name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#262c30', sky: '#c9d5d8', hi: 1.5, gnd: '#8b8d88', key: '#e6efff', floor: 'moquette2', wall: 'intonaco', ceil: 'controsoffitto', quota: 3.9, nebbia: .030 },
+  direzione: { r: [-64, -34, -31, -3], tinta: { ombre: '#a08084', luci: '#ffdca8', sat: .96, con: .48, aria: 1.2 }, name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#eec49a', hi: 1.7, nebbia: .026, gnd: '#8c5442', key: '#ffb872', floor: 'moquette', wall: 'boiserie' },
 };
 // varchi: rettangolo scavato e, se serve, cosa lo chiude
 export const DOORS = [

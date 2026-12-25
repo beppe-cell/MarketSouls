@@ -65,7 +65,7 @@ export function arreda(w) {
   function foschia(x0, x1, z0, z1) {
     if (q.low) return; const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, r: { value: new T.Vector4(x0, x1, z0, z1) }, sp: light.sp }, vertexShader: 'varying vec3 w; void main(){ vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
       fragmentShader: 'varying vec3 w; uniform float t; uniform vec4 r; uniform sampler2D sp; void main(){ vec2 p = w.xz * .055; float a = texture2D(sp, p + vec2(t * .006, w.y * .3)).r, b = texture2D(sp, p * 1.9 - vec2(t * .009, -t * .004)).r; float e = min(min(w.x - r.x, r.y - w.x), min(w.z - r.z, r.w - w.z)); float d = distance(w, cameraPosition); float v = abs(normalize(w - cameraPosition).y); gl_FragColor = vec4(vec3(.62, .74, .80), smoothstep(.34, .95, a * .6 + b * .6) * .34 * smoothstep(0., 1.5, e) * smoothstep(1.2, 4., d) * smoothstep(24., 12., d) * smoothstep(.0, .22, v)); }' });
-    for (const y of [.22, .62]) { const g = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2), m); g.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); g.renderOrder = 4; root.add(g); } moti.push((dt, t) => { m.uniforms.t.value = t; });
+    for (const y of [.22, .62]) { const g = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-PI / 2), m); g.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); g.renderOrder = 4; root.add(g); } moti.push((dt, t, G) => { m.uniforms.t.value = t; m.visible = !G?.atm?.V; });
   }
   if (ROOMS.cella) cella();
   let fiato = 2; const occhi = new T.Vector3;

@@ -107,7 +107,7 @@ def headmesh(L):
 
 def uniform(L,wear=.0,pants=None,top=None,**k):
     """Divisa: felpa rossa col marchio, pantaloni da lavoro, antinfortunistiche."""
-    P=divisa(L.h,pants=pants,tint=top,wear=wear,**k); L.tr,L.sw=P[0],P[1]; L.o=[L.sw.hi]
+    P=divisa(L.h,pants=pants,tint=top,wear=wear,**k); L.tr,L.sw=P[0],P[1]; L.o=[L.sw.hi]; L.sw.tree=tree(L.sw.hi)
     from scarpe import calzini
     return P+[calzini(L.h)]+safety()
 def sottocollo(L,P,davanti=1.):

@@ -10,7 +10,7 @@ const show = t => { if (I.touch != t) { I.touch = t; document.body.classList.tog
 export function init(cv, onTap) {
   const $ = s => document.querySelector(s), base = $('#stick'), nub = $('#nub'), R = () => base.offsetWidth / 2;
   if (matchMedia('(pointer: coarse)').matches) show(true);
-  addEventListener('keydown', e => { if (e.code == 'Tab' || (e.code == 'Space' && I.on)) e.preventDefault(); if (e.repeat) return; keys.add(e.code); if (e.code.startsWith('Shift')) I.shift = true; show(false); if (KEY[e.code]) press(KEY[e.code]); });
+  addEventListener('keydown', e => { if (e.target.tagName == 'INPUT') return; if (e.code == 'Tab' || (e.code == 'Space' && I.on)) e.preventDefault(); if (e.repeat) return; keys.add(e.code); if (e.code.startsWith('Shift')) I.shift = true; show(false); if (KEY[e.code]) press(KEY[e.code]); });
   addEventListener('keyup', e => { keys.delete(e.code); if (e.code.startsWith('Shift')) I.shift = false; });
   addEventListener('blur', () => { keys.clear(); I.shift = false; I.mb = false; });
   addEventListener('contextmenu', e => { if (I.on) e.preventDefault(); });

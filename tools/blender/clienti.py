@@ -214,12 +214,12 @@ def b_wanda():
     tk=join(TK); 
     def tc(Q,N): s=np.sign(Q[:,0]); u=np.clip(((Q[:,0]-s*.092)/-.15+.5)*419,0,419).astype(int); v=np.clip((.5-(Q[:,1]-1.24)/.30)*419,0,419).astype(int); C=np.where(((N[:,2]<-.6)&(np.abs(Q[:,1]-1.24)<.15))[:,None],im[v,u],lin('#a9a897')); C=np.where((Q[:,1]>1.425)[:,None],lin('#7d1614'),C); return mixc(C,lin('#4a4632'),.55*ss(.05,.35,nz(Q,11)))
     P.append(Piece(tk,620,tc,.4,w=w3,bump=None)); st=[ribbon([L.sw.hi],lambda t,s=s:(s*(.40+t*2.3),1.455-.34*math.sin(math.pi*min(1,t))**.8),.030,.006,n=46,m=4,thick=.003)[0] for s in(1,-1)]; P.append(Piece(join(st),520,fabric('#1d1e20',.3,20),.8,w=near,bump=None))
-    # spazzole rotanti al posto dei piedi
+    # spazzole rotanti al posto dei piedi: ognuna sta tutta dalla sua parte (mai oltre x=0), o i triangoli a cavallo dei due piedi si stirano a ogni passo
     lg=lambda Q:np.where((Q[:,0]>0)[:,None],w_bone('foot_l')(Q),w_bone('foot_r')(Q)); BR=[]; BL=[]
     for s in(1,-1):
-        c=V3(s*.105,0,.02); BL.append(tube([c+V3(0,.055,0),c+V3(0,.085,0),c+V3(0,.10,0)],[.125,.118,.060],n=28,up=(0,0,1)))
-        for i in range(90): a=i*2.399; r=.045+.080*math.sqrt(i/90); BR.append(tube([c+V3(r*math.cos(a),.060,r*math.sin(a)),c+V3((r+.022)*math.cos(a),.004,(r+.022)*math.sin(a))],[.0062,.0075],n=5))
-    P.append(Piece(join(BL),260,rust('#8c1a1b',.5),.45,w=lg,bump=None)); lo=join([tube([V3(s*.105,.060,.02),V3(s*.105,.004,.02)],[.122,.146],n=20,up=(0,0,1)) for s in(1,-1)]); P.append(Piece(join(BR),1,lambda Q,N:mixc(np.tile(lin('#3f5a6a'),(len(Q),1)),lin('#17140f'),ss(.04,.0,Q[:,1])*.8),.9,lo=lo,w=lg,bump=None)); return warp(P,compose(hump(.6,.7,.6),swell(-1,1.2),swell(1,1.2)))
+        c=V3(s*.124,0,.02); BL.append(tube([c+V3(0,.055,0),c+V3(0,.085,0),c+V3(0,.10,0)],[.104,.098,.056],n=36,up=(0,0,1)))
+        for i in range(90): a=i*2.399; r=.036+.062*math.sqrt(i/90); BR.append(tube([c+V3(r*math.cos(a),.060,r*math.sin(a)),c+V3((r+.018)*math.cos(a),.004,(r+.018)*math.sin(a))],[.0062,.0075],n=5))
+    P.append(Piece(join(BL),260,rust('#8c1a1b',.5),.45,w=lg,bump=None)); lo=join([tube([V3(s*.124,.060,.02),V3(s*.124,.004,.02)],[.101,.119],n=26,up=(0,0,1)) for s in(1,-1)]); P.append(Piece(join(BR),1,lambda Q,N:mixc(np.tile(lin('#3f5a6a'),(len(Q),1)),lin('#17140f'),ss(.04,.0,Q[:,1])*.8),.9,lo=lo,w=lg,bump=None)); return warp(P,compose(hump(.6,.7,.6),swell(-1,1.2),swell(1,1.2)))
 def b_ivo():
     """IVO, IL CARRELLISTA: non scende dal muletto dal 1998. Il muletto, da un po', non c'e' piu'."""
     L=Look(('middleage','caucasian','male'),'blue',9,'#3a2a1c',arms=.68,red=.5,bags=.9,stubble=.75,beard='#4a3a2c',seed=62,scalp='#33271d',sex='male',age=.4,weight=.45,muscle=.9,height=.6,morph={**TIRED,'chin/chin-width-incr':.6,'chin/chin-prominent-incr':.4,'nose/nose-hump-incr':.4,'neck/neck-scale-horiz-incr':.5}); eyes_at(L); hv=L.bv(); L.P.append(Cards(L.h,hv,roots(L,260,lambda P:scalp_line(L,P),1),lambda p,n:V3(0,-.4,-.9),.018,'#3a2a1c',width=.010,lift=.2,seg=3,grav=.2,off=(.001,.004),seed=1)); P=cursed(L.flesh(False),.45,.75,.4)+gloves(L.h,'#3a3c40','#17181a')+uniform(L,.35,'#2a2c30',lambda P,N,C:mixc(C,C*V3(.35,.32,.32),.75*ss(.10,.38,nz(P,9,4.)))); P+=wear(L,[lumbar([L.sw.hi],1.0),*kneepads(tree(L.tr.hi))]); near=L.near
