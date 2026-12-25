@@ -6,17 +6,6 @@ from deposito import piani
 N={}
 def pezzo(f): N[f.__name__]=f; return f
 AC='acciaio'; OT='#c49a4a'; MO='#b58a68'; LAM='#a89f8b'; CUO='#8f3a2a'
-def telaio(w,h,pr,c=(0,0,0)):
-    """Cornice a quarantacinque gradi attorno a un vano w x h: pr = profilo [(quanto in fuori dal vano, quanto sporge)]."""
-    v=[];t=[];n=len(pr)
-    for sx,sy in((-1,-1),(1,-1),(1,1),(-1,1)): v+=[(sx*(w/2+a),sy*(h/2+a),b) for a,b in pr]
-    for k in range(4):
-        for i in range(n-1): a,b=k*n+i,((k+1)%4)*n+i; t+=[[a,b+1,b],[a,a+1,b+1]]
-    m=Me(np.array(v,float),t); d=m.norm()[:,2].sum(); m=m if d>0 else Me(m.v,m.t[:,[0,2,1]]); return m.mv(c)
-def bugna(w,h,c,p=.022,b=.07):                                                     # pannello con bugna rilevata: battente, scarpa, campo piano
-    v=[(-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0)]+[(x*(w/2-b),y*(h/2-b),p) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))]; t=[[4,5,6],[4,6,7]]
-    for k in range(4): j=(k+1)%4; t+=[[k,j,4+j],[k,4+j,4+k]]
-    return Me(np.array(v,float),t,ang=8).mv(c)
 def cuscino(w,d,h,g=.35,n=9): # imbottitura: rettangolo gonfio con i bordi tondi, base a y=0
     q=lambda t:math.copysign(abs(t)**.75,t); return fog(lambda u,v:(w/2*q(2*u-1),h*(max(0,(1-abs(2*u-1)**6))*max(0,(1-abs(2*v-1)**6)))**g,-d/2*q(2*v-1)),n,n,0,80)
 def capitonne(w,h,nx,ny,p=.055,k=(24,20),bordo=.10):
@@ -42,15 +31,15 @@ def scrivania():
 def monitor():
     """Vecchio monitor a tubo con tastiera, mouse e filo; schermo acceso. Origine sul piano della scrivania, guarda +Z."""
     A=Pezzo(False,fit=9,raggi=28,R=.35); c='#b9b09a'; A(est([(-.20,0),(.02,0),(.06,.02),(.06,.32),(.02,.34),(-.05,.34),(-.21,.27),(-.23,.05)],.36,(0,.05,-.10),(0,-90,0),.012),'vernice',c,1.1,1.); A(tor([(.10,0),(.11,.012),(.06,.03),(.05,.06),(0,.06)],18,(0,0,-.14)),'vernice',c,1.1); A(telaio(.285,.215,[(0,-.012),(.004,.0),(.030,.004),(.036,-.004)],(0,.225,-.036)),'vernice',c,1.1); A(sca(.29,.22,.004,(0,.225,-.047),0),'vernice','#0e1412',.1); A(st('schermo',.275,.206,(0,.225,-.044)),'led'); A(cil(.006,.006,8,(.14,.075,-.036),(90,0,0)),'vernice','#58d060',.3); A([sca(.12,.004,.006,(0,.394,-.16-.03*i),.001) for i in range(3)],'vernice','#2a2620')
-    A(sca(.44,.022,.15,(0,.012,.17),.006,(3,0,0)),'vernice',c,1.1); A([sca(.0215,.010,.019,(-.198+.0265*i,.027+.0012*j,.215-.024*j),.003,(3,0,0)) for i in range(16) for j in range(5) if not(j==0 and 4<i<11)]+[sca(.18,.010,.019,(-.01,.027,.215),.003,(3,0,0))],'vernice','#cfc7b2',1.1,0); A(cuscino(.058,.10,.030,n=6).mv((.31,.002,.18),(0,-8,0)),'vernice',c); A(fil([(.31,.012,.13),(.33,.006,.02),(.24,.004,-.10),(.10,.01,-.20)],.0025,4),'vernice',c); return A
+    A(sca(.44,.022,.15,(0,.012,.17),.006,(3,0,0)),'vernice',c,1.1); A([sca(.0215,.010,.019,(-.198+.0265*i,.027+.0012*j,.215-.024*j),0,(3,0,0)) for i in range(16) for j in range(5) if not(j==0 and 4<i<11)]+[sca(.18,.010,.019,(-.01,.027,.215),.003,(3,0,0))],'vernice','#cfc7b2',1.1,0); A(cuscino(.058,.10,.030,n=6).mv((.31,.002,.18),(0,-8,0)),'vernice',c); A(fil([(.31,.012,.13),(.33,.006,.02),(.24,.004,-.10),(.10,.01,-.20)],.0025,4),'vernice',c); return A
 def cassettiera(ap):
     A=Pezzo(fit=.5,raggi=32,R=.6); c='#6f7a74'; A([sca(.47,1.32,.61,(0,.66,-.01),.006)],'vernice',c,1.,1.6); g=np.random.RandomState(3+ap)
     for i in range(4):
-        y=.19+i*.32; o=(.42 if ap and i==2 else .16 if ap and i==0 else g.uniform(0,.012)); A(sca(.445,.305,.020,(0,y,.306+o),.005),'vernice',c,1.,1.7); A(sca(.12,.018,.022,(0,y+.01,.326+o),.006),AC); A(sca(.10,.045,.004,(0,y+.075,.318+o),.001),AC); A(sca(.086,.034,.002,(0,y+.075,.3205+o),0),'vernice','#efe8d2'); A(cil(.009,.006,10,(.17,y+.11,.318+o),(90,0,0)),AC)
+        y=.19+i*.32; o=(.42 if ap and i==2 else .16 if ap and i==0 else g.uniform(0,.012)); A(sca(.445,.305,.020,(0,y,.306+o),.005),'vernice',c,1.,1.7); A(sca(.12,.018,.022,(0,y+.01,.326+o),.004),AC); A(sca(.10,.045,.004,(0,y+.075,.318+o),0),AC); A(sca(.086,.034,.002,(0,y+.075,.3205+o),0),'vernice','#efe8d2'); A(cil(.009,.006,10,(.17,y+.11,.318+o),(90,0,0)),AC)
         if o>.1:
             A([sca(.012,.20,o,(s*.21,y-.04,.30+o/2),0) for s in(-1,1)]+[sca(.42,.01,o,(0,y-.14,.30+o/2),0)],'vernice',c)
-            for k in range(int(o/.022)): A(sca(.36,.22+g.uniform(-.02,.03),.012,(g.normal(0,.008),y-.01+g.uniform(0,.03),.305+k*.021),.001,(g.normal(-4,4),0,g.normal(0,1.2))),'cartone',('#e8d49c','#d8b878','#c9d0b0','#e0a890')[g.randint(4)],1.,0)
-    for i in range(5): A(sca(.30,.022,.22,(g.normal(0,.01),1.332+i*.022,g.normal(0,.01)),.002,(0,g.normal(0,8),0)),'cartone',('#e8d49c','#d8b878')[i%2],1.,0)
+            for k in range(int(o/.022)): A(sca(.36,.22+g.uniform(-.02,.03),.012,(g.normal(0,.008),y-.01+g.uniform(0,.03),.305+k*.021),0,(g.normal(-4,4),0,g.normal(0,1.2))),'cartone',('#e8d49c','#d8b878','#c9d0b0','#e0a890')[g.randint(4)],1.,0)
+    for i in range(5): A(sca(.30,.022,.22,(g.normal(0,.01),1.332+i*.022,g.normal(0,.01)),0,(0,g.normal(0,8),0)),'cartone',('#e8d49c','#d8b878')[i%2],1.,0)
     return A
 @pezzo
 def archivio(): return cassettiera(0)
@@ -65,12 +54,12 @@ def faldoni():
         while x<.40:
             w=.078 if g.rand()<.7 else .05
             if g.rand()<.12: x+=g.uniform(.05,.16); continue
-            r=g.normal(0,1.2)+(7 if g.rand()<.10 else 0); yy=y+(-(x)*math.tan(math.radians(4)) if i==3 else 0); c=C[g.randint(6)]; P[c].append(sca(w-.004,.315,.285,(x+w/2,yy+.16,.165),.003,(0,0,-r))); W.append((x+w/2,yy+.20,.3090)); F.append((x+w/2,yy+.065,.3090)); x+=w+.002
+            r=g.normal(0,1.2)+(7 if g.rand()<.10 else 0); yy=y+(-(x)*math.tan(math.radians(4)) if i==3 else 0); c=C[g.randint(6)]; P[c].append(sca(w-.004,.315,.285,(x+w/2,yy+.16,.165),0,(0,0,-r))); W.append((x+w/2,yy+.20,.3090)); F.append((x+w/2,yy+.065,.3090)); x+=w+.002
     for c in C: A(P[c],'vernice',c,1.4,.6)
     A(piani(W,.040,.11),'vernice','#eae2ca',1.4,0,occ=False); A(piani([(x,y+.02-k*.018,z+.0008) for x,y,z in W for k in range(3)],.028,.004),'vernice','#2a2622',1.4,0,occ=False); A(piani(F,.022,.022),'vernice','#0c0c0d',occ=False); return A
 def carte(h,s): 
     A=Pezzo(fit=9,raggi=22,R=.4); g=np.random.RandomState(s); y=0; x=z=a=0
-    while y<h: t=g.uniform(.012,.045); x+=g.normal(0,.010); z+=g.normal(0,.010); a+=g.normal(0,5); A(sca(.225+g.normal(0,.008),t,.31,(x,y+t/2,z),.0015,(0,a,0)),*(('cartone',('#e8d49c','#d8b878','#cda070')[g.randint(3)]) if g.rand()<.45 else ('vernice',('#e6e0ce','#dcd4bc')[g.randint(2)])),1.4,0,.6); y+=t
+    while y<h: t=g.uniform(.012,.045); x+=g.normal(0,.010); z+=g.normal(0,.010); a+=g.normal(0,5); A(sca(.225+g.normal(0,.008),t,.31,(x,y+t/2,z),0,(0,a,0)),*(('cartone',('#e8d49c','#d8b878','#cda070')[g.randint(3)]) if g.rand()<.45 else ('vernice',('#e6e0ce','#dcd4bc')[g.randint(2)])),1.4,0,.6); y+=t
     A(st('foglio',.21,.29,(x,y+.001,z),(-90,0,a)),'stampe'); return A
 N['carte_a']=lambda:carte(.34,1); N['carte_b']=lambda:carte(.78,2); N['carte_c']=lambda:carte(1.25,5)
 @pezzo

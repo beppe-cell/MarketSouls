@@ -1,9 +1,13 @@
 // Tre versioni della stessa maglia (tools/optimize.mjs): vertici in comune, indici diversi. Da vicino la fitta, da lontano le leggere.
+import { BufferAttribute } from 'three';
 export function lods(root) {
   const base = {}, far = []; root.traverse(o => { if (!o.isMesh) return; const m = /^LOD(\d)/.exec(o.name); if (m) far.push([+m[1], o]); else base[o.material.name] ??= o; });
   for (const [l, o] of far) { const b = base[o.material.name]; o.removeFromParent(); if (!b) continue; const L = b.geometry.userData.lod ??= [b.geometry]; L[l] = o.geometry; o.geometry.userData.lod = L; }
+  // L'ombra usa la versione dopo: i suoi indici stanno in coda a quelli della maglia, si cambia solo l'intervallo da disegnare
+  for (const k in base) { const L = base[k].geometry.userData.lod; if (!L) continue; const I = L.map(g => g.index.array); L.forEach((g, i) => { const a = I[i], b = I[Math.min(i + 1, L.length - 1)]; if (a == b) return; const T_ = Math.max(a.BYTES_PER_ELEMENT, b.BYTES_PER_ELEMENT) > 2 ? Uint32Array : Uint16Array, t = new T_(a.length + b.length); t.set(a); t.set(b, a.length); g.setIndex(new BufferAttribute(t, 1)); g.setDrawRange(0, a.length); g.userData.ombra = [a.length, b.length]; }); }
   return root;
 }
+export const ombraLieve = m => { m.onBeforeShadow = () => { const o = m.geometry.userData.ombra; if (o) m.geometry.setDrawRange(o[0], o[1]); }; m.onAfterShadow = () => { const o = m.geometry.userData.ombra; if (o) m.geometry.setDrawRange(0, o[0]); }; };
 const EDGE = [240, 85]; // altezza in pixel sotto cui si passa alla versione dopo
 export function level(px, now) { let l = 0; for (let i = 0; i < EDGE.length; i++) if (px < EDGE[i] * (now > i ? 1.12 : 1)) l = i + 1; return l; }
 export function detail(meshes, l) { for (const m of meshes) { const L = m.geometry.userData.lod; if (L) m.geometry = L[Math.min(l, L.length - 1)]; } }

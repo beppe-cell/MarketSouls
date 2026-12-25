@@ -41,6 +41,24 @@ Valgono per ogni modello, stanza e meccanica.
 
 Il passo 5 dura circa 6 minuti di calcolo a personaggio. Un difetto si corregge nel passo che lo ha creato, non a valle.
 
+## 2 bis. Catena di una stanza
+
+| # | Passo | Dove |
+|---|---|---|
+| 1 | Riferimenti e misure vere di ogni attrezzatura, citati | ricerca |
+| 2 | Pezzi modellati: smussi, viti, usura. Origine a terra al centro, fronte +Z | `tools/blender/{ambiente,merce,negozio,vendita,deposito,uffici}.py` |
+| 3 | Cottura di occlusione, usura e sporco nei vertici: `python tools/blender/ambiente.py [nomi]` | `assets/ambiente.bin` |
+| 4 | Superfici fotografate CC0: `python tools/superfici.py [nomi]` | `assets/sup` |
+| 5 | Disposizione, ingombri (`block`), ombre semplici (`ombre`), luci | `src/reparti.js`, `src/arredo.js` |
+| 6 | Foto (`vista.cjs`), pesi (`pesi.cjs`, `conta.cjs`), posti liberi (`posti.cjs`), limiti (`bilancio.cjs`) | `tools/test` |
+
+Regole imparate:
+- Un pezzo che si ripete accostato si dichiara con `Pezzo(fila=(asse, passo))`, altrimenti l'occlusione lascia una macchia a ogni modulo.
+- Chi si ripete molto ha una versione leggera `nome_l` e passa da `Schiere`.
+- Un mobile pesante o a filo di muro non fa ombra da solo: si usa `{ lieve: 1 }` o l'elenco `SENZA`, più una scatola in `ombre`.
+- Oltre una porta si disegna solo ciò che il vano lascia vedere. Ante e stipiti appartengono a tutte e due le stanze.
+- Smussi sotto il millimetro non si vedono e costano quattro volte i triangoli.
+
 ## 3. Cancelli
 
 | Cosa | Limite | Oggi | Strumento |
@@ -51,9 +69,10 @@ Il passo 5 dura circa 6 minuti di calcolo a personaggio. Un difetto si corregge 
 | Vestiti: fotogramma peggiore | 4% | 3,94% | come sopra |
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
-| Chiamate di disegno per fotogramma | 300 | 261 | `tools/test/bilancio.cjs` |
-| Triangoli per fotogramma | 800 mila | 705 mila | come sopra |
-| Scaricato prima del titolo | 20 MB | 17,4 MB | come sopra |
+| Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
+| Chiamate di disegno per fotogramma, 11 vedute | 300 | 211 | `tools/test/bilancio.cjs` |
+| Triangoli per fotogramma | 800 mila | 749 mila | come sopra |
+| Scaricato prima del titolo | 20 MB | 18,0 MB | come sopra |
 | Fluidità su telefono vero | 30 al secondo | **mai misurata** | prova dell'utente |
 
 Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato.
@@ -70,7 +89,8 @@ Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato
 Un giro completo a qualità finale: magazzino, corsie, freschi, primo mini boss, chiave, serranda.
 - [ ] Clienti: umarell, vedova, volantinaio, gattara, anguria, assaggiatore.
 - [ ] Scaffalista, Wanda e Nando con divisa, mani e prese nuove.
-- [ ] Cella frigorifera e scorciatoia verso il magazzino ([mappa](MAPPA.md)).
+- [x] Cella frigorifera e scorciatoia verso il magazzino ([mappa](MAPPA.md)).
+- [x] Ambienti modellati in tutte le zone già aperte: magazzino, corsie, freschi, cella, casse, corridoio, personale, direzione.
 - [ ] Nemici che puniscono chi beve il caffè vicino. Attacchi ritardati.
 
 Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e difficoltà.
@@ -89,7 +109,7 @@ Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e
 - [ ] Partite intere sul telefono, correzione dei difetti.
 
 ### Fase 4. Uscita
-- [ ] Crediti e licenze (MakeHuman CC0, Quaternius CC0, suoni), README, pagina pubblica.
+- [ ] Crediti e licenze (MakeHuman CC0, Quaternius CC0, ambientCG CC0, Poly Haven CC0, suoni), README, pagina pubblica.
 
 ## 5. Ordine di lavoro nella fase 1
 

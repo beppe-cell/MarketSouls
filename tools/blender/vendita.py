@@ -121,7 +121,13 @@ def isola_gelo():
     A=Pezzo(fila=(2,2.0),fit=.7,raggi=34,R=.7); L=2.0; W=1.65; w=W/2
     pr=[(-w+.10,.10),(w-.10,.10),(w-.04,.16),(w,.34),(w,.505),(w,.635),(w,.80),(w-.035,.86),(w-.12,.86),(w-.14,.82),(w-.16,.34),(-w+.16,.34),(-w+.14,.82),(-w+.12,.86),(-w+.035,.86),(-w,.80),(-w,.735),(-w,.605),(-w,.34),(-w+.04,.16)]; A(est(pr,L-.006,(0,0,0),(0,0,0),.008),'vernice',BL,.85,1.4)
     A(sca(W-.24,.10,L,(0,.05,0),.003),'vernice',NE,1.3); A([est([(0,0),(.030,.012),(.040,.05),(.030,.088),(0,.10)],L,(w-.004,.52,0)),est([(0,0),(.030,.012),(.040,.05),(.030,.088),(0,.10)],L,(-w+.004,.62,0),(0,0,180))],'vernice',RO,1.); A(sca(.05,.60,L-.01,(0,.60,0),.006),'vernice',BL); A(sca(.14,.05,L,(0,.93,0),.008),AC); A([sca(.035,.030,L,(s*(w-.075),.872,0),.005) for s in(-1,1)],AC)
-    g=np.random.RandomState(14); o=K.Q(); T=['pizza','soffici','minestrone_g','bastoncini','spinaci','gelato','patate','lasagne_g']
+    A([sca(.62,.24,.008,(s*.38,.70,-L/2+.03+(L-.06)/4*b),.002) for s in(-1,1) for b in(1,2,3)],'zinco')
+    A([fog(lambda u,v,s=s:(s*(.05+.62*u),.50+.03*math.sin(u*9+v*13)+.03*math.sin(v*21),-L/2+.02+(L-.04)*v),8,14,ang=80) if s>0 else fog(lambda u,v:(-.67+.62*u,.50+.03*math.sin(u*9+v*13)+.03*math.sin(v*21),-L/2+.02+(L-.04)*v),8,14,ang=80) for s in(-1,1)],'neve',occ=False)
+    P=A.P[-1]; A.P[-1]=(P[0] if P[0].norm()[:,1].sum()>0 else Me(P[0].v,P[0].t[:,[0,2,1]],None,P[0].uv[:,[0,2,1]],80),*P[1:])
+    A([fog(lambda u,v,s=s,z=z,h=h:(s*(.07+.66*u),.955-.075*u**2.2+h,z+(.5*L-.02)*v),7,2) for s in(-1,1) for z,h in((-L/2+.01,0),(.01,.012))],'plastica','#000000'); A([sca(.012,.016,L/2-.03,(s*.725,.888,z),.003) for s in(-1,1) for z in(-L/4,L/4)],AC); A([sca(.60,.016,.016,(s*.40,.945,z),.003,(0,0,-s*4)) for s in(-1,1) for z in(-L/2+.012,-.002,L/2-.012)],AC); return A
+def _merce_vasca(l):
+    """Surgelati alla rinfusa dentro la vasca; da lontano (l) solo lo strato in cima."""
+    A=Pezzo(False,fit=9 if l else .7,raggi=22,R=.4); L=2.0; g=np.random.RandomState(14); o=K.Q(); T=['pizza','soffici','minestrone_g','bastoncini','spinaci','gelato','patate','lasagne_g']
     for s in(-1,1):
         cz=-L/2+.03
         for b in range(4):
@@ -129,12 +135,14 @@ def isola_gelo():
             for i in range(4):
                 for k in range(3):
                     if g.rand()<.12: continue
-                    y=.60+.045*k+g.uniform(0,.03); x=s*(.14+.145*i+g.normal(0,.01)); f='busta' if n in('minestrone_g','patate','spinaci') else 'conf'
-                    for m,t in (K.busta(n,.22,.22,.06,1 if k<2 else 0,g) if f=='busta' else K.conf(n,.21,.21,.040,1 if k<2 else 0,g)): o.add(m.mv((0,-.11,0)).mv((x,y,cz+dz*(b+.5)+g.normal(0,.03)),(-82+g.normal(0,7),(0 if s>0 else 180)+g.normal(0,12),0)),t)
-            A(sca(.62,.24,.008,(s*.38,.70,cz+dz*(b+1)),.002),'zinco') if b<3 else None
-    o.metti(A); A([fog(lambda u,v,s=s:(s*(.05+.62*u),.50+.03*math.sin(u*9+v*13)+.03*math.sin(v*21),-L/2+.02+(L-.04)*v),8,14,ang=80) if s>0 else fog(lambda u,v:(-.67+.62*u,.50+.03*math.sin(u*9+v*13)+.03*math.sin(v*21),-L/2+.02+(L-.04)*v),8,14,ang=80) for s in(-1,1)],'neve',occ=False)
-    P=A.P[-1]; A.P[-1]=(P[0] if P[0].norm()[:,1].sum()>0 else Me(P[0].v,P[0].t[:,[0,2,1]],None,P[0].uv[:,[0,2,1]],80),*P[1:])
-    A([fog(lambda u,v,s=s,z=z,h=h:(s*(.07+.66*u),.955-.075*u**2.2+h,z+(.5*L-.02)*v),7,2) for s in(-1,1) for z,h in((-L/2+.01,0),(.01,.012))],'plastica','#000000'); A([sca(.012,.016,L/2-.03,(s*.725,.888,z),.003) for s in(-1,1) for z in(-L/4,L/4)],AC); A([sca(.60,.016,.016,(s*.40,.945,z),.003,(0,0,-s*4)) for s in(-1,1) for z in(-L/2+.012,-.002,L/2-.012)],AC); return A
+                    y=.60+.045*k+g.uniform(0,.03); x=s*(.14+.145*i+g.normal(0,.01)); f='busta' if n in('minestrone_g','patate','spinaci') else 'conf'; r=(-82+g.normal(0,7),(0 if s>0 else 180)+g.normal(0,12),0); q=g.normal(0,.03)
+                    if l and k<2: continue
+                    for m,t in (K.busta(n,.22,.22,.06,1 if l or k<2 else 0,g) if f=='busta' else K.conf(n,.21,.21,.040,1 if l or k<2 else 0,g)): o.add(m.mv((0,-.11,0)).mv((x,y,cz+dz*(b+.5)+q),r),t)
+    o.metti(A); return A
+@pezzo
+def isola_merce(): return _merce_vasca(0)
+@pezzo
+def isola_merce_l(): return _merce_vasca(1)
 @pezzo
 def isola_testa():
     """Chiusura dell'isola: spalla rossa con griglia motore. Guarda +Z."""

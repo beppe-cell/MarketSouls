@@ -1,5 +1,5 @@
 // Vedute degli ambienti nel gioco vero, senza personaggi. uso: node tools/test/vista.cjs nome "x,y,z>x,y,z:fov" ... ; immagini in tools/test/foto/.
-// HUD=1 lascia i comandi; GENTE=1 lascia i personaggi; Q=bassa prova la grafica da telefono.
+// HUD=1 lascia i comandi; GENTE=1 lascia i personaggi; Q=bassa prova la grafica da telefono; APERTE=1 apre tutte le porte.
 const fs = require('fs'), { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -8,6 +8,7 @@ const fs = require('fs'), { chromium } = require('playwright');
   if (process.env.Q) await p.addInitScript(q => localStorage.setItem('marketsouls.opt', JSON.stringify({ vol: .8, sens: 1, q })), process.env.Q);
   await p.goto(process.env.URL ?? 'http://127.0.0.1:5199/'); await p.waitForFunction(() => window.G?.player && /Timbra/.test(document.body.innerText), { timeout: 120000 });
   await p.addStyleTag({ content: process.env.HUD ? '' : 'body>*:not(#c):not(:has(#c)),#title,#hud,#menu,#pad,#say{opacity:0!important}' });
+  if (process.env.APERTE) await p.evaluate(() => { for (const k in G.world.doors) G.world.setDoor(k, true, true); });
   const [, , nome, ...V] = process.argv; fs.mkdirSync(__dirname + '/foto', { recursive: true }); let i = 0;
   for (const v of V) {
     const [a, r] = v.split('>'), [t, fov] = r.split(':'), A = a.split(',').map(Number), B = t.split(',').map(Number);

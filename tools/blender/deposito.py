@@ -159,8 +159,8 @@ def panca():
 @pezzo
 def tubi_muro():
     """Fascio di tubi a parete, 2,4 m lungo X: mandata coibentata, due tubi d'acciaio, guaina, staffe e flange. Schiena a z=0, y=0 il centro del fascio."""
-    A=Pezzo(False,fit=.8,raggi=26,R=.5); w=1.2; A(fil([(-w,.18,.17),(w,.18,.17)],.095,14,cap=False),'vernice','#9aa09c',1.3,.6); A([cil(.0975,.03,14,(x,.18,.17),(0,0,90)) for x in(-.9,.1)],'zinco'); A(fil([(-w,-.05,.12),(w,-.05,.12)],.040,10,cap=False),'vernice','#7a2a20',1.,1.); A(fil([(-w,-.19,.10),(w,-.19,.10)],.030,10,cap=False),'vernice','#4d6a72',1.,1.); A([cil(.072,.018,12,(.5+q,-.05,.12),(0,0,90)) for q in(-.012,.012)],'vernice','#7a2a20'); A([cil(.008,.05,5,(.5,-.05+.056*math.cos(a),.12+.056*math.sin(a)),(0,0,90)) for a in np.arange(4)*np.pi/2+.4],'zinco')
-    for x in(-.7,.7): A([sca(.04,.62,.02,(x,-.0,.012),.003)]+[sca(.04,.012,.24,(x,y,.12),.002) for y in(.075,-.098,-.228)],'zinco')
+    A=Pezzo(False,fit=9,raggi=24,R=.5); w=1.2; A(fil([(-w,.18,.17),(w,.18,.17)],.095,12,cap=False),'vernice','#9aa09c',1.3,.6); A([cil(.0975,.03,12,(x,.18,.17),(0,0,90)) for x in(-.9,.1)],'zinco'); A(fil([(-w,-.05,.12),(w,-.05,.12)],.040,8,cap=False),'vernice','#7a2a20',1.,1.); A(fil([(-w,-.19,.10),(w,-.19,.10)],.030,8,cap=False),'vernice','#4d6a72',1.,1.); A([cil(.072,.018,10,(.5+q,-.05,.12),(0,0,90)) for q in(-.012,.012)],'vernice','#7a2a20'); A([cil(.008,.05,5,(.5,-.05+.056*math.cos(a),.12+.056*math.sin(a)),(0,0,90)) for a in np.arange(4)*np.pi/2+.4],'zinco')
+    for x in(-.7,.7): A([sca(.04,.62,.02,(x,-.0,.012),0)]+[sca(.04,.012,.24,(x,y,.12),0) for y in(.075,-.098,-.228)],'zinco')
     A(fil([(-w,-.27,.03),(-.4,-.275,.03),(.3,-.262,.03),(w,-.27,.03)],.012,6,cap=False),'vernice',GO,1.4); return A
 @pezzo
 def valvole():
@@ -178,6 +178,34 @@ def porta_rei():
     """Porta tagliafuoco chiusa, 1,2 x 2,15 con maniglione, oblo' retinato, cerniere e strisciate di carrello. Schiena a z=0."""
     A=Pezzo(fit=.45,raggi=32,R=.6); T_='#7f8b86'; A([sca(.09,2.2,.12,(s*.645,1.1,.06),.006) for s in(-1,1)]+[sca(1.38,.09,.12,(0,2.20,.06),.006)],'vernice','#4b5250',1.,1.6); A(sca(1.19,2.14,.055,(0,1.08,.045),.004),'vernice',T_,1.,1.6); A(sca(1.12,.32,.004,(0,.20,.0745),.001),AC); A(sca(.36,.36,.02,(.0,1.66,.076),.006),'vernice','#4b5250'); A(sca(.29,.29,.006,(0,1.66,.085),.001),'vernice','#0d1417',.12,0,0); A([sca(.0015,.29,.001,(x,1.66,.0885),0) for x in np.arange(-.12,.13,.03)]+[sca(.29,.0015,.001,(0,1.66+x,.0885),0) for x in np.arange(-.12,.13,.03)],'zinco',occ=False)
     A([sca(.07,.12,.08,(s*.46,1.02,.11),.012) for s in(-1,1)],'vernice',NE); A(fil([(-.46,1.02,.155),(.46,1.02,.155)],.018,10),'vernice',RO,.8,1.5); A([cil(.016,.13,10,(-.60,y,.09)) for y in(.35,1.85)],'zinco'); A([st('uscita',.36,.18,(0,2.0,.0745)),st('uomo',.30,.15,(0,1.34,.0745))],'stampe'); return A
+bul=lambda c,r=.009,h=.007,rot=(0,0,0):cil(r,h,6,c,rot,.0012)
+def _anta(s):
+    """Battente tagliafuoco 1,81 x 2,93, spesso 62 mm: cardini nell'origine, si estende verso s*X. +Z lato a spingere col maniglione, -Z leva e chiudiporta."""
+    A=Pezzo(fit=.6,raggi=30,R=.5); R_='#8a2620'; X=lambda x:s*x; A(sca(1.81,2.93,.062,(X(.905),1.485,0),.005),'vernice',R_,1.,1.7)
+    for z in(-1,1):
+        q=(0,0 if z>0 else 180,0); f=z*.031
+        A([telaio(w,h,[(0,-.004),(.006,.010),(.030,.010),(.036,-.004)],(0,0,0)).mv((0,0,0),q).mv((X(cx),cy,f)) for w,h,cx,cy in((1.52,.52,.905,.72),(.98,1.42,.64,1.98))],'vernice',R_,1.,1.6)
+        A(sca(1.72,.34,.003,(X(.905),.20,f+z*.0015),.001),AC,'#c9cdcc',1.2,1.); A([bul((X(x),y,f+z*.003),.006,.004,(z*90,0,0)) for x in(.08,.50,.905,1.31,1.73) for y in(.055,.345)],AC,occ=False)
+        A(telaio(.32,.92,[(0,-.004),(.004,.020),(.034,.020),(.042,-.004)],(0,0,0)).mv((0,0,0),q).mv((X(1.46),1.88,f)),'vernice','#3d4341',.9,1.4); A(sca(.32,.92,.004,(X(1.46),1.88,f+z*.001),0),'vernice','#0d1417',.12,0,0)
+        A([sca(.0016,.92,.001,(X(1.46+x),1.88,f+z*.0035),0) for x in np.arange(-.135,.14,.045)]+[sca(.32,.0016,.001,(X(1.46),1.88+y,f+z*.0035),0) for y in np.arange(-.42,.43,.07)],'zinco',occ=False)
+    A(sca(1.80,.035,.012,(X(.905),.024,.036),.002),'vernice',GO,1.5); A([cil(.015,.17,10,(0,y,-.026)) for y in(.32,1.50,2.66)],'zinco')
+    A([sca(.075,.17,.075,(X(x),1.0,.068),.012) for x in(.20,1.62)],'vernice',NE,.9); A(fil([(X(.20),1.0,.135),(X(1.62),1.0,.135)],.019,12),AC); A([sca(.055,.05,.07,(X(x),1.0,.118),.010) for x in(.20,1.62)],'vernice',NE,.9); A(sca(.09,.09,.05,(X(1.62),1.0,.10),.012),'vernice',RO,.8)
+    A(sca(.048,.25,.009,(X(1.72),1.02,-.035),.003),AC); A(fil([(X(1.72),1.06,-.036),(X(1.72),1.06,-.078),(X(1.70),1.06,-.088),(X(1.585),1.055,-.088)],.010,8),AC); A(cil(.011,.012,10,(X(1.72),.955,-.040),(90,0,0)),AC)
+    A(sca(.27,.062,.048,(X(.34),2.80,-.055),.008),'vernice','#8d928e',.9); A([cil(.012,.03,10,(X(.40),2.80-.045,-.055)),*[sca(.30,.007,.020,(X(.40+.13),2.75,-.062),.002,(0,s*6,0))]],'zinco')
+    A(st('uscita',.40,.20,(X(.64),1.62,.0325)),'stampe'); return A
+@pezzo
+def anta_sx(): return _anta(1)
+@pezzo
+def anta_dx(): return _anta(-1)
+@pezzo
+def telaio_tf():
+    """Telaio in lamiera per la porta a due battenti nel vano da 4 m, alto 3,2, con soglia e guarnizione."""
+    A=Pezzo(fit=.5,raggi=30,R=.5); c='#4b5250'; A([sca(.165,3.2,.17,(s*1.9175,1.6,0),.008) for s in(-1,1)]+[sca(3.68,.24,.17,(0,3.08,0),.008)],'vernice',c,1.,1.6); A([sca(.022,2.96,.03,(s*1.826,1.48,.050),.002) for s in(-1,1)]+[sca(3.66,.022,.03,(0,2.965,.050),.002)],'vernice',GO,1.4)
+    A(sca(3.67,.006,.17,(0,.003,0),.001),AC,'#b9bdbb',1.2,1.); A([bul((s*1.9175,y,.085),.007,.005,(90,0,0)) for s in(-1,1) for y in(.4,1.2,2.0,2.8)],'zinco'); return A
+@pezzo
+def lettore():
+    """Lettore di cartellini: scatola, feritoia, spia rossa, tubo che sale. Schiena a z=0, centro nell'origine."""
+    A=Pezzo(False,fit=9,raggi=26,R=.3); A(sca(.13,.20,.045,(0,0,.0225),.008),'vernice','#2f3335',.9,1.4); A(sca(.095,.012,.010,(0,-.045,.046),.002),'vernice','#0c0d0e'); A(sca(.10,.055,.004,(0,.045,.046),.001),'vernice','#8a2620'); A(cil(.007,.008,10,(.042,.082,.047),(90,0,0)),'rossa'); A(fil([(0,.10,.018),(0,2.7,.018)],.011,8,cap=False),'zinco'); A([sca(.05,.02,.026,(0,y,.013),.003) for y in(.6,1.5,2.3)],'zinco'); return A
 @pezzo
 def carrello_pulizie():
     """Carrello delle pulizie: secchi, strizzatore, sacco giallo, mocio, flaconi."""

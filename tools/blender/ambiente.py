@@ -89,20 +89,20 @@ def tenda():
 def scaffale_filo():
     """Scaffale a filo cromato 1,25 x .52 x 1,9 m: montanti, quattro ripiani a traliccio, piedini."""
     A=Pezzo(fit=9,raggi=20); W,Q=1.25,.52
-    A([fil([(sx*W/2,.05,sz*Q/2),(sx*W/2,1.90,sz*Q/2)],.0127,10) for sx in(-1,1) for sz in(-1,1)],'acciaio'); A([cil(.022,.05,10,(sx*W/2,.027,sz*Q/2)) for sx in(-1,1) for sz in(-1,1)],'vernice',GO,1.6); A([cil(.015,.012,10,(sx*W/2,1.905,sz*Q/2)) for sx in(-1,1) for sz in(-1,1)],'vernice',GO)
+    A([fil([(sx*W/2,.05,sz*Q/2),(sx*W/2,1.90,sz*Q/2)],.0127,8) for sx in(-1,1) for sz in(-1,1)],'acciaio'); A([cil(.022,.05,8,(sx*W/2,.027,sz*Q/2)) for sx in(-1,1) for sz in(-1,1)],'vernice',GO,1.6); A([cil(.015,.012,8,(sx*W/2,1.905,sz*Q/2)) for sx in(-1,1) for sz in(-1,1)],'vernice',GO)
     for y in(.24,.78,1.32,1.84):
         for sz in(-1,1): z=sz*Q/2; A([fil([(-W/2,y,z),(W/2,y,z)],.0042,4,cap=False),fil([(-W/2,y-.034,z),(W/2,y-.034,z)],.0042,4,cap=False),fil([(x,y-(.034 if i%2 else 0),z) for i,x in enumerate(np.linspace(-W/2+.02,W/2-.02,21))],.0024,3,cap=False)],'acciaio')
         for sx in(-1,1): A([fil([(sx*W/2,y,-Q/2),(sx*W/2,y,Q/2)],.0042,4,cap=False),fil([(sx*W/2,y-.034,-Q/2),(sx*W/2,y-.034,Q/2)],.0042,4,cap=False)],'acciaio')
-        A([fil([(-W/2,y+.003,z),(W/2,y+.003,z)],.0023,3,cap=False) for z in np.linspace(-Q/2+.03,Q/2-.03,13)]+[fil([(x,y-.002,-Q/2),(x,y-.002,Q/2)],.0032,3,cap=False) for x in(-W/4,0,W/4)],'acciaio'); A([cil(.0185,.045,10,(sx*W/2,y-.017,sz*Q/2)) for sx in(-1,1) for sz in(-1,1)],'vernice',GO)
+        A([fil([(-W/2,y+.003,z),(W/2,y+.003,z)],.0023,3,cap=False) for z in np.linspace(-Q/2+.03,Q/2-.03,13)]+[fil([(x,y-.002,-Q/2),(x,y-.002,Q/2)],.0032,3,cap=False) for x in(-W/4,0,W/4)],'acciaio'); A([cil(.0185,.045,8,(sx*W/2,y-.017,sz*Q/2),(0,0,0),0) for sx in(-1,1) for sz in(-1,1)],'vernice',GO)
     return A
-def cassa(A,c=(0,0,0),r=0,ti='#8a2420',vuota=True):
+def cassa(A,c=(0,0,0),r=0,ti='#8a2420',vuota=True,sm=1):
     """Cassa E2 per la carne: 600x400x200, nervature, quattro maniglie aperte."""
-    W,Q,H,t=.60,.40,.20,.006; L=[sca(W-.05,.008,Q-.05,(0,.012,0),.002)]
+    W,Q,H,t=.60,.40,.20,.006; L=[sca(W-.05,.008,Q-.05,(0,.012,0),0)]
     for s in(-1,1):
-        L+=[sca(W-.03,H-.035,t,(0,H/2+.004,s*(Q/2-.018)),.002,(s*-3,0,0))]
+        L+=[sca(W-.03,H-.035,t,(0,H/2+.004,s*(Q/2-.018)),0,(s*-3,0,0))]
         for a,b,h,y in((-.21,.13,H-.035,H/2),(.21,.13,H-.035,H/2),(0,.30,.045,.035),(0,.30,.030,.168)): L.append(sca(t,h,b if abs(a)>.1 else .30,(s*(W/2-.018),y+.004,a*.7),0,(0,0,s*3)))
         L+=[sca(.010,.150,.010,(x,.095,s*(Q/2-.010)),0) for x in(-.27,-.18,-.09,0,.09,.18,.27)]+[sca(W,.014,.016,(0,.075,s*(Q/2-.010)),0)]
-        L+=[sca(W,.026,.018,(0,H-.013,s*(Q/2-.009)),.004),sca(.018,.026,Q,(s*(W/2-.009),H-.013,0),.004)]+[sca(.022,H-.03,.022,(s*(W/2-.016),H/2,z*(Q/2-.016)),.005) for z in(-1,1)]
+        L+=[sca(W,.026,.018,(0,H-.013,s*(Q/2-.009)),.004*sm),sca(.018,.026,Q,(s*(W/2-.009),H-.013,0),.004*sm)]+[sca(.022,H-.03,.022,(s*(W/2-.016),H/2,z*(Q/2-.016)),.005*sm) for z in(-1,1)]
     A(un(L).mv(c,(0,r,0)),'vernice',ti,1.15,.7); A(st('eterna_v',.16,.10,V3(*c)+eu((0,r,0))@V3(0,.115,Q/2-.003),(0,r,0)),'stampe')
 @pezzo
 def cassa_e2(): A=Pezzo(fit=9); cassa(A); return A
@@ -110,7 +110,7 @@ def cassa_e2(): A=Pezzo(fit=9); cassa(A); return A
 def casse_e2():
     """Pila storta di casse."""
     A=Pezzo(fit=9); g=np.random.RandomState(6)
-    for i in range(6): cassa(A,(g.uniform(-.012,.012),i*.186,g.uniform(-.012,.012)),g.uniform(-3,3),['#8a2420','#8a2420','#b8b4a4','#8a2420','#3d5f7c','#8a2420'][i])
+    for i in range(6): cassa(A,(g.uniform(-.012,.012),i*.186,g.uniform(-.012,.012)),g.uniform(-3,3),['#8a2420','#8a2420','#b8b4a4','#8a2420','#3d5f7c','#8a2420'][i],sm=i==5)
     return A
 def scatolone(A,w,h,d,c=(0,0,0),r=0,ad=(),aperta=False,ti='#ffffff',seed=0):
     """Scatola di cartone: pareti un po' gonfie, falde con la fessura, nastro lucido, stampe."""

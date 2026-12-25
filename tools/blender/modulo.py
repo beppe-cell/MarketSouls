@@ -101,6 +101,17 @@ def fog(fn,nu,nv,sp=0.,ang=60,uvm=None):
     if sp: n=np.zeros_like(P); q=m.norm(); [np.add.at(n,m.t[:,i],q) for i in range(3)]; n/=np.linalg.norm(n,axis=1)[:,None]+1e-9; m=un([m,Me(P-n*sp,m.t[:,[0,2,1]],None,m.uv[:,[0,2,1]],ang)])
     return m
 ST=json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'..','src','stampe.json')))
+def telaio(w,h,pr,c=(0,0,0)):
+    """Cornice a quarantacinque gradi attorno a un vano w x h: pr = profilo [(quanto in fuori dal vano, quanto sporge)]."""
+    v=[];t=[];n=len(pr)
+    for sx,sy in((-1,-1),(1,-1),(1,1),(-1,1)): v+=[(sx*(w/2+a),sy*(h/2+a),b) for a,b in pr]
+    for k in range(4):
+        for i in range(n-1): a,b=k*n+i,((k+1)%4)*n+i; t+=[[a,b+1,b],[a,a+1,b+1]]
+    m=Me(np.array(v,float),t); d=m.norm()[:,2].sum(); m=m if d>0 else Me(m.v,m.t[:,[0,2,1]]); return m.mv(c)
+def bugna(w,h,c,p=.022,b=.07):                                                     # pannello con bugna rilevata: battente, scarpa, campo piano
+    v=[(-w/2,-h/2,0),(w/2,-h/2,0),(w/2,h/2,0),(-w/2,h/2,0)]+[(x*(w/2-b),y*(h/2-b),p) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))]; t=[[4,5,6],[4,6,7]]
+    for k in range(4): j=(k+1)%4; t+=[[k,j,4+j],[k,4+j,4+k]]
+    return Me(np.array(v,float),t,ang=8).mv(c)
 def st(nome,w,h,c,r=(0,0,0),u=(0,1)):
     """Adesivo: rettangolo piatto rivolto a +Z con la figura `nome` di src/stampe.json."""
     x,y,a,b=[q/2048 for q in ST[nome][:4]]; x0,x1=x+a*u[0],x+a*u[1]; v=V3(-1,-1,0)*V3(w/2,h/2,1),V3(1,-1,0)*V3(w/2,h/2,1),V3(1,1,0)*V3(w/2,h/2,1),V3(-1,1,0)*V3(w/2,h/2,1); q=[[x0,y+b],[x1,y+b],[x1,y],[x0,y]]; return Me(v,[[0,1,2],[0,2,3]],None,[[q[0],q[1],q[2]],[q[0],q[2],q[3]]]).mv(c,r)
