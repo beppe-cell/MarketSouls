@@ -21,7 +21,7 @@ const MOVE = `
 // lo strato esterno vince sulla profondita' di quanto sta staccato dalle gambe, e cio' che a riposo sta coperto arretra (kit.py, profondita): i lembi sovrapposti non si bucano, la gola non buca il colletto
 const DEPTH = `
 #ifdef USE_SKINNING
-float zz = _cloth.w * .06 - _cloth.z * uArr; if (zz != 0.) { vec4 b = projectionMatrix * (mvPosition + vec4(0., 0., zz, 0.)); gl_Position.z = b.z / b.w * gl_Position.w; }
+float zz = _cloth.w * .06 - mod(floor(_cloth.z * 255. + .5), 8.) * uArr; if (zz != 0.) { vec4 b = projectionMatrix * (mvPosition + vec4(0., 0., zz, 0.)); gl_Position.z = b.z / b.w * gl_Position.w; }
 #endif`;
 // trama in millimetri veri: proiezione sui tre piani nella posa di riposo, con le maniche raddrizzate; niente salti alle cuciture della texture
 const TRAMA_VERT = '\nvarying vec3 vRest, vRestN, vTx, vTy;';

@@ -342,7 +342,7 @@ def gloves(h,col='#6b6a62',palm='#24262a',cut_=.735):
     q=np.array(ARM); c=[float(np.interp(.72,q[:,0],q[:,k])) for k in(2,3,4)]; cf=mirx(tube([(.672,c[0],c[1]),(.722,c[0],c[1]),(.742,c[0],c[1]),(.760,c[0],c[1])],[c[2]+.004,c[2]+.010,c[2]+.009,c[2]+.013],n=20,smooth=8)); return [p,Piece(cf,260,lambda P,N:mixc(np.tile(a,(len(P),1)),lin('#8c1a1b'),(np.abs(np.abs(P[:,0])-.728)<.004)*1.)*(1-.25*(np.sin(np.abs(P[:,0])*900)>.3))[:,None],.9)]
 def kneepads(T,h='#17181b'):
     x=float(np.interp(.505,np.array(LEG)[::-1,0],np.array(LEG)[::-1,1])); L=[];S=[]
-    for s in(1,-1): L.append(patch(T,(s*x,.505,0),(0,0,-1),.052,.078,.002,.020,n=20,round_=.5)[0]); S+=[tube([(s*x+.088*math.cos(a),yy,-.012+.092*math.sin(a)) for a in np.linspace(0,2*np.pi,19)],.007,n=6,flat=.3,up=(0,1,0)) for yy in(.468,.545)]
+    for s in(1,-1): L.append(patch(T,(s*x,.505,0),(0,0,-1),.052,.078,.002,.020,n=20,round_=.5)[0]); S+=[tube([(s*max(.013,x+.088*math.cos(a)),yy,-.012+.092*math.sin(a)) for a in np.linspace(0,2*np.pi,19)],.007,n=6,flat=.3,up=(0,1,0)) for yy in(.468,.545)]
     o=join(L); displace(o,lambda P:.0025*(np.abs(np.sin(P[:,1]*120))>.35)); return [Piece(o,300,fabric(h,.3,20),.55,bump=(200,.2)),Piece(join(S),420,flat('#1d1e20'),.8,bump=None)]
 def lumbar(objs,y=1.02,h='#1c1d20'):
     """Fascia lombare da magazziniere, con bretelle elastiche e velcro."""

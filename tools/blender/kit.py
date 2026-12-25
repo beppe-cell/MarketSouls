@@ -186,12 +186,12 @@ def loosen(p,top,bot,amp):
     """Quanto il lembo oscilla in gioco: zero a quota top, amp metri a quota bot."""
     p.loose=(top,bot,amp); return p
 def clothattr(p,v,w=None,i=0):
-    """x: quanto ondeggia; y: tipo di tessuto; z: quanto arretra in profondita' (255 = 4 cm); w: distanza da tenere dalle gambe (0 = nessuna spinta)."""
+    """x: quanto ondeggia; y: tipo di tessuto; z: ordine dello strato (5 bit alti) e quanto arretra in profondita' (3 bit bassi, 7 = 3,5 cm); w: distanza da tenere dalle gambe (0 = nessuna spinta)."""
     c=np.zeros((len(v),4),np.uint8); l=getattr(p,'loose',None)
     if l: c[:,0]=np.clip(ss(l[0],l[1],v[:,1])*l[2]/.25*255,0,255)
     if p.bump and p.rough>=.6 and not getattr(p,'image',None): c[:,1]=(getattr(p,'fab',None) or FAB.get(p.bump[0],0))*60
     elif p.kind=='body' and getattr(p,'image',None): c[:,1]=20
-    if hasattr(p,'prof'): c[:,2]=np.clip(p.prof[1][p.prof[0].query(v)[1]]/.04*255,0,255)
+    c[:,2]=min(31,i)*8+(np.clip(np.round(p.prof[1][p.prof[0].query(v)[1]]/.035*7),0,7).astype(np.uint8) if hasattr(p,'prof') else 0)
     sc_=getattr(p,'scosta',0)
     if sc_ and w is not None: from glb import BN; arm=w[:,[k for k,b in enumerate(BN) if b.startswith(('upperarm','lowerarm','hand','clavicle'))]].sum(1); c[:,3]=np.where((arm<.15)&(v[:,1]<1.02),np.clip(sc_/.04*255,1,255),0)
     return c
@@ -450,7 +450,7 @@ def bake(name,pieces,size=2048,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.use_denoising=False; sc.render.bake.margin=0; sc.render.bake.use_selected_to_active=True; sc.render.bake.use_clear=False; sc.view_settings.view_transform='Standard'
     for p in pieces+hairs: (paint(p) if p.kind!='hair' else None); bind(p)
     strati([p for p in pieces if p.kind=='body']); EX=dict(gambe=gambe(pieces),strati=[p.nome for p in pieces]) if skinned and any(getattr(p,'scosta',0) for p in pieces) else None
-    if skinned: EX=dict(EX or {},arretra=1)
+    if skinned: EX=dict(EX or {},arretra=2)
     if skinned: stringi([p for p in pieces if p.kind=='body'])
     if EX and 'gambe' in EX: rientra([p for p in pieces if p.kind=='body'])
     if skinned: profondita([p for p in pieces if p.kind=='body'])

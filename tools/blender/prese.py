@@ -136,7 +136,7 @@ def risolvi(h,o,campo,verbo=True):
     for c,tilt,av,giu,g,R in prove[:3]: tot,G,costi=mano_(g,R,2); fini.append((tot+giu*300,tilt,av,giu,g,R,G,costi))
     tot,tilt,av,giu,g,R,G,costi=min(fini,key=lambda q:q[0]); X=h.pelle(G,np.arange(len(h.P))); Q=(X-g)@R; d=np.array([campo.segno(p) if np.abs(p).max()<.07 else .05 for p in Q]); N=normali(X,h.F); urti={}
     for n in range(1,6):                         # controllo finale fra dita e palmo, con la posa completa
-        for m,i in [(0,pal)]+[(m,h.E[m]) for m in range(1,n)]: k=E[n]['v'][E[n]['lib'][m]]; dd,ii=cKDTree(X[i]).query(X[k]); s_=((X[k]-X[i][ii])*N[i][ii]).sum(1); s_=np.where(dd<.010,s_,1); urti[n,m]=(int((s_<-.0004).sum()),max(0,-s_.min())*1000)
+        for m,i in [(0,pal)]+[(m,h.E[m]) for m in range(1,n)]: k=E[n]['v'][E[n]['lib'][m]]; dd,ii=cKDTree(X[i]).query(X[k]); s_=((X[k]-X[i][ii])*N[i][ii]).sum(1); s_=np.where(dd<.010,s_,1); urti[n,m]=(int((s_<-.0004).sum()),max(0,-s_.min(initial=0))*1000)
     if verbo:
         if 'PROVE' in os.environ: np.savez(os.environ['PROVE']+f'/{h.nome}_{o}_{h.lato}.npz',X=Q,F=h.F,P=campo.P,O=campo.F,D=h.dito)
         print(f'  {o}: costo {tot:.1f}  inclinazione {tilt}  avanti {av}  distacco {giu*1000:.0f} mm  raggio {r*1000:.0f} mm  pelle dentro: punti {int((d<-.0002).sum())}, massimo {max(0,-d.min())*1000:.2f} mm')

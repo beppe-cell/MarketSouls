@@ -1,6 +1,6 @@
 """Controllo delle compenetrazioni: python tools/blender/compenetra.py nome [...] [--ott]   (--ott: modelli alleggeriti)
 
-Per ogni clip prende i punti degli strati interni coperti in posa di riposo e conta quelli che escono dallo strato che li copriva."""
+Per ogni clip prende i punti degli strati interni coperti in posa di riposo e conta quelli che escono dallo strato che li copriva piu' di quanto arretrano in profondita' nel gioco (kit.py, profondita): sotto quella soglia non si vedono."""
 import sys,os,json,struct,math
 sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')); sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -35,7 +35,7 @@ class Modello:
     spalle=True; gobba=0.; passo=0.
     def __init__(s,f):
         s.passo=float(os.path.basename(f)[:-4] in VACUI); s.gonna=os.path.basename(f)[:-4] in('pensionata','bigodini','vedova','gattara'); s.j,d=leggi(f); j=s.j; s.n=j['nodes']; s.par={c:i for i,n in enumerate(s.n) for c in n.get('children',[])}; s.ix={n.get('name'):i for i,n in enumerate(s.n)}; m=next(m for m in j['meshes'] for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); p=next(p for p in m['primitives'] if j['materials'][p['material']]['name']=='body'); a=p['attributes']; sk=j['skins'][0]; s.J=sk['joints']; s.I=acc(j,d,sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float)
-        s.P=acc(j,d,a['POSITION']).astype(float); s.N=acc(j,d,a['NORMAL']).astype(float); s.ji=acc(j,d,a['JOINTS_0']).astype(int); s.w=acc(j,d,a['WEIGHTS_0']).astype(float); s.w/=s.w.sum(1)[:,None]; s.F=acc(j,d,p['indices']).reshape(-1,3).astype(int); c=acc(j,d,a['_CLOTH']).astype(float); c=c/255 if c.max()>1 else c; s.C=c; s.strato=np.round(c[:,2]*25.5).astype(int); s.gambe(); s.cor=acc(j,d,a['_COR'])[:,:3]*2.5 if '_COR' in a and '--lineare' not in sys.argv else None
+        s.P=acc(j,d,a['POSITION']).astype(float); s.N=acc(j,d,a['NORMAL']).astype(float); s.ji=acc(j,d,a['JOINTS_0']).astype(int); s.w=acc(j,d,a['WEIGHTS_0']).astype(float); s.w/=s.w.sum(1)[:,None]; s.F=acc(j,d,p['indices']).reshape(-1,3).astype(int); c=acc(j,d,a['_CLOTH']).astype(float); c=c/255 if c.max()>1 else c; s.C=c; z=np.round(c[:,2]*255).astype(int); due=j['meshes'][0].get('extras',{}).get('arretra')==2; s.strato=z//8 if due else np.round(z/10).astype(int); s.arr=z%8*.005 if due else z*0.; s.gambe(); s.cor=acc(j,d,a['_COR'])[:,:3]*2.5 if '_COR' in a and '--lineare' not in sys.argv else None
     def mondo(s,pose=None):
         M={}; R=[]; pose=dict(pose or {})
         if pose and s.spalle:                    # spalle rilassate, come src/shoulders.js
@@ -146,12 +146,12 @@ def prova(n,ott=False,spinta=True,verbo=True):
                     h=b.ray_cast(Vector(P[v]+N[v]*.0008),Vector(N[v]),.12)
                     if h[0] is not None: continue
                     h=b.ray_cast(Vector(P[v]),Vector(-N[v]),.05)
-                    if h[0] is not None and np.dot(h[1],N[v])>.2 and h[3]>.0015: bad.append((v,h[3]))
+                    if h[0] is not None and np.dot(h[1],N[v])>.2 and h[3]>.0015+m.arr[v]: bad.append((v,h[3]))
             for a,(fi,k) in E.items():
                 b=albero(P,k); c_=P[fi].mean(1); u=N[fi].mean(1); u/=np.linalg.norm(u,axis=1)[:,None]+1e-9; tot+=len(fi)
                 for i in range(len(fi)):
                     h=b.ray_cast(Vector(c_[i]),Vector(u[i]),.035)
-                    if h[0] is not None and np.dot(h[1],u[i])>.35 and h[3]>.001: bad.append((fi[i,0],h[3]))
+                    if h[0] is not None and np.dot(h[1],u[i])>.35 and h[3]>.001+m.arr[k[h[2]]].min(): bad.append((fi[i,0],h[3]))
             z=np.array([P0[v] for v,_ in bad]).reshape(-1,3); out[c,t]=len(bad)/max(1,tot); 
             if verbo and len(bad)/max(1,tot)>.004: q=np.array([S[v] for v,_ in bad]); u=np.bincount(q); s_=u.argmax(); zz=z[q==s_]; print(f'  {c}@{t}: {len(bad)}/{tot} ({100*len(bad)/max(1,tot):.1f}%) max {1000*max(x for _,x in bad):.0f} mm, {m.nomi[s_] if s_<len(m.nomi) else s_}: {u[s_]} punti vicino a',np.round(np.median(zz,0),2))
     print(n,'tri',len(m.F),'coperti',int(cop.sum()),'media %.2f%% peggiore %.2f%% (%s)'%(100*np.mean(list(out.values())),100*max(out.values()),max(out,key=out.get)),'raggi gamba',[round(r,3) for *_,r in m.L] if m.L else None,flush=True); return out
