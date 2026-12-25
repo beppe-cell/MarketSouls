@@ -266,16 +266,19 @@ def blocco():
     for i in range(len(pr)-1):
         for j in range(n): l=(j+1)%n; t+=[[i*n+j,(i+1)*n+l,i*n+l],[i*n+j,(i+1)*n+j,(i+1)*n+l]]
     v=np.array(v); t=np.array(t); ok=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1)>1e-9; A(Me(v,t[ok],ang=80),'gelida',occ=False); return A
+# ------------------------------------------------------------------ altri reparti
+import merce,negozio,vendita,deposito,uffici
+for _m in(merce,negozio,vendita,deposito,uffici): _m.registra(D)
 # ------------------------------------------------------------------ uso
 def fai(n):
     import time,traceback; t=time.time()
     try: p=D[n]().cuoci(); return n,p,time.time()-t
     except Exception: return n,None,traceback.format_exc()[-700:]
 if __name__=='__main__':
-    R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); C=f'{R}/assets/hi/pezzi'; os.makedirs(C,exist_ok=True); L=sys.argv[1:] or list(D); tot={}
+    R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); C=f'{R}/assets/hi/pezzi'; os.makedirs(C,exist_ok=True); L=[n for n in D if any(__import__('fnmatch').fnmatch(n,a) for a in sys.argv[1:])] or list(D); tot={}
     with cf.ProcessPoolExecutor(4) as ex:
         for f in cf.as_completed([ex.submit(fai,n) for n in L]): 
             n,p,t=f.result()
             if p is None: print('ERRORE',n,t,flush=True); continue
-            pickle.dump(p,open(f'{C}/{n}.pkl','wb')); print(f"{n}: {sum(len(q[5]) for q in p.values())} triangoli, {sum(len(q[0]) for q in p.values())} vertici, {t:.1f} s",flush=True)
+            pickle.dump(p,open(f'{C}/{n}.pkl','wb')); (len(L)<60 or n[:2]!='f_') and print(f"{n}: {sum(len(q[5]) for q in p.values())} triangoli, {sum(len(q[0]) for q in p.values())} vertici, {t:.1f} s",flush=True)
     T={n:pickle.load(open(f'{C}/{n}.pkl','rb')) for n in D if os.path.exists(f'{C}/{n}.pkl')}; scrivi(T,f'{R}/assets/ambiente.bin'); print(len(T),'pezzi',os.path.getsize(f'{R}/assets/ambiente.bin')//1024,'KB')

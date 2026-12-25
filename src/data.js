@@ -138,15 +138,15 @@ export const FOES = {
 
 // Mondo: +x est, +z nord. Le stanze sono rettangoli [x0,x1,z0,z1].
 export const ROOMS = {
-  magazzino: { r: [-14, 14, 30, 54], name: 'Magazzino', sub: 'Dove il turno ricomincia', fog: '#1d211f', sky: '#aebbb0', gnd: '#3a342b', key: '#ffd9a0', floor: 'cemento', wall: 'lamiera' },
-  corsie: { r: [-26, 26, -14, 29], name: 'Le Corsie', sub: 'Sempre aperti. Per sempre.', fog: '#2a312e', sky: '#d6e6da', gnd: '#5a5647', key: '#fff1d2', floor: 'piastrelle', wall: 'intonaco' },
-  freschi: { r: [27, 46, -10, 26], name: 'Reparto Freschi', sub: 'La catena del freddo non si spezza', fog: '#1c2c33', sky: '#b4dbe6', gnd: '#39474a', key: '#d5efff', floor: 'piastrelle', wall: 'maiolica' },
+  magazzino: { r: [-14, 14, 30, 54], name: 'Magazzino', sub: 'Dove il turno ricomincia', fog: '#1d211f', sky: '#b9c4b8', hi: 1.45, gnd: '#746a58', key: '#ffd9a0', floor: 'cemento', wall: 'lamiera' },
+  corsie: { r: [-26, 26, -14, 29], name: 'Le Corsie', sub: 'Sempre aperti. Per sempre.', fog: '#2a312e', sky: '#dcebe0', hi: 1.55, gnd: '#96907c', key: '#fff1d2', floor: 'piastrelle', wall: 'intonaco' },
+  freschi: { r: [27, 46, -10, 26], name: 'Reparto Freschi', sub: 'La catena del freddo non si spezza', fog: '#1c2c33', sky: '#c0e2ec', hi: 1.5, gnd: '#7d8f92', key: '#d5efff', floor: 'piastrelle', wall: 'maiolica' },
   cella: { r: [15, 38, 30, 46], name: 'Cella Frigorifera', sub: 'Conservare al fresco, colleghi compresi', fog: '#4a626d', sky: '#c4e2ee', gnd: '#8ea3ab', key: '#d8efff', floor: 'cella', wall: 'pannello', ceil: 'pannello', gelo: .85, nebbia: .058, faro: { p: [31, 3.0, 44.4], c: '#ff2a18', w: 6 } },
-  casse: { r: [-26, 26, -31, -15], name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', gnd: '#5b4634', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
-  corridoio: { r: [-33, -28, -31, 41], name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#a3a79a', gnd: '#322b26', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
+  casse: { r: [-26, 26, -31, -15], name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', hi: 1.45, gnd: '#8f7a5e', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
+  corridoio: { r: [-33, -28, -31, 41], name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#b0b3a6', hi: 1.35, gnd: '#6e6254', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
   raccordo: { r: [-28, -15, 37, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
-  personale: { r: [-58, -34, 8, 30], name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#20262b', sky: '#c4d2d6', gnd: '#3d4040', key: '#e6efff', floor: 'moquette2', wall: 'intonaco' },
-  direzione: { r: [-64, -34, -31, -3], name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#e8b98a', gnd: '#4a2018', key: '#ffb872', floor: 'moquette', wall: 'boiserie' },
+  personale: { r: [-58, -34, 8, 30], name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#262c30', sky: '#c9d5d8', hi: 1.5, gnd: '#8b8d88', key: '#e6efff', floor: 'moquette2', wall: 'intonaco', ceil: 'controsoffitto', quota: 3.9, nebbia: .030 },
+  direzione: { r: [-64, -34, -31, -3], name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#eec49a', hi: 1.7, nebbia: .026, gnd: '#8c5442', key: '#ffb872', floor: 'moquette', wall: 'boiserie' },
 };
 // varchi: rettangolo scavato e, se serve, cosa lo chiude
 export const DOORS = [
@@ -170,7 +170,7 @@ export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
   ['pensionato', 24.4, 34.8, 1.2], ['bigodini', 21.6, 42.3, .5], ['reclamo', 35.2, 42.4, 3.7], ['pensionata', 34.6, 34.8, 2.4], ['scaffalista', 18.8, 33.2, 1.6],
   ['nando', 36.5, -6.6, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
-  ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 18, -18, -1.6], ['scaffalista', -29.5, 24, 3.1],
+  ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
   ['ivo', -30.5, 36, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
   ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1 } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1 } }], ['direttore', -55, -17, 1.57, { boss: true }],
 ];

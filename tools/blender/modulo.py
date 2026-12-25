@@ -129,21 +129,23 @@ def spezza(m,L):
     return m
 def srgb(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])
 TRASP=('plastica','stampe','led','luce','rossa','gelida','velo')
-class Pezzo:
-    def __init__(s,terra=True,fit=.55,raggi=36,R=.7): s.P=[]; s.terra=terra; s.fit=fit; s.raggi=raggi; s.R=R
+class Pezzo:   # fila=(asse,passo): il pezzo si ripete accostato, l'occlusione conta anche i vicini
+    def __init__(s,terra=True,fit=.55,raggi=36,R=.7,fila=None): s.fila=fila; s.P=[]; s.terra=terra; s.fit=fit; s.raggi=raggi; s.R=R
     def __call__(s,m,mat,tinta='#ffffff',ruv=1.,us=1.,sp=1.,occ=True,fit=None):
         m=un(m) if isinstance(m,list) else m; s.P.append((m,mat,tinta,ruv,us,sp,occ,fit)); return s
     def cuoci(s):
         """Normali pesate, occlusione, usura, sporco; restituisce {materiale: (p,n,uv,aux,col,idx)}."""
         Q=[]; VV=[];FF=[];o=0
         for m,mat,ti,ruv,us,sp,occ,fit in s.P:
-            m=spezza(m,fit or s.fit) if mat not in('stampe','led','rossa','luce') else m; Q.append(m)
+            m=spezza(m,fit or s.fit) if mat not in('stampe','led','rossa','luce','prodotti','ombra') else m; Q.append(m)
             if occ and mat not in TRASP: VV.append(m.v); FF.append(m.t+o); o+=len(m.v)
         V=np.concatenate(VV or [np.zeros((3,3))]); F=np.concatenate(FF or [np.array([[0,1,2]])])
+        if s.fila: k=len(V); d=np.zeros(3); d[s.fila[0]]=s.fila[1]; V=np.concatenate([V,V+d,V-d]); F=np.concatenate([F,F+k,F+2*k])
         if s.terra: k=len(V); a,b=V.min(0)-3,V.max(0)+3; V=np.concatenate([V,[[a[0],-.002,a[2]],[b[0],-.002,a[2]],[b[0],-.002,b[2]],[a[0],-.002,b[2]]]]); F=np.concatenate([F,[[k,k+2,k+1],[k,k+3,k+2]]])
         T=BVHTree.FromPolygons([Vector(p) for p in V],F.tolist()); out={}
         g=np.random.RandomState(1); u,w=(np.arange(s.raggi)+.5)/s.raggi,(np.arange(s.raggi)*.618034)%1; D0=np.stack([np.sqrt(u)*np.cos(2*np.pi*w),np.sqrt(u)*np.sin(2*np.pi*w),np.sqrt(1-u)],1)
         for m,(_,mat,ti,ruv,us,sp,occ,fit) in zip(Q,s.P):
+            if mat=='ombra': continue                                 # solo per fare ombra: non finisce nel gioco
             fn=m.norm(); A=np.linalg.norm(fn,axis=1); un_=fn/np.maximum(A,1e-14)[:,None]; inc=[[] for _ in m.v]
             for i,f in enumerate(m.t): [inc[k].append(i) for k in f]
             ca=math.cos(math.radians(m.ang)); N=np.zeros((len(m.t),3,3))
@@ -181,5 +183,5 @@ def scrivi(D,path):
         J[n]=[]
         for m,(v,nn,uv,aux,col,ix) in p.items():
             o=v.min(0); s=np.maximum(np.ptp(v,0),1e-6); us=max(1e-3,float(np.abs(uv).max())); big=len(v)>65535
-            J[n].append(dict(m=m,v=len(v),t=len(ix),o=np.round(o,5).tolist(),s=np.round(s,5).tolist(),us=round(us,5),big=int(big),p=raw(np.round((v-o)/s*65535).astype(np.uint16)),n=raw(np.round(nn*127).astype(np.int8)),u=raw(np.round(uv/us*32767).astype(np.int16)),a=raw(np.round(aux*255).astype(np.uint8)),k=raw(np.round(np.sqrt(lineare(col))*255).astype(np.uint8)),i=raw(ix.astype(np.uint32 if big else np.uint16))))
+            J[n].append(dict(m=m,v=len(v),t=len(ix),o=np.round(o,5).tolist(),s=np.round(s,5).tolist(),us=round(us,5),big=int(big),p=raw(np.round((v-o)/s*65535).astype(np.uint16)),n=raw(np.round(nn*127).astype(np.int8)),u=raw(np.round(uv/us*32767).astype(np.int16)),a=raw(np.round(np.clip(aux,0,1)*255).astype(np.uint8)),k=raw(np.round(np.sqrt(lineare(col))*255).astype(np.uint8)),i=raw(ix.astype(np.uint32 if big else np.uint16))))
     j=json.dumps(J,separators=(',',':')).encode(); open(path,'wb').write(struct.pack('<I',len(j))+j+b'\0'*(-len(j)%4)+bytes(B))

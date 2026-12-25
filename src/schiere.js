@@ -1,0 +1,28 @@
+// Scaffali a campate: ogni pezzo e ogni fila di merce sta una volta sola in memoria, e tutto cio' che ha lo stesso materiale parte in una chiamata sola (BatchedMesh). A ogni passo si disegnano solo le campate nella visuale,
+// rivolte verso la telecamera e non coperte dalla nebbia: da vicino la versione fitta, da lontano la leggera (nome_l).
+import * as T from 'three';
+import { pezzo } from './superfici.js';
+const Y = new T.Vector3(0, 1, 0), U = new T.Vector3(1, 1, 1), A = new T.Vector3;
+export class Schiere {
+  constructor(root, bag, low) { Object.assign(this, { root, bag, low, B: [], tipi: {}, px: 1e9, pz: 0, py: 0, st: '' }); }
+  // campata: elenco di [nome, x, y, z] nel suo riferimento, fronte +Z
+  campata(stanza, x, z, ry, pezzi, o = {}) {
+    const q = new T.Quaternion().setFromAxisAngle(Y, ry), c = Math.cos(ry), s = Math.sin(ry), k = o.k ?? 1, L = [];
+    for (const [n, a, b, d] of pezzi) { if (!pezzo(n)) continue; const M = new T.Matrix4().compose(new T.Vector3(x + a * k * c + d * s, b, z - a * k * s + d * c), q, k == 1 && !o.kz ? U : new T.Vector3(k, 1, o.kz ?? 1)); L.push([n, M]); for (const t of [n, n + '_l']) if (pezzo(t)) (this.tipi[t] ??= { n: 0, m: null }).n++; }
+    this.B.push({ x, z, nx: s, nz: c, stanza, L, due: o.due });
+  }
+  crea() {
+    const per = new Map; // materiale -> maglie di tutti i pezzi che lo usano
+    for (const n in this.tipi) { const R = new T.Group, B = new this.bag.constructor; B.pezzo(n, 0, 0, 0); B.fondi(R, this.bag.cotti, () => false); this.tipi[n].g = R.children.map(c => { const v = per.get(c.material) ?? { g: [], n: 0, v: 0, i: 0 }; per.set(c.material, v); v.g.push(c.geometry); v.n += this.tipi[n].n; v.v += c.geometry.attributes.position.count; v.i += c.geometry.index.count; return [c.material, c.geometry]; }); }
+    for (const [m, v] of per) { const b = v.b = new T.BatchedMesh(v.n, v.v, v.i, m); b.perObjectFrustumCulled = b.sortObjects = b.frustumCulled = false; b.receiveShadow = true; b.name = 'schiere'; b.userData.stanza = ''; this.root.add(b); }
+    for (const n in this.tipi) { this.tipi[n].id = this.tipi[n].g.map(([m, g]) => [per.get(m).b, per.get(m).b.addGeometry(g)]); for (const [, g] of this.tipi[n].g) g.dispose(); delete this.tipi[n].g; }
+    for (const b of this.B) { b.st = 0; const copia = (n, M) => this.tipi[n].id.map(([q, g]) => { const k = q.addInstance(g); q.setMatrixAt(k, M); q.setVisibleAt(k, false); return [q, k]; }); b.V = []; b.F = []; b.S = []; for (const [n, M] of b.L) { if (this.tipi[n + '_l']) { b.V.push(...copia(n, M)); b.F.push(...copia(n + '_l', M)); } else b.S.push(...copia(n, M)); } delete b.L; }
+  }
+  aggiorna(cam, stanze) {
+    cam.getWorldDirection(A); const l = Math.hypot(A.x, A.z) || 1, fx = A.x / l, fz = A.z / l, yaw = Math.atan2(fx, fz), P = cam.position, st = Object.keys(stanze).filter(k => stanze[k]).join();
+    if (Math.hypot(P.x - this.px, P.z - this.pz) < .22 && Math.abs(Math.atan2(Math.sin(yaw - this.py), Math.cos(yaw - this.py))) < .05 && st == this.st) return; this.px = P.x; this.pz = P.z; this.py = yaw; this.st = st;
+    const vicino = this.low ? 4.6 : 7, mezzo = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + .10, cm = Math.cos(Math.min(1.5, mezzo)), vedi = (L, v) => { for (const [q, k] of L) q.setVisibleAt(k, v); };
+    for (const b of this.B) { let s = 0; const q = stanze[b.stanza]; if (q && (q === true || q(b.x, b.z, 1.7))) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz); if (d < 40 && (b.due || dx * b.nx + dz * b.nz < .1) && !(d > 2.2 && dx * fx + dz * fz < d * cm - 1.6)) s = d > vicino ? 2 : 1; } // 0 nascosta, 1 fitta, 2 leggera
+      if (s != b.st) { if (!s != !b.st) vedi(b.S, !!s); if (b.st == 1 || s == 1) vedi(b.V, s == 1); if (b.st == 2 || s == 2) vedi(b.F, s == 2); b.st = s; } }
+  }
+}

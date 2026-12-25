@@ -33,7 +33,7 @@ def semplice(id,size=1024,sat=1.,media=None,tn=None,ruv=1.,nk=1.,k=1.):
     return f
 def verniciato():
     """Vernice neutra graffiata: dal rosso fotografato resta il chiaro, dove il graffio scopre il metallo diventa scuro. Il gioco la tinge."""
-    a,b,r=fonte('a:PaintedMetal004'); c,n,r=arr(a,1024),arr(b,1024),arr(r,1024,'L'); s=c[...,0]-c[...,1:].mean(-1); g=gr(.42,.16,s); base=.80*(.9+.2*(c[...,0]/c[...,0].mean()-1)); L=np.clip(base*(1-g)+(.22+.35*lum(c))*g,0,1); return np.repeat(L[...,None],3,2),n,np.clip(r*1.35+.12*(1-g),0,1)
+    a,b,r=fonte('a:PaintedMetal004'); c,n,r=arr(a,1024),arr(b,1024),arr(r,1024,'L'); s=c[...,0]-c[...,1:].mean(-1); g=gr(.42,.16,s)*(.10+.50*gr(.56,.80,rumore(len(c),4,21)*.6+rumore(len(c),13,22)*.4)); base=.80*(.9+.2*(c[...,0]/c[...,0].mean()-1)); L=np.clip(base*(1-g)+(.22+.35*lum(c))*g,0,1); return np.repeat(L[...,None],3,2),n,np.clip(r*1.35+.12*(1-g),0,1)
 def moquette_rossa():
     """Moquette fotografata, col disegno della Direzione (il segno dell'infinito) tessuto dentro."""
     a,b,r=fonte('a:Carpet012'); size=1024; c,n,r=arr(a,size),arr(b,size),arr(r,size,'L'); L=lum(c); L=L/L.mean(); from PIL import ImageDraw; m=Image.new('L',(size*2,size*2),0); d=ImageDraw.Draw(m); t=np.linspace(0,2*np.pi,90); S=size*2/4
@@ -51,7 +51,7 @@ def cella_pavimento():
     return np.clip(C,0,1),np.clip(N,0,1),np.clip((r0*.62+.06)*(1-ice)*(1-fr)+ice*(.10+.22*r1)+fr*.86,.05,1)
 S=dict(
  piastrelle=semplice('a:Tiles110',sat=.72,media=.52,ruv=1.25), cemento=semplice('p:concrete_floor_02',sat=.6,media=.42), moquette2=semplice('a:Carpet012',512,sat=.75,media=.23), moquette=moquette_rossa, cella=cella_pavimento,
- intonaco=semplice('a:PaintedPlaster015',sat=.9,media=.60,tn='#fff3dc'), lamiera=semplice('a:CorrugatedSteel005',media=.42), maiolica=semplice('a:Tiles133A',media=.66), legnoscuro=semplice('a:WoodFloor064',sat=.8,media=.24,ruv=.9), pannello=pannello, controsoffitto=semplice('a:OfficeCeiling001',512,media=.62),
+ intonaco=semplice('a:PaintedPlaster015',sat=.8,media=.66,tn='#fff3dc',k=.5,nk=.7), lamiera=semplice('a:CorrugatedSteel005',sat=.5,media=.64,tn='#e9ecdf',k=.50,nk=.65), solaio=semplice('a:CorrugatedSteel005',512,sat=.4,media=.62,k=.40,nk=.55), maiolica=semplice('a:Tiles133A',media=.66), legnoscuro=semplice('a:WoodFloor064',sat=.62,media=.43,ruv=.9), pannello=pannello, controsoffitto=semplice('a:OfficeCeiling001',512,media=.62),
  vernice=verniciato, acciaio=semplice('a:Metal009',512,media=.62), zinco=semplice('a:Metal041B',sat=.22,media=.50,k=.45), legno=semplice('a:Wood088',512,sat=.8,media=.46), cartone=semplice('a:Cardboard004',512,sat=.75,media=.50), mandorlata=semplice('a:DiamondPlate008C',512,media=.36), neve=semplice('a:Snow006',512,media=.80), ghiaccio=semplice('a:Ice003',512,sat=.35,media=.70,k=.75), ruggine=semplice('a:Rust009',512,media=.24))
 def sporco():
     """Maschere in coordinate mondo, uguali per tutti i materiali: R macchie larghe, G colature dall'alto, B graffi e aloni fini, scritte in un'immagine sola."""

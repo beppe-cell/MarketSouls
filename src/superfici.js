@@ -3,13 +3,13 @@ import * as T from 'three';
 // lato in metri di una ripetizione, e carattere del materiale
 export const SUP = {
   piastrelle: { m: 3.0, nk: .8 }, cemento: { m: 4.2, nk: 1 }, moquette: { m: 2.4, nk: 1 }, moquette2: { m: 1.3, nk: 1 }, cella: { m: 5.2, nk: 1 }, mandorlata: { m: .9, nk: 1, metal: .6 },
-  intonaco: { m: 3.4, nk: .9 }, lamiera: { m: 2.6, nk: 1, metal: .35 }, maiolica: { m: 1.8, nk: .8 }, legnoscuro: { m: 1.9, nk: 1 }, pannello: { m: 2.6, nk: .8, metal: .1 }, controsoffitto: { m: 3.6, nk: 1 },
+  intonaco: { m: 3.4, nk: .9 }, lamiera: { m: 3.2, nk: .8, metal: .15 }, solaio: { m: 4.6, nk: .8 }, maiolica: { m: 1.8, nk: .8 }, legnoscuro: { m: 1.9, nk: 1 }, pannello: { m: 2.6, nk: .8, metal: .1 }, controsoffitto: { m: 3.6, nk: 1 },
   vernice: { m: 1.15, nk: .7, us: 1 }, acciaio: { m: .7, nk: .6, metal: .85 }, zinco: { m: 1.3, nk: .7, metal: .55 }, legno: { m: .55, nk: 1 }, cartone: { m: .9, nk: 1 }, neve: { m: 1.2, nk: 1 }, ghiaccio: { m: 1.1, nk: .6 }, ruggine: { m: 1.0, nk: 1 },
 };
 const img = {}; let maxPx = 1024;
 async function bitmap(f) { const b = await (await fetch(`./sup/${f}.webp`)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(b, o); if (i.width > maxPx) i = await createImageBitmap(b, { ...o, resizeWidth: maxPx, resizeHeight: maxPx, resizeQuality: 'high' }); return i; }
 export async function carica(px, giro = x => x) { // scarica tutto una volta; sui telefoni le immagini si riducono subito
-  maxPx = px; await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco'].map(async f => { const t = new T.Texture(await bitmap(f)); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c')) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; img[f] = t; giro(); }));
+  maxPx = px; await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', 'ritratti'].map(async f => { const t = new T.Texture(await bitmap(f)); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || f == 'ritratti') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; img[f] = t; giro(); }));
 }
 export const tex = f => img[f];
 // ---- pezzi: tutti in un file solo, un blocco di numeri per materiale

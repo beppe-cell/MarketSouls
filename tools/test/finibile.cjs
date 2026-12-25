@@ -2,13 +2,16 @@
 // uso: npx vite --port 5199  poi  node tools/test/finibile.cjs [http://127.0.0.1:5199/]
 const { chromium } = require('playwright');
 (async () => {
-  const url = process.argv[2] ?? 'http://127.0.0.1:5199/', bad = [], ok = (n, v) => { console.log(v ? 'ok ' : 'NO ', n); if (!v) bad.push(n); };
+  const t0 = Date.now(), url = process.argv[2] ?? 'http://127.0.0.1:5199/', bad = [], ok = (n, v) => { console.log(v ? 'ok ' : 'NO ', n, Math.round((Date.now() - t0) / 1000) + 's'); if (!v) bad.push(n); };
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await (await b.newContext({ viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true })).newPage(), err = new Set;
   p.on('pageerror', e => err.add(e.message.slice(0, 200)));
   await p.goto(url); await p.waitForFunction(() => window.G?.ready || /Qualcosa non/.test(document.body.innerText), null, { timeout: 45000 }); ok('avvio', await p.evaluate(() => !!G.ready)); if (bad.length) { console.log(await p.evaluate(() => document.body.innerText.slice(-300))); process.exit(1); }
   await p.getByText('Timbra l').first().tap(); for (let i = 0; i < 25 && await p.evaluate(() => G.mode) != 'play'; i++) { await p.touchscreen.tap(320, 150); await p.waitForTimeout(400); }
-  await p.waitForFunction(() => G.foes.some(f => f.key == 'direttore'), null, { timeout: 40000 });
+  // mentre i nemici si caricano non serve disegnare: col disegno a processore ogni fotogramma costa un secondo. Si riprende subito dopo.
+  await p.evaluate(() => { window.disegna = G.renderer.render; G.renderer.render = () => {}; });
+  await p.waitForFunction(() => G.foes.some(f => f.key == 'direttore'), null, { timeout: 60000 });
+  await p.evaluate(() => { G.renderer.render = disegna; });
   await p.evaluate(async () => { const m = await import('/src/input.js').catch(() => null); window.press = m?.press; window.passo = G.step; G.step = () => {}; window.vai = s => { for (let i = 0; i < s * 30; i++) { G.player.hp = 1e5; passo(1 / 30); } }; });
   const mancano = await p.evaluate(async () => { const D = await import('/src/data.js'), v = new Set(G.foes.map(f => f.key)); return Object.keys(D.FOES).filter(k => !v.has(k)); }); ok('tutti i nemici presenti ' + mancano, !mancano.length);
   const kill = async (k, foto) => { const r = await p.evaluate(k => { const f = G.foes.find(f => f.key == k && !f.dead); if (!f) return 'assente'; G.player.pos.set(f.pos.x + 2.2, 0, f.pos.z); vai(12); const s = f.state; f.hurt(1e6, 999, G.player, true); vai(2); return (f.dead ? 'morto' : 'vivo') + ' ' + s; }, k); ok(k + ' ' + r, /morto/.test(r)); await p.waitForTimeout(4600); await p.evaluate(() => vai(1)); };

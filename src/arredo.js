@@ -3,6 +3,7 @@ import * as T from 'three';
 import { ROOMS } from './data.js';
 import FIG from './stampe.json';
 import * as A from './audio.js';
+import { reparti } from './reparti.js';
 const PI = Math.PI;
 export function arreda(w) {
   const { root, bag, put, pz, block, fix, q, lit, light, HGT, sg, sign, rnd, rr, props } = w, moti = [], lastre = [];
@@ -68,7 +69,8 @@ export function arreda(w) {
   }
   if (ROOMS.cella) cella();
   let fiato = 2; const occhi = new T.Vector3;
-  return { lastre, ghiaccio: (x, z) => lastre.some(l => (x - l[0]) ** 2 + (z - l[1]) ** 2 < l[2] ** 2),
+  const schiere = reparti({ ...w, adesivo, fila, moti });
+  return { schiere, lastre, ghiaccio: (x, z) => lastre.some(l => (x - l[0]) ** 2 + (z - l[1]) ** 2 < l[2] ** 2),
     update(dt, t, G) { const p = G.mode == 'title' ? G.camera?.position : G.player?.pos ?? G.camera?.position; if (!p) return; const c = ROOMS.cella.r, vicino = p.x > c[0] - 14 && p.x < c[1] + 14 && p.z > c[2] - 18 && p.z < c[3] + 12; for (const f of moti) f(dt, t, G, vicino);
       if (G.room == 'cella' && G.mode == 'play' && G.player && (fiato -= dt) < 0) { fiato = G.player.sprint > .3 ? 1 : 2.3; const y = G.player.ry; G.fx.burst(occhi.set(p.x + Math.sin(y) * .24, 1.56, p.z + Math.cos(y) * .24), 4, { k: 0, c: '#dfeaf0', v: .22, up: .12, size: .10, grow: 1.5, g: -.06, drag: 1.6, life: 1.4, a: .17, spread: .05 }); } } };
 }
