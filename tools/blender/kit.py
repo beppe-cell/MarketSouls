@@ -16,6 +16,7 @@ G=lambda P:np.stack([P[...,0],P[...,2],-P[...,1]],-1)      # Blender -> gioco
 def ss(a,b,x): t=np.clip((np.asarray(x,float)-a)/(b-a),0,1); return t*t*(3-2*t)
 def lin(h): h=h.lstrip('#'); return V3(*[int(h[i:i+2],16)/255 for i in(0,2,4)])**2.2
 def reset():
+    global GOLA,LARGO; GOLA,LARGO=None,0.
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 # ---------------------------------------------------------------- mesh di base
@@ -200,26 +201,37 @@ def vicini(P,N,W,k):
     def w(Q): d,i=t.query(Q,k=k+3); q=1/(d+1e-5)**2*((N[i]*N[i[:,:1]]).sum(2)>.1); q[:,k:]*=(q[:,:k]>0).sum(1)[:,None]<k; q[:,0]+=1e-12; return (W[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
     return w
 PELLE=('part','piece','flesh','volto')
+GOLA=None; LARGO=0.                                  # base del collo del personaggio in lavorazione (sarto.gola) e quanto in piu' misura ai lati (sarto.scolla)
+def intorno(P,W,collo=.45):
+    """Attorno al collo tutto segue il torace, non le braccia: colletti, scolli e nodi non si aprono quando una spalla si alza."""
+    if GOLA is None: return W
+    from glb import BN
+    nr,nd,zn=GOLA; d=np.hypot(P[:,0],(P[:,2]-zn)*nr/nd)-nr-LARGO; k=ss(.085,.033,d)*ss(1.36,1.42,P[:,1])*ss(1.60,1.56,P[:,1]); I=BN.index; W=W.copy()
+    for b,f in(('clavicle_l',1),('clavicle_r',1),('upperarm_l',1),('upperarm_r',1),('neck_01',collo),('Head',collo)): q=W[:,I(b)]*k*f; W[:,I(b)]-=q; W[:,I('spine_03')]+=q
+    return W
 def strati(ps):
-    """Strati a contatto, stessi pesi: chi sta sotto prende quelli di chi lo copre, cosi' si muovono insieme e non si bucano."""
+    """Strati a contatto, stessi pesi: chi sta sotto prende quelli di chi lo copre, cosi' si muovono insieme e non si bucano. Vale fra pezzi che gia' si muovono in modo simile: cuffie e treccine non trascinano la felpa, un laccio sul braccio non trascina il fianco."""
     from scipy.spatial import cKDTree
+    from glb import BN
+    te=BN.index('Head')
     C=[p for p in ps if p.nome not in PELLE and p.nome not in('braghe','calzoni','trousers')]; D=[]
     for p in C[::-1]:
-        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float)
+        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; su=(W[:,te]<.5)&~bool(getattr(p,'rigido',0)); W=np.where(su[:,None],intorno(P,W),W)
         if D and not getattr(p,'rigido',0):       # orologi, corna, scocche: un osso solo, non si piegano con la stoffa vicina
-            A=np.concatenate([a for a,_,_ in D]); B=np.concatenate([b for _,b,_ in D]); NA=np.concatenate([c for _,_,c in D]); d,i=cKDTree(A).query(P,k=12); n_=(NA[i]*N[:,None]).sum(2)>.1; d=np.where(n_,d,9.); q=1/(d+1e-4)**2; d=np.sort(d,1); T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.080,.038,d[:,0])
+            A,B,NA,R=[np.concatenate([q[k] for q in D]) for k in range(4)]; d,i=cKDTree(A).query(P,k=12); d=d/R[i]; n_=((NA[i]*N[:,None]).sum(2)>.1)&(B[i][:,:,te]-W[:,te][:,None]<.15)&(np.abs(B[i]-W[:,None]).sum(2)<.8); d=np.where(n_,d,9.); q=1/(d+1e-4)**2; d=np.sort(d,1); T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.080,.038,d[:,0])
             e=np.empty(len(p.lo.data.edges)*2,np.int32); p.lo.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); g=np.maximum(1,np.bincount(e.ravel(),minlength=len(P)))
             for _ in range(3): z=np.zeros(len(P)); np.add.at(z,e[:,0],c[e[:,1]]); np.add.at(z,e[:,1],c[e[:,0]]); c=.5*c+.5*z/g
             W=W*(1-c)[:,None]+T_*c[:,None]
-        W/=W.sum(1)[:,None]+1e-9; D.append((P,W,N)); p.w=vicini(P,N,W,3)
+            for _ in range(2): Z=np.zeros_like(W); np.add.at(Z,e[:,0],W[e[:,1]]); np.add.at(Z,e[:,1],W[e[:,0]]); W=.55*W+.45*Z/g[:,None]      # il passaggio fra pesi propri e presi in prestito non fa scalini
+        W/=W.sum(1)[:,None]+1e-9; p.w=vicini(P,N,W,3)
+        if not getattr(p,'rigido',0) or np.ptp(P,0).max()<.25: D.append((P,W,N,np.full(len(P),.35 if p.nome in('nastro','spago') or getattr(p,'rigido',0) else 1.)))      # lacci e pezzetti valgono solo dove toccano: la stoffa fra un giro e l'altro si piega per conto suo; bombole, gabbie e montanti si staccano dalla schiena che si piega, non se la portano dietro
     if not D: return                             # la pelle del busto, dove un capo la copre, segue il capo
-    A,B,NA=[np.concatenate([q[k] for q in D]) for k in range(3)]; t=cKDTree(A)
-    from glb import BN
+    A,B,NA=[np.concatenate([q[k] for q in D]) for k in range(3)]; v=B[:,te]<.5; A,B,NA=A[v],B[v],NA[v]; t=cKDTree(A)
     for p in ps:
         if p.nome not in PELLE: continue
-        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; z=(P[:,1]>1.0)&(P[:,1]<1.56)&(W[:,BN.index('Head')]<.5)&(W[:,[BN.index('hand_l'),BN.index('hand_r')]].sum(1)<.05)
+        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; W=intorno(P,W,0.); p.w=vicini(P,N,W,3); z=(P[:,1]>1.0)&(P[:,1]<1.56)&(W[:,BN.index('Head')]<.5)&(W[:,[BN.index('hand_l'),BN.index('hand_r')]].sum(1)<.05)
         if z.sum()<8: continue
-        d,i=t.query(P,k=8); n_=(NA[i]*N[:,None]).sum(2)>.1; d=np.where(n_,d,9.); q=1/(d+1e-4)**2; T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.060,.022,d.min(1))*z*ss(1.56,1.50,P[:,1])
+        d,i=t.query(P,k=8); n_=((NA[i]*N[:,None]).sum(2)>.1)&(np.abs(B[i]-W[:,None]).sum(2)<1.2); d=np.where(n_,d,9.); q=1/(d+1e-4)**2; T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.060,.022,d.min(1))*z*ss(1.56,1.50,P[:,1])
         p.w=vicini(P,N,W*(1-c)[:,None]+T_*c[:,None],3)
 def rientra(ps,quanto=.014):
     """Cio' che un altro capo copre per bene rientra di qualche millimetro: non si vede e nel movimento non buca chi sta sopra."""

@@ -19,6 +19,7 @@ RIPOSO=dict(eval(re.search(r'^RIPOSO=(\{.*?\})',open(os.path.join(os.path.dirnam
 # oggetto (o funzione del lato, 1 sinistra e -1 destra): centro della presa, asse verso il pollice, direzione che guarda lontano dal polso, inclinazione nel palmo in gradi (0 = di traverso)
 OGGETTI=dict(spazzolone=((0,0,-.005),(0,0,1),(0,-1,0),20),mannaia=((0,0,.018),(0,0,1),(0,-1,0),18),baguette=((0,0,-.03),(0,0,1),(0,-1,0),16),bastone=((0,0,.058),(0,0,1),(0,1,0),20),taglierino=((0,0,.0),(0,0,1),(0,-1,0),16),
     timbro=((0,0,-.01),(0,0,1),(0,-1,0),16),penna=((0,0,-.10),(0,0,1),(0,-1,0),16),tazza=((0,0,0),(0,0,1),(0,-1,0),6),pugno=((0,0,0),(0,0,1),(0,-1,0),14),cestino=lambda k:((0,0,-.100),(k,0,0),(0,1,0),6),   # cestino: dorso della mano verso il fondo, come uno scudo a pugno
+    cartello=((0,0,-.074),(0,1,0),(-1,0,0),8),                                     # scudo a pugno: dorso della mano verso il cartello, pollice verso l'alto
     deambulatore=lambda k:((k*.240,.950,-.055),(0,0,1),(k*.67,-.742,0),12))          # manopola: palmo sopra e un po' di fuori
 COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r']
 def oggetto(n):

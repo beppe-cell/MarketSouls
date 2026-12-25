@@ -84,7 +84,7 @@ def cade(o,y0=.80,y1=1.44,pend=.10,passo=.008,vox=.0075):
     P=pts(o); gx=np.arange(-.23,.2301,passo); gy=np.arange(y0,y1,passo); f=(P[:,2]>-.01)&(np.abs(P[:,0])<.235)&(P[:,1]>y0-.02)&(P[:,1]<y1+.02); Q=P[f]; z=np.full((len(gx),len(gy)),-.2); ix=np.round((Q[:,0]-gx[0])/passo).astype(int); iy=np.round((Q[:,1]-gy[0])/passo).astype(int); ok=(ix>=0)&(ix<len(gx))&(iy>=0)&(iy<len(gy)); np.maximum.at(z,(ix[ok],iy[ok]),Q[ok,2]); z=grey_closing(z,(3,3)); H=z.copy()
     for j in range(len(gy)-2,-1,-1): H[:,j]=np.maximum(z[:,j],H[:,j+1]-pend*passo)
     H=z+gaussian_filter(np.clip(H-z,0,.09)*(z>-.1),1.2); k=(np.clip((P[:,0]-gx[0])/passo,0,len(gx)-1),np.clip((P[:,1]-gy[0])/passo,0,len(gy)-1)); h_=map_coordinates(H,k,order=1); w=ss(-.012,.030,P[:,2])*ss(.215,.150,np.abs(P[:,0]))*ss(y0,y0+.16,P[:,1])*ss(y1,y1-.05,P[:,1]); P[:,2]+=w*np.clip(h_-P[:,2],0,.09); setpts(o,P); mod(o,'REMESH',mode='VOXEL',voxel_size=vox); bakemods(o); mod(o,'SMOOTH',iterations=6,factor=.5); bakemods(o); return o
-def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0),(2,.0)),off=.012,agio=.018,apre=None,collo_m=.0205,dietro=.45,lato=1,rilievo=.022,tris=3200,bump=(420,.35),rough=.92,gonna=False,extra=None,sotto=(),specchio=0.,dens=1.15,larghe=0.,lev=1,piu=0.,coste_=0.,seno=False):
+def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0),(2,.0)),off=.012,agio=.018,apre=None,collo_m=.0205,dietro=.45,lato=1,rilievo=.022,tris=3200,bump=(420,.35),rough=.92,gonna=False,extra=None,sotto=(),specchio=0.,dens=1.15,larghe=0.,lev=1,piu=0.,coste_=0.,seno=False,ampio=1.):
     """Capo con maniche: busto e lembi dalla foto; apre(P) e' la distanza con segno dall'apertura davanti (<0 = aperto)."""
     c=corpo(h); W=np.array(W); D=np.array(D,float); L=[busto(h,W,D,orlo_y-.03,1.375,agio,chiudi=.115),corpo_su(h,off)]; T=np.array(h.ARM); rm=np.array(rm)
     for sd in 'lr':
@@ -119,7 +119,7 @@ def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0)
         m0=cl.col.mean(); ec=ss(.10,.26,(C[:,0]-C[:,1])/(C.mean(1)+1e-3)-(cl.col[0]-cl.col[1])/m0); C=C*(1-ec)[:,None]+cl.col*np.minimum(C.mean(1)/m0,1.15)[:,None]*ec[:,None]      # il rosa della mano o della gamba entrato nel ritaglio torna stoffa
         if extra: C,disp=extra(P,N,C,disp,dict(th=th,am=am,HW=HW,X=X,Y=Y,Z=Z,zn=zn))
         return C*(1+.05*nz(P,120))[:,None],disp
-    p=capo(h,o,o0,tris,colfn,rough,bump,24,fix,max(lev,2) if coste_ else lev); p.dens=dens; p.giro=giro; p.scosta=.026; return p
+    p=capo(h,o,o0,tris,colfn,rough,bump,24,fix,max(lev,2) if coste_ else lev,ampio=ampio); p.dens=dens; p.giro=giro; p.scosta=.026; return p
 def taglia_polso(o,q,d,sd):
     """Accorcia la manica senza toccare il resto del capo lungo."""
     P=pts(o); s,r,_=arm_coord(P,sd); k=(P[:,0]*(1 if sd=='l' else -1)>.27)&(r<np.where(np.abs(P[:,0])>.36,.17,.10)); f=(P-q)@d; near=k&(np.abs(f)<.0046); P[near]-=f[near][:,None]*d; setpts(o,P); f=(P-q)@d; scava(o,lambda P:k&(f>1e-5)); return o

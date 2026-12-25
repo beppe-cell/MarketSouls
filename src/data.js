@@ -93,7 +93,7 @@ const poi = (a, next, chance = 1) => ({ ...a, next, chance }), solo = a => ({ ..
 const lancio = (proj, dmg, o) => ({ clip: 'OverhandThrow', r: .85, wu: .55, fire: .36, end: 1.2, proj, dmg, min: 3.2, max: 12, ...o });
 const vacuo = { walk: 'Stanco_Walk_Loop', idle: 'Stanco_Idle_Loop', speed: 1.05, see: 9, poise: 18, scale: 1, vacuo: true, hunch: .34 };
 // Controfigure: chi non ha ancora il suo modello usa quello di un altro, cosi' il gioco si avvia e si finisce. Togliere la voce quando arriva il GLB.
-export const CONTROFIGURE = { volantini: 'reclamo', umarell: 'pensionato', anguria: 'reclamo', vedova: 'pensionato', gattara: 'pensionata', assaggi: 'pensionato', ivo: 'nando', righetti: 'direttore' };
+export const CONTROFIGURE = { volantini: 'reclamo', umarell: 'pensionato', anguria: 'reclamo', vedova: 'pensionato', gattara: 'pensionata', assaggi: 'pensionato' };
 export const FOES = {
   // ---- dieci clienti vacui: persone consumate, armate di quello che hanno in mano
   pensionato: { ...vacuo, name: 'Il Quarantasei', hp: 74, ore: 55, weapon: 'bastone', hunch: .44, atk: [D.bastonata, poi(D.rovescio, 2, .35), solo(D.bastonata)] },

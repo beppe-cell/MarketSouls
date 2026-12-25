@@ -10,7 +10,7 @@ Valgono per ogni modello, stanza e meccanica.
 - Realistici, espressione naturale e un po' abbattuta, nessun effetto uncanny.
 - Clienti: vacui, consumati dalla vita, mai mostrificati. Attaccano con bastone, deambulatore, mani nude o cestino.
 - Colleghi, responsabili e direttore: deformati dal proprio lavoro.
-- Protagonista: dipendente qualunque, niente di strano.
+- Protagonista: dipendente qualunque, niente di strano. Non ha un nome: lo scrive chi gioca, firmando il contratto all'inizio (`src/nome.js`; nei testi si usa `{nome}`).
 - Divisa: felpa rossa senza cappuccio, logo bianco piccolo sul petto a sinistra e al centro della schiena, pantaloni da lavoro, scarpe antinfortunistiche.
 - Spalle basse e non tirate indietro, clienti ingobbiti.
 
@@ -33,13 +33,20 @@ Valgono per ogni modello, stanza e meccanica.
 |---|---|---|---|
 | 1 | Scheda: essenza, sagoma, oggetto, attacchi | Claude | si riconosce dalla sola sagoma |
 | 2 | Riferimenti: guide cercate e prompt per Gemini | Claude | prompt pronto |
-| 3 | Due tavole: figura intera su più lati, volto e texture | Utente | tavole consegnate |
+| 3 | Due tavole: figura intera di fronte e di schiena, volto da tre viste ([prompt dei boss](PROMPT-BOSS.md)) | Utente | tavole consegnate |
 | 4 | Bozza (`BOZZA=1`) in posa e in camminata | Claude | **sì dell'utente** |
 | 5 | Versione piena, prese, controlli: `tools/personaggio.sh nome oggetto:lato` | Claude | cancelli della sezione 3 |
 | 6 | Foto nel gioco: fermo, cammina, ogni attacco (`tools/test/foto.cjs`) | Claude | **sì dell'utente** |
 | 7 | Via la controfigura da `CONTROFIGURE` in `src/data.js`, prova intera, commit | Claude | `npm run prova` verde |
 
-Il passo 5 dura circa 6 minuti di calcolo a personaggio. Un difetto si corregge nel passo che lo ha creato, non a valle.
+Il passo 5 dura da 10 a 20 minuti di calcolo a personaggio. Un difetto si corregge nel passo che lo ha creato, non a valle.
+
+I sei boss nascono dalle tavole con lo stesso metodo del protagonista e dei pensionati (`tools/blender/boss.py`, `fascetta.py`, `sarto.py`, `anziani.py`):
+- Volto e capelli proiettati dalle tre viste; i capi si tagliano sui pixel della tavola (`Vista`, `stoffa`, `divisa_foto`), fronte e retro separati.
+- Ciò che copre la stoffa nella foto (cinghie, oggetti, marchi) si maschera con `no=` e si riempie con `morbido=True`: niente crepe né strisce.
+- Oggetti rigidi a parte, attaccati a un osso solo (`fisso`): non si piegano mai.
+- Cinghie e spaghi si tendono sui capi veri (`nastro`, `spago`); il fondo dei capi si allarga sopra ciò che copre (`orlo_libero`, `largo`).
+- Strisce e disegni su facce piane passano da `dipinto`, che infittisce la maglia prima di colorare.
 
 ## 2 bis. Catena di una stanza
 
@@ -71,6 +78,9 @@ Regole imparate:
 | Mano dentro l'oggetto | 0,3 mm | 0,3 mm | `tools/blender/prese.py` |
 | Vestiti: punti coperti che sbucano, media | 1,5% | 1,32% | `tools/blender/compenetra.py --ott` |
 | Vestiti: fotogramma peggiore | 4% | 3,94% | come sopra |
+| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | vedi sotto | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
+| Personaggi veri in posa, a ogni distanza | da guardare | | `tools/test/pose.cjs` |
+| Luce, nebbia e colore prima e dopo | da guardare | | `tools/test/confronto.cjs` |
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
