@@ -122,7 +122,7 @@ def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0)
     p=capo(h,o,o0,tris,colfn,rough,bump,24,fix,max(lev,2) if coste_ else lev); p.dens=dens; p.giro=giro; p.scosta=.026; return p
 def taglia_polso(o,q,d,sd):
     """Accorcia la manica senza toccare il resto del capo lungo."""
-    P=pts(o); s,r,_=arm_coord(P,sd); k=(P[:,0]*(1 if sd=='l' else -1)>.27)&(r<.10); f=(P-q)@d; near=k&(np.abs(f)<.0042); P[near]-=f[near][:,None]*d; setpts(o,P); f=(P-q)@d; scava(o,lambda P:k&(f>1e-5)); return o
+    P=pts(o); s,r,_=arm_coord(P,sd); k=(P[:,0]*(1 if sd=='l' else -1)>.27)&(r<np.where(np.abs(P[:,0])>.36,.17,.10)); f=(P-q)@d; near=k&(np.abs(f)<.0046); P[near]-=f[near][:,None]*d; setpts(o,P); f=(P-q)@d; scava(o,lambda P:k&(f>1e-5)); return o
 def sotto(h,sc,cl,off,y0,collo_m=.010,front_m=.0,apre=None,rilievo=.006,tris=700,bump=(520,.2),rough=.9,x1=.17,dens=1.3,tinta=None,visto=None,alto_=None):
     """Strato interno (camicia, maglione): segue il corpo, si vede solo nelle aperture."""
     o=corpo_su(h,off,False); [cut(o,(s*x1,1.3,0),(s,.0,0)) for s in(1,-1)]; cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,1.512,0),(0,1,0)); visto and scava(o,lambda P:visto(P)>.050); nr,nd,zn=gola(h); m=collo_m
@@ -133,8 +133,8 @@ def sotto(h,sc,cl,off,y0,collo_m=.010,front_m=.0,apre=None,rilievo=.006,tris=700
         if alto_: t_=ss(alto_-.025,alto_,P[:,1])[:,None]; C=C*(1-t_)+telo(cl)(P[:,0],P[:,1]-.6*P[:,2],None)*t_; q=ss(.026,.023,f0(P))*(P[:,1]>1.36); C=C*(1-.30*q*(np.sin(np.arctan2(P[:,0],P[:,2]-zn+.02)*95)>.2))[:,None]; d=d+q*.12
         return C,rilievo*np.clip(d,-.2,.2)
     p=capo(h,o,o0,tris,colfn,rough,bump,18,None); p.dens=dens; return p
-def braghe(h,sc,cl,G,y0=.100,top=.895,tris=2400,rilievo=.024,bump=(700,.25),extra=None,agio=.012,cima=0):
-    """Pantaloni: G=(riga, sinistra, destra) della gamba in foto (quella a destra nell'immagine)."""
+def braghe(h,sc,cl,G,y0=.100,top=.895,tris=2400,rilievo=.024,bump=(700,.25),extra=None,agio=.012,cima=0,retro=None):
+    """Pantaloni: G=(riga, sinistra, destra) della gamba in foto (quella a destra nell'immagine). retro=(vista, stoffa, G) di schiena."""
     G=np.array(sorted((float(sc.Y(r)),((a+b)/2-sc.cx)*sc.k,(b-a)/2*sc.k) for r,a,b in G)); B0=np.array(h.LEG); B0=B0[B0[:,0].argsort()]; L=[busto(h,np.array([(.7,.0),(1.2,.0)]),np.array([(.7,.0),(1.2,.0)]),.80,top+.03,agio),ell((0,.803,.004),(.058,.040,.066))]; P=pts(L[0]); k=.965-.08*ss(.84,.90,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(L[0],P)
     for s in(1,-1):
         R=[]
@@ -149,14 +149,16 @@ def braghe(h,sc,cl,G,y0=.100,top=.895,tris=2400,rilievo=.024,bump=(700,.25),extr
         return orlofianchi(P,W_)
     def colfn(P,N,W_):
         X,Y,Z=P.T; ax=np.abs(X); yb=np.linspace(y0,top,80); row=lambda y:np.abs(Y-y)<.012; leg=ss(.80,.69,Y); sm=lambda a:np.interp(Y,yb,gaussian_filter(np.array(a,float),1.5)); HW=sm([ax[row(y)].max(initial=.1) for y in yb]); IN=sm([ax[row(y)].min(initial=.3) for y in yb]); c=(HW+IN)/2; r=np.maximum((HW-IN)/2,.03); zf=[Z[row(y)].max(initial=0) for y in yb]; zb=[Z[row(y)].min(initial=0) for y in yb]; zc=(sm(zf)+sm(zb))/2; hz=(sm(zf)-sm(zb))/2
-        t=np.degrees(np.arctan2((ax-c)/r,(Z-zc)/hz)); u=g_(np.where(np.abs(t)>90,np.sign(t)*180-t,t))*.96; xl=I1(G,Y)+u*I1(G,Y,2); xh=ax/HW*(I1(G,Y)+I1(G,Y,2))*.96; x=xl*leg+xh*(1-leg); Yp=np.minimum(Y,float(sc.Y(cima)) if cima else top-.09); C,d=camp(cl,sc.px('f',x,Yp)); disp=rilievo*np.clip(d,-.22,.2)+.0009*nz(P,34); an=np.exp(-((Y-y0-.055)/.045)**2); disp+=an*.0030*np.sin(Y*135+2.2*np.sin(np.radians(t))+5*nz(P,8))*(Y>y0+.02); he=np.exp(-((Y-y0-.024)/.0016)**2); disp-=.0008*he; C=C*(1-.35*he)[:,None]*(1+.06*nz(P,140))[:,None]
+        t=np.degrees(np.arctan2((ax-c)/r,(Z-zc)/hz)); u=g_(np.where(np.abs(t)>90,np.sign(t)*180-t,t))*.96; xl=I1(G,Y)+u*I1(G,Y,2); xh=ax/HW*(I1(G,Y)+I1(G,Y,2))*.96; x=xl*leg+xh*(1-leg); Yp=np.minimum(Y,float(sc.Y(cima)) if cima else top-.09); C,d=camp(cl,sc.px('f',x,Yp))
+        if retro: sb,cb,Gb=retro; Gb=np.array(sorted((float(sb.Y(r)),((a_+b_)/2-sb.cx)*sb.k,(b_-a_)/2*sb.k) for r,a_,b_ in Gb)); x2=(I1(Gb,Y)+u*I1(Gb,Y,2))*leg+ax/HW*(I1(Gb,Y)+I1(Gb,Y,2))*.96*(1-leg); C2,d2=camp(cb,sb.px('f',-x2,Yp)); bk=ss(80,100,np.where(leg>.5,np.abs(t),np.degrees(np.arctan2(ax/HW,(Z-zc)/hz)))); C=C*(1-bk)[:,None]+C2*bk[:,None]; d=d*(1-bk)+d2*bk
+        disp=rilievo*np.clip(d,-.22,.2)+.0009*nz(P,34); an=np.exp(-((Y-y0-.055)/.045)**2); disp+=an*.0030*np.sin(Y*135+2.2*np.sin(np.radians(t))+5*nz(P,8))*(Y>y0+.02); he=np.exp(-((Y-y0-.024)/.0016)**2); disp-=.0008*he; C=C*(1-.35*he)[:,None]*(1+.06*nz(P,140))[:,None]
         if extra: C,disp=extra(P,N,C,disp,t)
         return C,disp
     p=capo(h,o,o0,tris,colfn,.92,bump,24,fix); p.dens=1.; return p
-def colletto(h,sc,cl,open_=.42,alt=.030,giu=.036,punta=.022,r0=.006,su=(),tris=520,col=None,xk=1.,tinta=None):
-    """Colletto a risvolto, colorato dalla foto."""
+def colletto(h,sc,cl,open_=.42,alt=.030,giu=.036,punta=.022,r0=.006,su=(),tris=520,col=None,xk=1.,tinta=None,spacco=0.):
+    """Colletto a risvolto, colorato dalla foto. spacco: quanto si allargano le punte (radianti), per far vedere il nodo."""
     nr,nd,zn=gola(h); n=44; a=np.linspace(open_,2*np.pi-open_,n)+np.pi/2; f=np.exp(-((np.minimum(a-a[0],a[-1]-a))/.30)**2); fr=np.sin(a); base=np.where(fr>0,1.487-.040*np.maximum(fr,0)**1.3,1.487+.018*np.abs(fr)); R=[]
-    for q,(dr,dy) in enumerate(((0,-.012),(.0,.35*alt),(.001,.8*alt),(.004,alt),(.0085,.86*alt),(.0125,.45*alt),(.0165,-.2*alt),(.0195,alt-giu))): dd=punta*f*max(0,q-4)/3; R.append(np.stack([(nr+r0+dr)*np.cos(a)*(1+.10*f*max(0,q-4)/3),base+dy-dd,zn+(nd+r0+dr)*np.sin(a)+dd*.30],1))
+    for q,(dr,dy) in enumerate(((0,-.012),(.0,.35*alt),(.001,.8*alt),(.004,alt),(.0085,.86*alt),(.0125,.45*alt),(.0165,-.2*alt),(.0195,alt-giu))): dd=punta*f*max(0,q-4)/3; b_=a+spacco*f*(max(0,q-3)/4)*np.where(a-a[0]<a[-1]-a,1,-1); R.append(np.stack([(nr+r0+dr)*np.cos(b_)*(1+.10*f*max(0,q-4)/3),base+dy-dd,zn+(nd+r0+dr)*np.sin(b_)+dd*.30],1))
     o=loft(R,(0,0),closed=False); sub(o,1); [fuori(h,o,.0035,3,BVHTree.FromPolygons(pts(q).tolist(),[list(g.vertices) for g in q.data.polygons])) for q in su]; fuori(h,o,.003,1); mod(o,'SMOOTH',iterations=2,factor=.4); bakemods(o); o0=copy(o); lo=copy(o); solid(o,.0024,0.,1); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris/len(lo.data.polygons))); bakemods(lo); W_=pelle(h,o0,20); t=cKDTree(pts(o0)); o0.hide_render=True
     def cf(P,N):
         if tinta: q=np.arctan2(P[:,2]-zn,P[:,0]); return tinta(q*(nr+.02),np.where((P[:,0]/(nr+r0+.007))**2+((P[:,2]-zn)/(nd+r0+.007))**2>1,1,-1)*(P[:,1]-1.49),None)

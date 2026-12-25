@@ -307,7 +307,7 @@ def samira():
 VIEWS=dict(full=[((1.4,1.35,4.4),(0,.92,0),25),((.42,1.66,1.05),(0,1.60,0),24)],low=[((.8,.5,1.6),(0,.35,0),34),((1.2,.5,-1.5),(0,.45,0),34)],back=[((-1.4,1.45,-4.2),(0,.92,0),25),((-.9,1.75,-.8),(0,1.58,0),26)])
 CAST=dict(tobia=tobia,pensionato=pensionato,pensionato2=lambda:pensionato(1),pensionata=pensionata,pensionata2=lambda:pensionata(1),scaffalista=scaffalista,scaffalista2=lambda:scaffalista(1),cassiera=cassiera,ornella=ornella,direttore=direttore,samira=samira,gino=lambda:pensionato(1,True))
 if __name__=='__main__':
-    import time,cast as _c,monsters,clienti,anziani; CAST=dict(_c.CAST,**monsters.MON,**{k:v for k,v in anziani.ANZIANI.items() if k not in monsters.MON}); CAST.update(anziani.ANZIANI)   # i nemici passano dalla mostrificazione
+    import time,cast as _c,monsters,clienti,anziani,boss; CAST=dict(_c.CAST,**monsters.MON,**{k:v for k,v in anziani.ANZIANI.items() if k not in monsters.MON}); CAST.update(anziani.ANZIANI); CAST.update(boss.BOSS)   # i nemici passano dalla mostrificazione
     a=sys.argv[1:]; pv=None
     if '--preview' in a: i=a.index('--preview'); pv=a[i+1]; a=a[:i]+a[i+2:]
     for n in a or list(CAST):

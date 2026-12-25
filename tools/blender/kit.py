@@ -198,7 +198,7 @@ def strati(ps):
     C=[p for p in ps if p.nome not in PELLE and p.nome not in('braghe','calzoni','trousers')]; D=[]
     for p in C[::-1]:
         P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float)
-        if D:
+        if D and not getattr(p,'rigido',0):       # orologi, corna, scocche: un osso solo, non si piegano con la stoffa vicina
             A=np.concatenate([a for a,_,_ in D]); B=np.concatenate([b for _,b,_ in D]); NA=np.concatenate([c for _,_,c in D]); d,i=cKDTree(A).query(P,k=12); n_=(NA[i]*N[:,None]).sum(2)>.1; d=np.where(n_,d,9.); q=1/(d+1e-4)**2; d=np.sort(d,1); T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.080,.038,d[:,0])
             e=np.empty(len(p.lo.data.edges)*2,np.int32); p.lo.data.edges.foreach_get('vertices',e); e=e.reshape(-1,2); g=np.maximum(1,np.bincount(e.ravel(),minlength=len(P)))
             for _ in range(3): z=np.zeros(len(P)); np.add.at(z,e[:,0],c[e[:,1]]); np.add.at(z,e[:,1],c[e[:,0]]); c=.5*c+.5*z/g
@@ -221,10 +221,10 @@ def rientra(ps,quanto=.014):
         if p.nome=='shoes':                      # il fondo della tomaia, chiuso dentro la suola, non serve
             v=pts(p.lo)
             if v[:,1].max()>.06: b=bmesh.new(); b.from_mesh(p.lo.data); bmesh.ops.delete(b,geom=[f for f in b.faces if all(v[q.index][1]<.021 for q in f.verts)],context='FACES'); b.to_mesh(p.lo.data); b.free()
-        if p.nome in('fascia','colletto','shoes','ciabatte'): continue
+        if p.nome in('fascia','colletto','shoes','ciabatte') or getattr(p,'rigido',0): continue
         T=[]
         for z in ps[k+1:]:
-            if z.nome in('fascia','colletto'): continue
+            if z.nome in('fascia','colletto') or getattr(z,'rigido',0): continue
             f=copy(z.lo); mod(f,'TRIANGULATE'); bakemods(f); q=np.empty(len(f.data.polygons)*3,np.int32); f.data.polygons.foreach_get('vertices',q); T.append(BVHTree.FromPolygons(pts(f).tolist(),q.reshape(-1,3).tolist())); bpy.data.objects.remove(f)
         P,N=pts(p.lo),nrm(p.lo); cop=np.zeros(len(P),bool)
         for t in T:
