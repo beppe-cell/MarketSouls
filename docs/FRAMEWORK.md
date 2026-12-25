@@ -57,6 +57,8 @@ Regole imparate:
 - Chi si ripete molto ha una versione leggera `nome_l` e passa da `Schiere`.
 - Un mobile pesante o a filo di muro non fa ombra da solo: si usa `{ lieve: 1 }` o l'elenco `SENZA`, più una scatola in `ombre`.
 - Oltre una porta si disegna solo ciò che il vano lascia vedere. Ante e stipiti appartengono a tutte e due le stanze.
+- La merce è aperta dietro; chi ha un vuoto accanto si chiude da solo (`SCOPERTO` in `merce.py`).
+- I panni appesi si simulano con la fisica del tessuto (`tools/blender/appesi.py`), non si modellano a mano.
 - Smussi sotto il millimetro non si vedono e costano quattro volte i triangoli.
 
 ## 3. Cancelli

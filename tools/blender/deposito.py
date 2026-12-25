@@ -11,6 +11,7 @@ def piani(L,w,h,ry=0,rx=0):                                                     
     return Me(np.array(v),t)
 # ---------------------------------------------------------------- portapallet
 HR=4.5; TR=(1.50,3.05)                                                             # altezza dei montanti e quota dei correnti: le stesse in src/reparti.js
+from appesi import felpa
 @pezzo
 def rack_spalla():
     """Spalla del portapallet: due montanti forati, tralicci, piastre a terra, paracolpi giallo davanti."""
@@ -215,11 +216,10 @@ def carrello_pulizie():
     A(fog(lambda u,v:(-.165+(.24+.03*math.sin(v*5))*math.copysign(abs(math.cos(u*6.283))**.6,math.cos(u*6.283)),.90-.66*v+.012*math.sin(u*31),(.185+.03*math.sin(v*4+u*12))*math.copysign(abs(math.sin(u*6.283))**.6,math.sin(u*6.283))),26,7,.003,80),'vernice','#c9a21e',.7,0); return A
 @pezzo
 def felpe():
-    """Attaccapanni a muro con due felpe da lavoro e un gilet, appesi per il cappio: 1,3 m. Schiena a z=0, y=0 la barra."""
+    """Attaccapanni a muro con due felpe da lavoro appese per il cappio: 1,3 m. Schiena a z=0, y=0 la barra."""
     A=Pezzo(False,fit=9,raggi=30,R=.4); A(sca(1.3,.10,.022,(0,0,.012),.004),'legno','#9a7850',1.,1.); A([fil([(x,.01,.02),(x,.0,.07),(x,.03,.085)],.007,6) for x in np.linspace(-.55,.55,6)],AC)
-    def felpa(x,c,k):
-        q=lambda u,v:(x+(.045+.16*min(1,v*2.2)**.7+.02*v)*math.sin((u-.5)*6.283),-.02-.70*v-.03*abs(math.sin((u-.5)*6.283))*(1-v),.075+(.035+.045*min(1,v*2))*math.cos((u-.5)*6.283)*(1 if math.cos((u-.5)*6.283)>0 else .55)+.012*math.sin(u*25+k)*(.3+v)+.006*math.sin(v*17+u*9)); A(fog(q,30,14,0,85),'vernice',c,1.7,0,.6); P=A.P[-1]; A.P[-1]=(Me(P[0].v,np.vstack([P[0].t,P[0].t[:,[0,2,1]]]) if 0 else P[0].t,None,P[0].uv,85),*P[1:])
-        for s in(-1,1): A(fil([(x+s*.13,-.10,.08),(x+s*.20,-.26,.09),(x+s*.205,-.46,.10),(x+s*.19,-.63,.095)],[.055,.058,.050,.036],12),'vernice',c,1.7,0,.6)
-        A(fil([(x-.05,-.045,.075),(x,-.03,.115),(x+.05,-.045,.075)],.014,6),'vernice','#6e1411' if c!='#c8781c' else '#a8a294',1.7,0)
-    felpa(-.33,'#8c1c18',0); felpa(.33,'#841a17',2.1); A(st('eterna_v',.05,.05,(-.27,-.20,.170)),'stampe') if 0 else None; return A
+    for x,c,k in((-.33,'#8c1c18',1),(.33,'#841a17',2)):
+        a,d,l,o=felpa(k); A(a.mv((x,0,0)),'tessuto',c,1.7,0,.5); A(d.mv((x,0,0)),'tessuto','#4e100e',1.7,0,.5); A(l.mv((x,0,0)),'tessuto','#ece9e2',1.5,0,.3,occ=False); o=np.array(o)+(x,0,0); A(fil([tuple(q) for q in o[::2]],.0075,6,chiusi=True),'tessuto','#6e1411',1.7,0)
+        q=o[len(o)*3//4]; A(fil([(x-.022,q[1],q[2]),(x-.010,.004,.060),(x+.010,.004,.060),(x+.022,q[1],q[2])],.0025,5),'tessuto','#1d1d1f',1.4,0)   # fettuccia sul gancio
+    return A
 def registra(D): D.update(N)

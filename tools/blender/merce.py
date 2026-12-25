@@ -34,28 +34,30 @@ def conf(n,w,h,d,l,g):
     if l: o.append((faccia([(-x,h,-z),(x,h,-z),(x,h,z),(-x,h,z)]),scura(b,1.05)))
     else: k=z*.10; o+=[(faccia([(-x,h,-z),(x,h,-z),(x,h+.0012,k),(-x,h+.0012,k)]),scura(b,1.0)),(faccia([(-x,h+.0004,k),(x,h+.0004,k),(x,h,z),(-x,h,z)]),scura(b,1.12))]
     return o
+SCOPERTO=[False]
 def giro(pr,n,c0,c1,et=None,tin='#ffffff',cu=.735,liscio=60):                     # tornio aperto dietro: profilo dall'alto in basso; et = etichetta
-    ar=95.; P=[]
-    for r,y in pr:
-        for i in range(n): a=math.radians(-ar+2*ar*i/(n-1)); P.append((r*math.sin(a),y,r*math.cos(a)))
-    return griglia_uv(P,n,len(pr),et,(cu-ar/360,0,cu+ar/360,1) if et else (.2,.2,.8,.8),liscio,(0,np.mean([y for _,y in pr]),-.002)),tin
+    ar=95.; m=[]
+    for q in range(2 if SCOPERTO[0] else 1):                                       # esposto di fianco: si chiude anche il mezzo giro dietro
+        k,lo,hi=(n,-ar,ar) if not q else (max(4,n//2+1),ar,360-ar); u=(cu-ar/360,cu+ar/360) if not q else (cu+ar/360-1,cu-ar/360); P=[(r*math.sin(a),y,r*math.cos(a)) for r,y in pr for a in np.radians(np.linspace(lo,hi,k))]
+        m.append(griglia_uv(P,k,len(pr),et,(u[0],0,u[1],1) if et else (.2,.2,.8,.8),liscio,(0,np.mean([y for _,y in pr]),-.002 if not q else .002)))
+    return un(m) if len(m)>1 else m[0],tin
 def lattina(n,r,h,_,l,g):
-    M='#c9ccca'; N=4 if l else 10; cu=.735+(0 if g.rand()<.7 else g.uniform(-.2,.2))
+    M='#c9ccca'; N=(8 if SCOPERTO[0] else 4) if l else 10; cu=.735+(0 if g.rand()<.7 else g.uniform(-.2,.2))
     if l: return [giro([(r,h),(r,0)],N,0,0,n,cu=cu),(griglia_uv([(0,h,0)]*N+[(r*math.sin(a),h,r*math.cos(a)) for a in np.radians(np.linspace(-95,95,N))],N,2,None,fuori=(0,h-1,0)),scura(M,.8))]
     k=h*.05; e=[(r*.985,h*.93)]+[(r*(.985 if i%2 else 1.0),h*(.93-.86*i/6)) for i in(1,3,5)]+[(r*.985,h*.07)] if h>.07 else [(r*.99,h*.90),(r*.99,h*.10)]
     return [giro(e,N,0,0,n,cu=cu),giro([(0,h-.004),(r*.88,h-.004),(r*.93,h),(r*1.02,h),(r*1.02,h-.003),(r*.985,h*.93)],N,0,0,None,M),giro([(r*.985,h*.07),(r*1.02,.003),(r*.98,0)],N,0,0,None,M)]
 def vaso(n,r,h,_,l,g):
-    dentro={'marmellata':'#7a1420','miele':'#c9791a','olive':'#6b7a2c','sottaceti':'#a89a4a','crema':'#4a2410','yogurt':'#eef0f0','yogurt2':'#f0d4da','lievito':'#e8e0d0'}.get(n,'#a8a090'); tap=COL[n][1]; N=4 if l else 11
+    dentro={'marmellata':'#7a1420','miele':'#c9791a','olive':'#6b7a2c','sottaceti':'#a89a4a','crema':'#4a2410','yogurt':'#eef0f0','yogurt2':'#f0d4da','lievito':'#e8e0d0'}.get(n,'#a8a090'); tap=COL[n][1]; N=(8 if SCOPERTO[0] else 4) if l else 11
     if l: return [giro([(r*.98,h*.70),(r*.98,h*.12)],N,0,0,n),giro([(0,h),(r*.86,h),(r*.86,h*.86),(r*.98,h*.70)],N,0,0,None,tap),giro([(r*.98,h*.12),(r*.9,0)],N,0,0,None,dentro)]
     return [giro([(r*1.004,h*.70),(r*1.004,h*.14)],N,0,0,n),giro([(r*.80,h*.84),(r*.93,h*.79),(r,h*.72),(r,h*.70)],N,0,0,None,dentro),giro([(r,h*.14),(r,h*.05),(r*.9,0)],N,0,0,None,dentro),giro([(0,h*.985),(r*.70,h*.985),(r*.80,h),(r*.87,h*.985),(r*.87,h*.86),(r*.84,h*.845)],N,0,0,None,tap,liscio=40)]
 VETRO=dict(olio=('#5d6420','#2a2f14'),aceto=('#4a1626','#1a1210'),vino=('#1f2a1a','#6a1220'),birra=('#5a3010','#c9a24a'),passata=('#a8261a','#c9b06a'),cola=('#24100a','#b81c1c'),aranciata=('#e8841c','#e86a10'),acqua=('#a9d2e2','#1c5a9a'),succo=('#e8841c','#2c6a2c'))
 def bott(n,r,h,_,l,g):
-    v,tap=VETRO[n]; N=4 if l else 11; F=dict(vino=[(1,.62),(.94,.67),(.62,.74),(.42,.80),(.38,.93)],birra=[(1,.58),(.92,.64),(.55,.74),(.40,.80),(.38,.94)],olio=[(1,.66),(.92,.71),(.50,.80),(.36,.86),(.36,.92)],aceto=[(1,.66),(.92,.71),(.50,.80),(.36,.86),(.36,.92)],passata=[(1,.62),(.96,.68),(.66,.80),(.58,.86),(.58,.92)]).get(n,[(1,.62),(.98,.68),(.74,.80),(.44,.89),(.40,.93)]); e0,e1=(.56,.18) if n not in('cola','aranciata','acqua') else (.60,.34)
+    v,tap=VETRO[n]; N=(8 if SCOPERTO[0] else 4) if l else 14; F=dict(vino=[(1,.62),(.94,.67),(.62,.74),(.42,.80),(.38,.93)],birra=[(1,.58),(.92,.64),(.55,.74),(.40,.80),(.38,.94)],olio=[(1,.66),(.92,.71),(.50,.80),(.36,.86),(.36,.92)],aceto=[(1,.66),(.92,.71),(.50,.80),(.36,.86),(.36,.92)],passata=[(1,.62),(.96,.68),(.66,.80),(.58,.86),(.58,.92)]).get(n,[(1,.62),(.98,.68),(.74,.80),(.44,.89),(.40,.93)]); e0,e1=(.56,.18) if n not in('cola','aranciata','acqua') else (.60,.34)
     if l: return [giro([(r,h*e0),(r,h*e1)],N,0,0,n),giro([(r*.38,h*.92),(r*F[2][0],h*F[2][1]),(r,h*e0)],N,0,0,None,v),giro([(r,h*e1),(r*.94,0)],N,0,0,None,v),giro([(0,h),(r*.42,h*.995),(r*.42,h*.91)],3,0,0,None,tap)]
     o=[giro([(r*1.004,h*e0),(r*1.004,h*e1)],N,0,0,n),giro([(r*q,h*y) for q,y in F[::-1]]+[(r,h*e0)],N,0,0,None,v),giro([(0,h),(r*.40,h*.998),(r*.44,h*.985),(r*.44,h*.93),(r*.40,h*.925)],N,0,0,None,tap,liscio=35)]
     o.append(giro([(r,h*e1),(r*.96,h*.27),(r,h*.23),(r*.95,h*.18),(r,h*.13),(r*.97,h*.04),(r*.80,0)] if n in('cola','aranciata','acqua') else [(r,h*e1),(r,h*.03),(r*.93,0)],N,0,0,None,v)); return o
 def flac(n,w,h,d,l,g):                                                             # flacone ovale col tappo; piu' largo di 12 cm porta il manico
-    a,b=COL[n][0],COL[n][1]; tap={'candeggina':'#1c4f9a','ammorbidente':'#e8eef6','sgrassatore':'#c4261c','shampoo':'#e9d9f0','piatti':'#f2f2ec','maionese':'#2c5a94','ketchup':'#f0ece0'}.get(n,b); N=4 if l else 11; k=d/w; r=w/2; corpo=scura(a,.96)
+    a,b=COL[n][0],COL[n][1]; tap={'candeggina':'#1c4f9a','ammorbidente':'#e8eef6','sgrassatore':'#c4261c','shampoo':'#e9d9f0','piatti':'#f2f2ec','maionese':'#2c5a94','ketchup':'#f0ece0'}.get(n,b); N=(8 if SCOPERTO[0] else 4) if l else 13; k=d/w; r=w/2; corpo=scura(a,.96)
     def ov(L): return [(Me(m.v*V3(1,1,k),m.t,m.e,m.uv,m.ang),t) for m,t in L]
     if l: return ov([giro([(r,h*.64),(r,h*.16)],N,0,0,n),giro([(r*.30,h*.88),(r*.8,h*.76),(r,h*.64)],N,0,0,None,corpo),giro([(r,h*.16),(r*.92,0)],N,0,0,None,corpo),giro([(0,h),(r*.32,h),(r*.32,h*.87)],3,0,0,None,tap)])
     o=ov([giro([(r*1.004,h*.62),(r*1.01,h*.40),(r*1.004,h*.16)],N,0,0,n),giro([(r*.28,h*.86),(r*.36,h*.84),(r*.72,h*.785),(r*.94,h*.72),(r,h*.62)],N,0,0,None,corpo),giro([(r,h*.16),(r*.99,h*.04),(r*.90,0)],N,0,0,None,corpo)])
@@ -118,20 +120,24 @@ def disponi(nome,seed,vuoto=.10,resa=1.):
             for q in range(st): L.append((fo,n,w,h,d,(cx+g.normal(0,.0012)*(q+1),q*h,-.014-av-dz/2),g.normal(0,2.2)*(4 if g.rand()<.08 else 1),0,0,2 if q<st-1 else 0))
             if pre>1 and dz<.2 and st*h>.09: L.append((fo,n,w,h,d,(cx,0,-.022-av-dz*1.5),g.normal(0,3),0,0,1))
         x+=g.uniform(.002,.012)
-    return L
+    lar=lambda q:LARGO.get(q[0],lambda w:w)(q[2])/2; D=[q for q in L if q[5][2]>-.25 and not q[8]]                  # chi ha un vuoto accanto si vede di fianco
+    libero=lambda q,s:q[0]!='fardello' and not any(o is not q and s*(o[5][0]-q[5][0])>0 and s*(o[5][0]-q[5][0])-lar(o)-lar(q)<.06 for o in D)
+    return [(*q,bool(q[8]) or libero(q,1) or libero(q,-1)) for q in L]
 def fila(nome,seed,lontano,**k):
     A=Pezzo(True,fit=9,raggi=28,R=.32); o=Q()
-    for fo,n,w,h,d,p,ry,rz,rx,dietro in disponi(nome,seed,**k):
+    for fo,n,w,h,d,p,ry,rz,rx,dietro,sc in disponi(nome,seed,**k):
         if lontano and dietro==1 and p[2]>-.28: continue
+        SCOPERTO[0]=sc and not lontano
         for m,t in FORME[fo](n,w,h,d,lontano or dietro==1,np.random.RandomState(int(abs(p[0])*1e4)%9999+3))[:-2 if dietro==2 and fo=='lattina' and not lontano else None]:
             m=m.mv((0,0,0),(rx,0,rz)) if rx or rz else m; o.add(m.mv(p,(0,ry,0)),t)
-    o.metti(A); A(un([Me([(-.62,.385,0),(.62,.385,0),(.62,.385,-.44),(-.62,.385,-.44)],[[0,1,2],[0,2,3]]),Me([(-.62,0,-.44),(.62,0,-.44),(.62,.4,-.44),(-.62,.4,-.44)],[[0,1,2],[0,2,3]])]),'ombra'); return A
+    SCOPERTO[0]=False; o.metti(A); A(un([Me([(-.62,.385,0),(.62,.385,0),(.62,.385,-.44),(-.62,.385,-.44)],[[0,1,2],[0,2,3]]),Me([(-.62,0,-.44),(.62,0,-.44),(.62,.4,-.44),(-.62,.4,-.44)],[[0,1,2],[0,2,3]])]),'ombra'); return A
 def scarti(lontano):
     """Ripiano svaligiato: due lattine storte, un barattolo coricato, un cartone aperto vuoto."""
     A=Pezzo(True,fit=9,raggi=28,R=.32); o=Q(); g=np.random.RandomState(5)
     for fo,n,w,h,d,p,ry,rx in(('lattina','pelati',.038,.112,0,(-.42,0,-.16),30,0),('lattina','ceci',.038,.112,0,(-.30,.038,-.10),0,90),('conf','riso',.12,.17,.065,(.05,.033,-.12),20,90),('vaso','marmellata',.037,.115,0,(.44,0,-.28),-20,0)):
+        SCOPERTO[0]=not lontano
         for m,t in FORME[fo](n,w,h,d,lontano,g): o.add(m.mv((0,0,0),(rx,0,0)).mv(p,(0,ry,0)),t)
-    o.metti(A); return A
+    SCOPERTO[0]=False; o.metti(A); return A
 def scatole(lontano,seed=3):
     """Ripiano di riserva: cartoni ancora chiusi."""
     A=Pezzo(True,fit=9,raggi=28,R=.32); g=np.random.RandomState(seed); x=-.60
