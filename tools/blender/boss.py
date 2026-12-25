@@ -193,11 +193,13 @@ def aggrappate(h,p,L_,col='#8d8a84',polso_='#7d1414',tris=520,seme=0,curva=.75):
             jag=(.006*np.sin(aa*3+ph[0])+.005*np.sin(aa*8.+ph[1])+.004*np.sin(aa*19+ph[2])) if t==7 else 0*aa; co=.0011*np.cos(aa*26)*(1 if 0<t<7 else 0); ra=rr+g_r+co; R.append(np.stack([xs+dx_-jag,np.maximum(yc+ra*.86*np.sin(aa),base+.0008),zc+ra*np.cos(aa)],1))
         q=np.concatenate(R); s_=mappa(q,liv=liv); R=np.split(s_,len(R)); g=loft(R,(0,0)); outward(g); solid(g,.0030,-1.,0); PC.append(g); g0=V3(0,-1,0); ax_=R[-1].mean(0)-R[-3].mean(0); ax_/=np.linalg.norm(ax_)
         for z_ in rs.choice(64,13,replace=False): l_=rs.uniform(.008,.022); p0=R[-1][z_]; PC.append(tube([p0-ax_*.004,p0+ax_*l_*.6,p0+ax_*l_*.8+g0*l_*.45],[.0010,.0008,.0005],n=5,smooth=6))
+    # ogni mano, col suo polsino, e' un pezzo solo: segue la stoffa sotto il palmo senza allungarsi
+    KP=[pts(o) for o in PG]; KT=[cKDTree(q) for q in KP]; KW=np.array([np.asarray(wf(q.mean(0)[None]),float)[0] for q in KP]); KC=[pts(o) for o in PC]; KQ=np.concatenate(KP+KC); KI=np.concatenate([np.full(len(q),j) for j,q in enumerate(KP)]+[np.full(len(q),int(np.argmin([t.query(q)[0].mean() for t in KT]))) for q in KC]); KD=cKDTree(KQ); wm=lambda P:KW[KI[KD.query(P)[1]]]
     a,b,s_=lin(col),lin('#3a3733'),lin(polso_); hi=join(PG); lo=copy(hi); mod(lo,'TRIANGULATE'); bakemods(lo); mod(lo,'DECIMATE',ratio=min(1,FITTO*tris*len(PG)/len(lo.data.polygons))); bakemods(lo); displace(hi,lambda P:.0004*nz(P,220))
     def cm(P,N): v=nz(P,34,2.); cr=ss(.030,.004,np.abs(v))*ss(-.05,.25,nz(P,9,5.)); return mixc(np.tile(a,(len(P),1))*(1+.22*nz(P,26)+.14*nz(P,140))[:,None],b,.70*cr+.30*ss(.12,.45,nz(P,15,8.)))
-    m=Piece(hi,tris*len(PG),cm,.88,w=wf,lo=lo,bump=(900,.3)); m.dens=1.25
+    m=Piece(hi,tris*len(PG),cm,.88,w=wm,lo=lo,bump=(900,.3)); m.dens=1.25; m.rigido=1; m.presta=.35
     def cc(P,N): return s_*(1+.30*nz(P,60)+.30*nz(P,420))[:,None]*(1-.35*ss(.0,.35,nz(P,18,3.)))[:,None]
-    r=Piece(join(PC),260*len(PG),cc,.95,w=wf,bump=(420,.5)); r.fab=4; r.dens=1.1; return [segui(m,p,.006),segui(r,p,.006)]
+    r=Piece(join(PC),260*len(PG),cc,.95,w=wm,bump=(420,.5)); r.rigido=1; r.fab=4; r.dens=1.1; return [segui(m,p,.006),segui(r,p,.006)]
 # ---------------------------------------------------------------- 1. il Direttore
 def quadrante(h_=7,m_=55,n=1024):
     """Quadrante d'avorio ingiallito con numeri romani radiali, fermo alle 19:55."""
@@ -516,7 +518,8 @@ def b_righetti():
     bh=bv_di(F[0].hi); ce=lambda P:P-V3(0,L.ey-.02,L.hz); hd=lambda s,y,z:np.array(bh.find_nearest(Vector((s*.14,y,z)))[0]); nk=lambda y:np.array(bh.find_nearest(Vector((0,y,-.25)))[0]); ST2=[]
     for y0_,ya,yn in((ym+.014,L.ey-.052,L.ey-.055),(ym-.006,ym-.012,ym-.030)): P=[V3(36*k,y0_,cc[2]-.016)]+[hd(1,y0_+(ya-y0_)*t,z) for t,z in((.35,.045),(.7,.020),(1.,-.010))]+[hd(1,ya+(yn-ya)*.6,-.060),nk(yn)]; ST2.append(nastro(bh,None,P+[p*V3(-1,1,1) for p in P[:-1]][::-1],.0135,.0035,.0014,lambda P_,N_,u_,v_:np.tile(lin('#1d1c1b'),(len(P_),1))*(1+.3*np.sin(u_*2600))[:,None],W=w_bone('Head'),tris=150,m=3,rig=.004,centro=ce,giri=10,bump=None))
     e=L.e; gz=surfz(L,e[0],e[1]+.022)+.010; oc=occhiali(L,'#8b8578',.0225,.0205,2.1,.0012); oc.metal=.9; oc.rough=.25
-    return F+[calzini(h,'#1a1a1d'),T,sh,nd,cr_,colletto(h,sf,cam,open_=.08,spacco=.22,alt=.032,giu=.040,punta=.022,r0=.004,tinta=lambda u,v,C,v0=0.:np.tile(lin('#cdc7b8'),(len(u),1))*(1+.05*nz(np.stack([u,v,0*u],1),40))[:,None]),polsini(h,.545,.590,.006,'#cdc7b8'),g,*ri,*pa,c2]+CA+[ST]+c+fb+BK+TA+TR+[PA]+ST2+[oc]+antinfortunistica('#1a1716','#100e0d','#38322b',stile='derby',lacci_='#12100f',usura=1.2)
+    co=colletto(h,sf,cam,open_=.08,spacco=.22,alt=.032,giu=.040,punta=.022,r0=.004,tinta=lambda u,v,C,v0=0.:np.tile(lin('#cdc7b8'),(len(u),1))*(1+.05*nz(np.stack([u,v,0*u],1),40))[:,None]); co.w=misto(spine_03=.84,neck_01=.16); co.rigido=1; co.presta=.35
+    return F+[calzini(h,'#1a1a1d'),T,sh,nd,cr_,co,polsini(h,.545,.590,.006,'#cdc7b8'),g,*ri,*pa,c2]+CA+[ST]+c+fb+BK+TA+TR+[PA]+ST2+[oc]+antinfortunistica('#1a1716','#100e0d','#38322b',stile='derby',lacci_='#12100f',usura=1.2)
 def rotx_(d): a=math.radians(d); return np.array([[1,0,0],[0,math.cos(a),-math.sin(a)],[0,math.sin(a),math.cos(a)]])
 def largo(pp,bv,y0,y1,m=.009,zc=-.01):
     """Il fondo di un capo si allarga sopra cio' che copre: spinta orizzontale su una griglia (angolo, quota) uguale per modello fine e leggero, senza punte."""
@@ -933,9 +936,10 @@ def b_direttore():
     ri=[toppa(h,g,sf,vel,[ris],s,.0075,460,spess=.0055) for s in(1,-1)]; c2=bavero(h,g,vel,1.468); [setattr(x,'fab',3) for x in ri+[c2]]
     f1=fascia(h,g,sf,imp,1.,.012,.0030,orlo_y=yo,tris=460); BT=bottoni(g,sf,[((x-252)*k,float(sf.Y(r))) for x,r in((175.5,322),(172,371),(169,420),(326,322),(330,371),(333,420))],.0135)
     # chi non se n'e' mai andato
-    A=lambda x,r:((x-252)*k,float(sf.Y(r)),0.); B=lambda x,r:((1095-x)*k,float(sf.Y(r)),0.); M=[(*A(186,578),-.25,0,1,38,1,1.),(*A(319,574),.25,0,1,142,-1,1.),(*B(1042,382),.1,0,-1,40,-1,1.),(*B(1152,388),-.1,0,-1,140,1,1.),(*B(1054,524),.1,0,-1,44,-1,1.),(*B(1136,558),-.1,0,-1,112,1,1.),(.02,float(sf.Y(528)),-.02,-1,0,.10,52,1,1.),(-.02,float(sf.Y(520)),-.06,1,0,-.25,128,-1,1.)]
+    A=lambda x,r:((x-252)*k,float(sf.Y(r)),0.); B=lambda x,r:((1095-x)*k,float(sf.Y(r)),0.); M=[(*A(186,578),-.25,0,1,38,1,1.),(*A(319,574),.25,0,1,142,-1,1.),(*B(1042,382),.1,0,-1,40,-1,1.),(*B(1152,388),-.1,0,-1,140,1,1.),(*B(1034,474),.1,0,-1,58,-1,1.),(*B(1136,558),-.1,0,-1,112,1,1.),(.02,float(sf.Y(528)),-.02,-1,0,.10,52,1,1.),(-.02,float(sf.Y(520)),-.06,1,0,-.25,128,-1,1.)]
     MA=aggrappate(h,g,M)
     CR=corona(L,lambda r:L.ey+.010+(136.5-r)*k*.96); F=scollo_pelle(L,L.flesh()); co=colletto(h,sf,cam,open_=.07,spacco=.30,alt=.036,giu=.046,punta=.030,r0=.004,tinta=lambda u,v,C,v0=0.:np.tile(lin('#d3cab0'),(len(u),1))*(1+.05*nz(np.stack([u,v,0*u],1),40))[:,None])
+    co.w=misto(spine_03=.84,neck_01=.16); co.rigido=1; co.presta=.35                         # colletto inamidato: non si piega, sta fermo sul petto
     return F+[calzini(h,'#17161a'),T,sh,tie_,ND,cl_,co,gi,BG,gc]+OR+[polsini(h,.54,.578,.006,'#cfc6ac'),g,f1,*ri,c2,BT]+MA+CR+antinfortunistica('#1b1817','#100e0d','#3a332c',stile='derby',lacci_='#12100f',usura=1.8,k=1.05)
 BOSS=dict(direttore=b_direttore,ornella=b_ornella,righetti=b_righetti,nando=b_nando,wanda=b_wanda,ivo=b_ivo)
 TESTE=dict(direttore=testa_direttore,ornella=testa_ornella,righetti=testa_righetti,nando=testa_nando,wanda=testa_wanda,ivo=testa_ivo)

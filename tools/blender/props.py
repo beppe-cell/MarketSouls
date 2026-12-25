@@ -72,8 +72,9 @@ def cartello():
     from PIL import Image,ImageDraw,ImageFont
     im=Image.new('L',(512,1024),0); g=ImageDraw.Draw(im); fo=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',62); g.polygon([(256,120),(60,470),(452,470)],outline=255,width=26); g.ellipse((225,190,275,240),fill=255); g.line([(250,240),(300,330),(240,400)],fill=255,width=26); g.line([(300,330),(360,400)],fill=255,width=26); g.line([(262,265),(190,300)],fill=255,width=20)
     for i,t in enumerate(('ATTENZIONE','PAVIMENTO','BAGNATO')): w=g.textlength(t,font=fo); g.text((256-w/2,560+i*90),t,font=fo,fill=255)
-    M=np.asarray(im)/255.; f=lambda y:.17+.05*(.35-y)/.70; o=loft([np.stack([np.array([-1,-.94,.94,1,1,.94,-.94,-1])*f(y),np.full(8,y),np.array([.006,.012,.012,.006,-.006,-.012,-.012,-.006])],1) for y in np.linspace(-.42,.35,5)]); sub(o,1) ; q=copy(o); sub(o,4)
-    def c(P,N): C=worn('#d9a514',edge='#f1dfa0',s=9,k=.45)(P,N); u=np.clip((P[:,0]/.40+.5)*511,0,511).astype(int); v=np.clip((.35-P[:,1])/.77*1023,0,1023).astype(int); return mixc(C,lin('#17130c'),M[v,u]*(P[:,2]>0))
+    M=np.asarray(im)/255.; f=lambda y:.17+.05*(.35-y)/.70; o=loft([np.stack([np.array([-1,-.94,.94,1,1,.94,-.94,-1])*f(y),np.full(8,y),np.array([.006,.012,.012,.006,-.006,-.012,-.012,-.006])],1) for y in np.linspace(-.42,.35,5)]); sub(o,1) ; q=copy(o); sub(o,6)
+    sp=Image.fromarray((np.clip(M,0,1)*255).astype(np.uint8)).resize((1024,2048),3); M=np.asarray(sp)/255.
+    def c(P,N): C=worn('#d9a514',edge='#f1dfa0',s=9,k=.45)(P,N); u=np.clip((P[:,0]/.40+.5)*1023,0,1023).astype(int); v=np.clip((.35-P[:,1])/.77*2047,0,2047).astype(int); return mixc(C,lin('#17130c'),M[v,u]*(P[:,2]>0)*(1-.55*ss(.25,.50,nz(P,30)+.4*nz(P,140))))
     return [P_(o,160,c,.55,dens=1.3,lo=q),P_(tube([(0,-.086,-.004),(0,-.084,-.056),(0,-.068,-.074),(0,.068,-.074),(0,.084,-.056),(0,.086,-.004)],.0125,n=12,smooth=20),160,flat('#1a1a1a'),.8)]   # maniglia verticale al centro: il dorso della mano sta contro il cartello
 def timbratrice():
     """Timbracartellini a muro su colonnina: il falo'. Fronte +Z."""
@@ -160,4 +161,4 @@ if __name__=='__main__':
         for p in P: p.kind='body'
         V=np.concatenate([pts(p.hi) for p in P]); c=(V.min(0)+V.max(0))/2; r=np.linalg.norm(V.max(0)-V.min(0)); print(n,sum(len(p.lo.data.polygons) for p in P),'tri',flush=True)
         if pv: preview(P,f'{pv}/pr_{n}_',[(tuple(c+V3(.75,.45,.9)*r*1.25),tuple(c),32)],(560,420),12)
-        else: bake(n,P,1024 if n.startswith('mezzena') else 512,False,ext=.004 if r<2.4 else .01)
+        else: bake(n,P,1024 if n.startswith('mezzena') or n=='cartello' else 512,False,ext=.004 if r<2.4 else .01)

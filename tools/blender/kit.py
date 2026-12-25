@@ -186,12 +186,13 @@ def loosen(p,top,bot,amp):
     """Quanto il lembo oscilla in gioco: zero a quota top, amp metri a quota bot."""
     p.loose=(top,bot,amp); return p
 def clothattr(p,v,w=None,i=0):
-    """x: quanto ondeggia; y: tipo di tessuto; z: ordine dello strato; w: distanza da tenere dalle gambe (0 = nessuna spinta)."""
+    """x: quanto ondeggia; y: tipo di tessuto; z: quanto arretra in profondita' (255 = 4 cm); w: distanza da tenere dalle gambe (0 = nessuna spinta)."""
     c=np.zeros((len(v),4),np.uint8); l=getattr(p,'loose',None)
     if l: c[:,0]=np.clip(ss(l[0],l[1],v[:,1])*l[2]/.25*255,0,255)
     if p.bump and p.rough>=.6 and not getattr(p,'image',None): c[:,1]=(getattr(p,'fab',None) or FAB.get(p.bump[0],0))*60
     elif p.kind=='body' and getattr(p,'image',None): c[:,1]=20
-    c[:,2]=min(255,i*10); sc_=getattr(p,'scosta',0)
+    if hasattr(p,'prof'): c[:,2]=np.clip(p.prof[1][p.prof[0].query(v)[1]]/.04*255,0,255)
+    sc_=getattr(p,'scosta',0)
     if sc_ and w is not None: from glb import BN; arm=w[:,[k for k,b in enumerate(BN) if b.startswith(('upperarm','lowerarm','hand','clavicle'))]].sum(1); c[:,3]=np.where((arm<.15)&(v[:,1]<1.02),np.clip(sc_/.04*255,1,255),0)
     return c
 def vicini(P,N,W,k):
@@ -209,6 +210,32 @@ def intorno(P,W,collo=.45):
     nr,nd,zn=GOLA; d=np.hypot(P[:,0],(P[:,2]-zn)*nr/nd)-nr-LARGO; k=ss(.085,.033,d)*ss(1.36,1.42,P[:,1])*ss(1.60,1.56,P[:,1]); I=BN.index; W=W.copy()
     for b,f in(('clavicle_l',1),('clavicle_r',1),('upperarm_l',1),('upperarm_r',1),('neck_01',collo),('Head',collo)): q=W[:,I(b)]*k*f; W[:,I(b)]-=q; W[:,I('spine_03')]+=q
     return W
+def coperto(P,N,sopra,raggio=.07):
+    """Quali punti hanno un altro pezzo davanti, lungo la normale."""
+    from mathutils.bvhtree import BVHTree
+    c=np.zeros(len(P),bool)
+    for z in sopra:
+        f=copy(z.lo); mod(f,'TRIANGULATE'); bakemods(f); q=np.empty(len(f.data.polygons)*3,np.int32); f.data.polygons.foreach_get('vertices',q); t=BVHTree.FromPolygons(pts(f).tolist(),q.reshape(-1,3).tolist()); bpy.data.objects.remove(f)
+        for i in np.nonzero(~c)[0]: h=t.ray_cast(Vector((P[i]+N[i]*.0005).tolist()),Vector(N[i].tolist()),raggio); c[i]=h[0] is not None
+    return c
+def spigoli(o):
+    e=np.empty(len(o.data.edges)*2,np.int32); o.data.edges.foreach_get('vertices',e); return e.reshape(-1,2)
+def media(e,X,g=None):
+    """Media dei vicini lungo la maglia."""
+    Z=np.zeros_like(X); np.add.at(Z,e[:,0],X[e[:,1]]); np.add.at(Z,e[:,1],X[e[:,0]]); g=np.maximum(1,np.bincount(e.ravel(),minlength=len(X))); return Z/(g if X.ndim==1 else g[:,None])
+def profondita(ps):
+    """Quanto un punto si tira indietro in profondita' (metri), senza spostarsi: cio' che sta coperto a riposo perde sempre contro chi lo copre, anche quando nel movimento lo scavalca di un paio di centimetri. Per la gola vale anche appena sopra il colletto, sfumando prima della mandibola."""
+    from scipy.spatial import cKDTree
+    from glb import BN
+    te=BN.index('Head')
+    for k,p in enumerate(ps):
+        if getattr(p,'rigido',0) and not hasattr(p,'presta'): continue
+        P,N=pts(p.lo),nrm(p.lo); c=coperto(P,N,ps[k+1:],.05); e=spigoli(p.lo); a=PROF*c.astype(float)
+        if p.nome in PELLE:
+            W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; collo=(P[:,1]>1.36)&(P[:,1]<1.58)&(np.abs(P[:,0])<.12)&c
+            if collo.any(): d=cKDTree(P[collo]).query(P)[0]; a=np.maximum(a,.026*ss(.034,.006,d)*ss(1.,.93,W[:,te])*(P[:,1]>1.36))
+        a=np.minimum(a,.5*a+.5*media(e,a)); p.prof=(cKDTree(P),a)
+PROF=.030
 def strati(ps):
     """Strati a contatto, stessi pesi: chi sta sotto prende quelli di chi lo copre, cosi' si muovono insieme e non si bucano. Vale fra pezzi che gia' si muovono in modo simile: cuffie e treccine non trascinano la felpa, un laccio sul braccio non trascina il fianco."""
     from scipy.spatial import cKDTree
@@ -224,15 +251,39 @@ def strati(ps):
             W=W*(1-c)[:,None]+T_*c[:,None]
             for _ in range(2): Z=np.zeros_like(W); np.add.at(Z,e[:,0],W[e[:,1]]); np.add.at(Z,e[:,1],W[e[:,0]]); W=.55*W+.45*Z/g[:,None]      # il passaggio fra pesi propri e presi in prestito non fa scalini
         W/=W.sum(1)[:,None]+1e-9; p.w=vicini(P,N,W,3)
-        if not getattr(p,'rigido',0) or np.ptp(P,0).max()<.25: D.append((P,W,N,np.full(len(P),.35 if p.nome in('nastro','spago') or getattr(p,'rigido',0) else 1.)))      # lacci e pezzetti valgono solo dove toccano: la stoffa fra un giro e l'altro si piega per conto suo; bombole, gabbie e montanti si staccano dalla schiena che si piega, non se la portano dietro
+        if not getattr(p,'rigido',0) or np.ptp(P,0).max()<.25 or hasattr(p,'presta'): D.append((P,W,N,np.full(len(P),.35 if p.nome in('nastro','spago') or getattr(p,'rigido',0) else 1.)))      # lacci e pezzetti valgono solo dove toccano: la stoffa fra un giro e l'altro si piega per conto suo; bombole, gabbie e montanti si staccano dalla schiena che si piega, non se la portano dietro
     if not D: return                             # la pelle del busto, dove un capo la copre, segue il capo
     A,B,NA=[np.concatenate([q[k] for q in D]) for k in range(3)]; v=B[:,te]<.5; A,B,NA=A[v],B[v],NA[v]; t=cKDTree(A)
     for p in ps:
         if p.nome not in PELLE: continue
-        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; W=intorno(P,W,0.); p.w=vicini(P,N,W,3); z=(P[:,1]>1.0)&(P[:,1]<1.56)&(W[:,BN.index('Head')]<.5)&(W[:,[BN.index('hand_l'),BN.index('hand_r')]].sum(1)<.05)
-        if z.sum()<8: continue
+        P,N=pts(p.lo),nrm(p.lo); W=np.asarray(p.w(P),float); W/=W.sum(1)[:,None]+1e-9; W=intorno(P,W,0.); z=(P[:,1]>1.0)&(P[:,1]<1.56)&(W[:,BN.index('Head')]<.5)&(W[:,[BN.index('hand_l'),BN.index('hand_r')]].sum(1)<.05)
+        if z.sum()<8: p.w=vicini(P,N,W,3); continue
         d,i=t.query(P,k=8); n_=((NA[i]*N[:,None]).sum(2)>.1)&(np.abs(B[i]-W[:,None]).sum(2)<1.2); d=np.where(n_,d,9.); q=1/(d+1e-4)**2; T_=(B[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); c=ss(.060,.022,d.min(1))*z*ss(1.56,1.50,P[:,1])
-        p.w=vicini(P,N,W*(1-c)[:,None]+T_*c[:,None],3)
+        W=W*(1-c)[:,None]+T_*c[:,None]
+        if GOLA is not None:                     # la gola dentro il colletto segue il colletto, la mandibola la testa; il tratto in mezzo si distribuisce lungo la maglia
+            H=W[:,te].copy(); q=(P[:,1]>1.36)&(P[:,1]<1.58)&(np.abs(P[:,0])<.12)&(H<.97)&coperto(P,N,[x for x in ps if x.nome not in PELLE and not getattr(x,'rigido',0)],.05)
+            if q.any():
+                dd,j=t.query(P[q],k=6); y=1/(dd+1e-4)**2; W[q]=(B[j]*(y/y.sum(1)[:,None])[:,:,None]).sum(1); li=~q&(H<.97)&(cKDTree(P[q]).query(P)[0]<.036)&(P[:,1]>1.40); e=spigoli(p.lo)
+                for _ in range(160): W[li]=media(e,W)[li]
+        W/=W.sum(1)[:,None]+1e-9; p.w=vicini(P,N,W,3)
+def stringi(ps,cinghia=.007,laccio=.0035):
+    """Cinghie e lacci stringono la stoffa: sotto di loro il capo rientra, e quando si stira nel movimento non li scavalca."""
+    from mathutils.bvhtree import BVHTree
+    from scipy.spatial import cKDTree
+    for k,p in enumerate(ps):
+        L=[z for z in ps[k+1:] if z.nome in('nastro','spago') and not getattr(z,'rigido',0)]
+        if not L or p.nome in PELLE or p.nome in('nastro','spago','shoes') or getattr(p,'rigido',0): continue
+        for o in(p.lo,p.hi):
+            P,N=pts(o),nrm(o); a=np.zeros(len(P))
+            for z in L:
+                Q=pts(z.lo); t=cKDTree(Q); d=t.query(P,distance_upper_bound=.05)[0]; f=copy(z.lo); mod(f,'TRIANGULATE'); bakemods(f); q=np.empty(len(f.data.polygons)*3,np.int32); f.data.polygons.foreach_get('vertices',q); b=BVHTree.FromPolygons(Q.tolist(),q.reshape(-1,3).tolist()); bpy.data.objects.remove(f); m=cinghia if z.nome=='nastro' else laccio
+                for i in np.nonzero(np.isfinite(d))[0]:
+                    h=b.find_nearest(Vector(P[i].tolist()),.03)
+                    if h[0] is None: continue
+                    r=np.array(h[0])-P[i]; s=r@N[i]; l=np.linalg.norm(r-N[i]*s)          # s: quanto la cinghia sta sopra, l: quanto si e' fuori dalla sua impronta
+                    if s>-.012: a[i]=max(a[i],m*float(ss(.009,.001,l)))
+            if a.any(): setpts(o,P-N*a[:,None])
+        if hasattr(p,'nfix'): del p.nfix
 def rientra(ps,quanto=.014):
     """Cio' che un altro capo copre per bene rientra di qualche millimetro: non si vede e nel movimento non buca chi sta sopra."""
     from mathutils.bvhtree import BVHTree
@@ -399,7 +450,10 @@ def bake(name,pieces,size=2048,skinned=True,path=None,q=84,ext=.006,ao_samples=2
     sc=bpy.context.scene; sc.render.engine='CYCLES'; sc.cycles.use_denoising=False; sc.render.bake.margin=0; sc.render.bake.use_selected_to_active=True; sc.render.bake.use_clear=False; sc.view_settings.view_transform='Standard'
     for p in pieces+hairs: (paint(p) if p.kind!='hair' else None); bind(p)
     strati([p for p in pieces if p.kind=='body']); EX=dict(gambe=gambe(pieces),strati=[p.nome for p in pieces]) if skinned and any(getattr(p,'scosta',0) for p in pieces) else None
-    if EX: rientra([p for p in pieces if p.kind=='body'])
+    if skinned: EX=dict(EX or {},arretra=1)
+    if skinned: stringi([p for p in pieces if p.kind=='body'])
+    if EX and 'gambe' in EX: rientra([p for p in pieces if p.kind=='body'])
+    if skinned: profondita([p for p in pieces if p.kind=='body'])
     cull([p for p in pieces if p.kind=='body'],pieces)
     at=xatlas.Atlas(); D=[]
     for p in pieces:

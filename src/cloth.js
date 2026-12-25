@@ -12,16 +12,16 @@ function weave() { // quattro altezze: jersey fine, saia, feltro o spugna, magli
   const t = new T.DataArrayTexture(d, N, N, H.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 let W; export const shared = { time: { value: 0 } };
-const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime; varying float vFab;` + LEGS_VERT;
+const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime, uArr; varying float vFab;` + LEGS_VERT;
 const MOVE = `
 #ifdef USE_SKINNING
 { float a = _cloth.x * .25; if (a > .0) { vec3 q = transformed; vec3 s = uPull + cross(uSpin, vec3(q.x, 0., q.z)); float f = sin(uTime * 1.7 + q.x * 7. + q.y * 5.) + .5 * sin(uTime * 3.1 + q.z * 9.); vec3 o = s * a + vec3(f * .05, 0., cos(uTime * 1.3 + q.y * 6.) * .05) * a; float in_ = dot(o, objectNormal); o -= objectNormal * in_ * (in_ < 0. ? .85 : _cloth.w > .0 && _cloth.w < .5 ? .7 : 0.); // il capo esterno non rientra, quello interno non sporge
  float m = length(o); transformed += o * min(1., a * 1.15 / max(m, 1e-4)) + vec3(0., .35 * m * min(1., m * 4.), 0.); } }
 #endif`;
-// lo strato esterno vince sulla profondita' di quanto sta staccato dalle gambe: i lembi sovrapposti non si bucano
+// lo strato esterno vince sulla profondita' di quanto sta staccato dalle gambe, e cio' che a riposo sta coperto arretra (kit.py, profondita): i lembi sovrapposti non si bucano, la gola non buca il colletto
 const DEPTH = `
 #ifdef USE_SKINNING
-if (_cloth.w > .0) { vec4 b = projectionMatrix * (mvPosition + vec4(0., 0., _cloth.w * .06, 0.)); gl_Position.z = b.z / b.w * gl_Position.w; }
+float zz = _cloth.w * .06 - _cloth.z * uArr; if (zz != 0.) { vec4 b = projectionMatrix * (mvPosition + vec4(0., 0., zz, 0.)); gl_Position.z = b.z / b.w * gl_Position.w; }
 #endif`;
 // trama in millimetri veri: proiezione sui tre piani nella posa di riposo, con le maniche raddrizzate; niente salti alle cuciture della texture
 const TRAMA_VERT = '\nvarying vec3 vRest, vRestN, vTx, vTy;';
@@ -51,7 +51,7 @@ export function shade(mat) {
   d.customProgramCacheKey = () => 'msd'; return d;
 }
 export function dress(mat, o = {}) {
-  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uArr: { value: 0 }, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
   const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; mat.roughness = .74; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
   mat.normalScale?.set(1.15, 1.15 * Math.sign(mat.normalScale.y || 1)); // GLTFLoader inverte il verde quando mancano le tangenti: il segno va tenuto
