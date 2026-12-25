@@ -15,14 +15,16 @@ export class Schiere {
     const per = new Map; // materiale -> maglie di tutti i pezzi che lo usano
     for (const n in this.tipi) { const R = new T.Group, B = new this.bag.constructor; B.pezzo(n, 0, 0, 0); B.fondi(R, this.bag.cotti, () => false); this.tipi[n].g = R.children.map(c => { const v = per.get(c.material) ?? { g: [], n: 0, v: 0, i: 0 }; per.set(c.material, v); v.g.push(c.geometry); v.n += this.tipi[n].n; v.v += c.geometry.attributes.position.count; v.i += c.geometry.index.count; return [c.material, c.geometry]; }); }
     for (const [m, v] of per) { const b = v.b = new T.BatchedMesh(v.n, v.v, v.i, m); b.perObjectFrustumCulled = b.sortObjects = b.frustumCulled = false; b.receiveShadow = true; b.name = 'schiere'; b.userData.stanza = ''; this.root.add(b); }
-    for (const n in this.tipi) { this.tipi[n].id = this.tipi[n].g.map(([m, g]) => [per.get(m).b, per.get(m).b.addGeometry(g)]); for (const [, g] of this.tipi[n].g) g.dispose(); delete this.tipi[n].g; }
-    for (const b of this.B) { b.st = 0; const copia = (n, M) => this.tipi[n].id.map(([q, g]) => { const k = q.addInstance(g); q.setMatrixAt(k, M); q.setVisibleAt(k, false); return [q, k]; }); b.V = []; b.F = []; b.S = []; for (const [n, M] of b.L) { if (this.tipi[n + '_l']) { b.V.push(...copia(n, M)); b.F.push(...copia(n + '_l', M)); } else b.S.push(...copia(n, M)); } delete b.L; }
+    for (const n in this.tipi) { this.tipi[n].t = this.tipi[n].g.reduce((a, [, g]) => a + g.index.count / 3, 0); this.tipi[n].id = this.tipi[n].g.map(([m, g]) => [per.get(m).b, per.get(m).b.addGeometry(g)]); for (const [, g] of this.tipi[n].g) g.dispose(); delete this.tipi[n].g; }
+    for (const b of this.B) { b.st = 0; b.t = 0; const copia = (n, M) => this.tipi[n].id.map(([q, g]) => { const k = q.addInstance(g); q.setMatrixAt(k, M); q.setVisibleAt(k, false); return [q, k]; }); b.V = []; b.F = []; b.S = []; for (const [n, M] of b.L) { if (this.tipi[n + '_l']) { b.t += this.tipi[n].t - this.tipi[n + '_l'].t; b.V.push(...copia(n, M)); b.F.push(...copia(n + '_l', M)); } else b.S.push(...copia(n, M)); } delete b.L; }
   }
   aggiorna(cam, stanze) {
     cam.getWorldDirection(A); const l = Math.hypot(A.x, A.z) || 1, fx = A.x / l, fz = A.z / l, yaw = Math.atan2(fx, fz), P = cam.position, st = Object.keys(stanze).filter(k => stanze[k]).join();
     if (Math.hypot(P.x - this.px, P.z - this.pz) < .22 && Math.abs(Math.atan2(Math.sin(yaw - this.py), Math.cos(yaw - this.py))) < .05 && st == this.st) return; this.px = P.x; this.pz = P.z; this.py = yaw; this.st = st;
     const vicino = this.low ? 4.6 : 7, mezzo = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + .10, cm = Math.cos(Math.min(1.5, mezzo)), vedi = (L, v) => { for (const [q, k] of L) q.setVisibleAt(k, v); };
-    for (const b of this.B) { let s = 0; const q = stanze[b.stanza]; if (q && (q === true || q(b.x, b.z, 1.7))) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz); if (d < 40 && (b.due || dx * b.nx + dz * b.nz < .1) && !(d > 2.2 && dx * fx + dz * fz < d * cm - 1.6)) s = d > vicino ? 2 : 1; } // 0 nascosta, 1 fitta, 2 leggera
-      if (s != b.st) { if (!s != !b.st) vedi(b.S, !!s); if (b.st == 1 || s == 1) vedi(b.V, s == 1); if (b.st == 2 || s == 2) vedi(b.F, s == 2); b.st = s; } }
+    const fitte = []; for (const b of this.B) { let s = 0; const q = stanze[b.stanza]; if (q && (q === true || q(b.x, b.z, 1.7))) { const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz); if (d < 40 && (b.due || dx * b.nx + dz * b.nz < .1) && !(d > 2.2 && dx * fx + dz * fz < d * cm - 1.6)) { s = 2; if (d <= vicino) fitte.push([d, b]); } } b.sn = s; } // 0 nascosta, 1 fitta, 2 leggera
+    let resto = this.low ? 60e3 : 110e3; fitte.sort((a, b) => a[0] - b[0]); for (const [d, b] of fitte) if (d < 2.6 || (resto -= b.t) > 0) b.sn = 1; // la versione fitta va alle piu' vicine, finche' c'e' margine
+    this.spese = [fitte.length, fitte.filter(q => q[1].sn == 1).length, resto];
+    for (const b of this.B) { const s = b.sn; if (s != b.st) { if (!s != !b.st) vedi(b.S, !!s); if (b.st == 1 || s == 1) vedi(b.V, s == 1); if (b.st == 2 || s == 2) vedi(b.F, s == 2); b.st = s; } }
   }
 }

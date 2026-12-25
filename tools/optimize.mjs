@@ -5,6 +5,8 @@ import { weld, prune, reorder } from '@gltf-transform/functions'; import { Mesho
 import fs from 'node:fs'; await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 // Triangoli da vicino; LOD: quota per le due versioni da lontano, che usano gli stessi vertici (src/lod.js).
 const T = { tobia: 64000, direttore: 60000, mezzena: 2900, mezzena_garza: 2900 }, BASE = 50000, LOD = [.36, .11], SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
+// Oggetti in mano: niente originale in assets/hi, si aggiungono solo le versioni da lontano. Uso: SRC=assets node tools/optimize.mjs bastone cestino ...
+const OGGETTI = ['bastone', 'cestino', 'deambulatore', 'spazzolone', 'taglierino', 'carrello', 'mannaia', 'timbro', 'penna', 'baguette'];
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS); const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(SRC).map(f => f.replace('.glb', ''));
 // Centri di rotazione per src/skin.js: media dei triangoli con pesi simili, vertice per vertice.
 const COR = 2.5, NB = 64;
@@ -36,13 +38,14 @@ function orli(ix, pos, lock) {
 function ciuffi(ix, v, st) { const g = new Int32Array(v).map((_, i) => i), f = i => { while (g[i] != i) i = g[i] = g[g[i]]; return i; }; for (let i = 0; i < ix.length; i += 3) { g[f(ix[i + 1])] = f(ix[i]); g[f(ix[i + 2])] = f(ix[i]); } const id = new Map, o = []; for (let i = 0; i < ix.length; i += 3) { const r = f(ix[i]); if (!id.has(r)) id.set(r, id.size); if (id.get(r) % st == 0) o.push(ix[i], ix[i + 1], ix[i + 2]); } return new Uint32Array(o); }
 for (const n of names) {
   const d = await io.read(`${SRC}/${n}.glb`), prims = () => d.getRoot().listMeshes().flatMap(m => m.listPrimitives()), cnt = () => prims().reduce((a, p) => a + p.getIndices().getCount() / 3, 0);
+  if (d.getRoot().listNodes().some(q => /^LOD/.test(q.getName()))) { console.log(n, 'ha gia\' le versioni leggere'); continue; }
   await d.transform(weld()); const a = cnt(), t = T[n] || BASE; let fissi = 0;
   for (const p of prims()) if (p.getMaterial().getName() == 'body' && p.getAttribute('JOINTS_0')) centri(d, p);
   const L = prims().map(p => { const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), C = p.getAttribute('_CLOTH'), K = p.getMaterial().getName() == 'body' && p.getAttribute('WEIGHTS_0'), k = P.getCount(), pos = new Float32Array(k * 3), at = new Float32Array(k * 4), lock = new Uint8Array(k), e = []; for (let i = 0; i < k; i++) { P.getElement(i, e); pos.set(e.slice(0, 3), i * 3); N.getElement(i, e); at.set(e.slice(0, 3), i * 4); if (C) { C.getElement(i, e); at[i * 4 + 3] = e[2]; lock[i] = e[3] > 0 && pos[i * 3 + 1] < .96 ? 1 : 0; } if (K) { K.getElement(i, e); if (Math.max(...e) < .86) lock[i] = 1; } } teste(d, p, at, 2.4); const ix = new Uint32Array(p.getIndices().getArray()); if (K) orli(ix, pos, lock); let f = 0; for (let i = 0; i < ix.length; i += 3) if (lock[ix[i]] && lock[ix[i + 1]] && lock[ix[i + 2]]) f++; fissi += f; return { p, pos, at, lock, ix, f }; });
   const r = Math.min(1, Math.max(.3, (t - fissi) / Math.max(1, a - fissi)));
   for (const { p, pos, at, lock, ix, f } of L) { const goal = Math.round((f + (ix.length / 3 - f) * r)) * 3; if (goal >= ix.length) continue; const [q] = MeshoptSimplifier.simplifyWithAttributes(ix, pos, 3, at, 4, [.45, .45, .45, 1], lock, goal, .02); p.setIndices(d.createAccessor().setType('SCALAR').setArray(q).setBuffer(d.getRoot().listBuffers()[0])); }
   await d.transform(weld(), prune({ keepAttributes: true }), reorder({ encoder: MeshoptEncoder }));
-  const root = d.getRoot(), buf = root.listBuffers()[0], fermo = /^mezz/.test(n), base = root.listNodes().filter(q => q.getMesh() && (q.getSkin() || fermo)), conta = [cnt()];
+  const root = d.getRoot(), buf = root.listBuffers()[0], fermo = /^mezz/.test(n) || OGGETTI.includes(n), base = root.listNodes().filter(q => q.getMesh() && (q.getSkin() || fermo)), conta = [cnt()];
   LOD.forEach((k, l) => { let tot = 0; for (const q of base) for (const p of q.getMesh().listPrimitives()) { const m = p.getMaterial().getName(); if (m == 'eyes') continue;
     const P = p.getAttribute('POSITION'), N = p.getAttribute('NORMAL'), C = p.getAttribute('_CLOTH'), v = P.getCount(), pos = new Float32Array(v * 3), at = new Float32Array(v * 4), e = []; for (let i = 0; i < v; i++) { P.getElement(i, e); pos.set(e.slice(0, 3), i * 3); N.getElement(i, e); at.set(e.slice(0, 3), i * 4); if (C) { C.getElement(i, e); at[i * 4 + 3] = e[2]; } }
     teste(d, p, at, 1.6); let ix = new Uint32Array(p.getIndices().getArray()); const goal = Math.round(ix.length / 3 * k) * 3;

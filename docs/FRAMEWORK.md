@@ -59,6 +59,8 @@ Regole imparate:
 - Oltre una porta si disegna solo ciò che il vano lascia vedere. Ante e stipiti appartengono a tutte e due le stanze.
 - La merce è aperta dietro; chi ha un vuoto accanto si chiude da solo (`SCOPERTO` in `merce.py`).
 - I panni appesi si simulano con la fisica del tessuto (`tools/blender/appesi.py`), non si modellano a mano.
+- Le vedute fisse ingannano: conta la peggiore. `giro.cjs` prova punti a caso in otto direzioni; con `PERCHE=1` dice chi pesa.
+- `visible` vuole un booleano vero: three.js nasconde solo con `false`, con `undefined` disegna.
 - Smussi sotto il millimetro non si vedono e costano quattro volte i triangoli.
 
 ## 3. Cancelli
@@ -72,9 +74,9 @@ Regole imparate:
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
-| Chiamate di disegno per fotogramma, 11 vedute | 300 | 211 | `tools/test/bilancio.cjs` |
-| Triangoli per fotogramma | 800 mila | 749 mila | come sopra |
-| Scaricato prima del titolo | 20 MB | 18,0 MB | come sopra |
+| Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 229 | `tools/test/giro.cjs stanza [punti]` |
+| Triangoli per fotogramma | 800 mila | 753 mila | come sopra |
+| Scaricato prima del titolo | 20 MB | 18,1 MB | `tools/test/bilancio.cjs` |
 | Fluidità su telefono vero | 30 al secondo | **mai misurata** | prova dell'utente |
 
 Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato.

@@ -51,8 +51,8 @@ def telaio_insegna():
 @pezzo
 def plafoniera():
     """Plafoniera industriale doppio tubo, 1,55 m lungo X, luce a y=0; catenelle fino a +.34."""
-    A=Pezzo(False,fit=.8,raggi=24); L=1.55; A(est([(-.045,.055),(-.085,.015),(-.105,-.022),(-.100,-.024),(-.078,.012),(-.040,.050),(.040,.050),(.078,.012),(.100,-.024),(.105,-.022),(.085,.015),(.045,.055)],L,(0,0,0),(0,90,0)),'vernice','#c4c6bd',.9); A(sca(L-.03,.05,.08,(0,.080,0),.006),'vernice','#8e918b'); A([est([(-.105,-.024),(.105,-.024),(.085,.018),(.045,.058),(-.045,.058),(-.085,.018)],.006,(s*L/2,0,0),(0,90,0)) for s in(-1,1)],'vernice','#a9aba4')
-    A([cil(.0135,L-.09,8,(0,.006,z),(0,0,90),0) for z in(-.045,.045)],'luce'); A([sca(.018,.045,.026,(s*(L/2-.03),.012,z),.004) for s in(-1,1) for z in(-.045,.045)],'vernice',BL); A([fil([(s*.55,.10,0),(s*.55,.345,0)],.004,4) for s in(-1,1)],'zinco'); return A
+    A=Pezzo(False,fit=.8,raggi=24); L=1.55; A(est([(-.045,.055),(-.085,.015),(-.105,-.022),(-.100,-.024),(-.078,.012),(-.040,.050),(.040,.050),(.078,.012),(.100,-.024),(.105,-.022),(.085,.015),(.045,.055)],L,(0,0,0),(0,90,0)),'vernice','#c4c6bd',.9); A(sca(L-.03,.05,.08,(0,.080,0),0),'vernice','#8e918b'); A([est([(-.105,-.024),(.105,-.024),(.085,.018),(.045,.058),(-.045,.058),(-.085,.018)],.006,(s*L/2,0,0),(0,90,0)) for s in(-1,1)],'vernice','#a9aba4')
+    A([tor([(.0135,-L/2+.045),(.0135,L/2-.045)],8,(0,.006,z),(0,0,90)) for z in(-.045,.045)],'luce'); A([sca(.018,.045,.026,(s*(L/2-.03),.012,z),0) for s in(-1,1) for z in(-.045,.045)],'vernice',BL); A([fil([(s*.55,.10,0),(s*.55,.345,0)],.004,3,cap=False) for s in(-1,1)],'zinco'); return A
 @pezzo
 def plafoniera_spenta():
     A=plafoniera(); A.P=[(m,'vernice' if k=='luce' else k,'#6f7674' if k=='luce' else t,*r) for m,k,t,*r in A.P]; return A
@@ -68,9 +68,9 @@ def trave_ret():
 @pezzo
 def condotto():
     """Condotto d'aria spiroidale, 2,4 m lungo X, diametro 50, asse a y=0, con flangia e fascetta sospesa."""
-    A=Pezzo(False,fit=9,raggi=24,R=.9); r=.25; pr=[]; k=4
+    A=Pezzo(False,fit=9,raggi=24,R=.9); r=.25; pr=[]; k=3
     for i in range(k): x=-1.2+2.4*i/k; pr+=[(r,x+.004),(r+.007,x+.015),(r,x+.026)]
-    pr+=[(r,1.2)]; A(tor(pr,16,(0,0,0),(0,0,-90)),'zinco','#b4babb'); A([tor([(r,-.018),(r+.028,-.018),(r+.028,.018),(r,.018)],16,(x,0,0),(0,0,-90)) for x in(-1.19,)],'zinco','#8f9696'); a=np.linspace(-.2,np.pi+.2,14); A(fil([(.2,-(r+.008)*math.sin(q),(r+.008)*math.cos(q)) for q in a[::2]],.007,4),'zinco'); A([fil([(.2,.02,s*(r+.01)),(.2,.62,s*(r+.01))],.005,4) for s in(-1,1)],'acciaio'); return A
+    pr+=[(r,1.2)]; A(tor(pr,14,(0,0,0),(0,0,-90)),'zinco','#b4babb'); A([tor([(r,-.018),(r+.028,-.018),(r+.028,.018),(r,.018)],14,(x,0,0),(0,0,-90)) for x in(-1.19,)],'zinco','#8f9696'); a=np.linspace(-.2,np.pi+.2,14); A(fil([(.2,-(r+.008)*math.sin(q),(r+.008)*math.cos(q)) for q in a[::2]],.007,3,cap=False),'zinco'); A([fil([(.2,.02,s*(r+.01)),(.2,.62,s*(r+.01))],.005,3,cap=False) for s in(-1,1)],'acciaio'); return A
 @pezzo
 def bocchetta():
     """Diffusore sotto il condotto, y=0 asse del condotto: griglia sporca con alette storte."""
@@ -78,13 +78,13 @@ def bocchetta():
 @pezzo
 def canalina():
     """Passerella portacavi, 2,4 m lungo X, fondo y=0, coi cavi dentro e uno che pende."""
-    A=Pezzo(False,fit=9,raggi=20); g=np.random.RandomState(3); A([sca(2.4,.055,.004,(0,.027,s*.10),0) for s in(-1,1)]+[sca(.028,.004,.20,(x,.002,0),0) for x in np.linspace(-1.1,1.1,9)],'zinco'); C=[GO,'#5a5d60',RO,'#39404a',GO,'#c9c7bd']
-    for i in range(6): z=-.075+i*.03; A(fil([(x,.018+g.uniform(0,.012),z+g.normal(0,.006)) for x in np.linspace(-1.2,1.2,6)],.009+.004*(i%2),4,cap=False),'vernice',C[i],1.2)
-    A(fil([(-.2,.03,.09),(-.15,.05,.13),(.1,-.16,.14),(.5,-.20,.13),(.8,.04,.13),(.86,.02,.08)],.007,4,cap=False),'vernice',GO); A([fil([(x,.0,s*.12),(x,.7,s*.12)],.004,4) for x in(-.8,.8) for s in(-1,1)]+[sca(.03,.012,.26,(x,-.008,0),0) for x in(-.8,.8)],'acciaio'); return A
+    A=Pezzo(False,fit=9,raggi=20); g=np.random.RandomState(3); A([sca(2.4,.055,.004,(0,.027,s*.10),0) for s in(-1,1)]+[sca(.028,.004,.20,(x,.002,0),0) for x in np.linspace(-1.05,1.05,7)],'zinco'); C=[GO,'#5a5d60',RO,'#39404a',GO,'#c9c7bd']
+    for i in range(5): z=-.072+i*.036; A(fil([(x,.018+g.uniform(0,.012),z+g.normal(0,.006)) for x in np.linspace(-1.2,1.2,5)],.011+.004*(i%2),3,cap=False),'vernice',C[i],1.2)
+    A(fil([(-.2,.03,.09),(-.15,.05,.13),(.1,-.16,.14),(.5,-.20,.13),(.8,.04,.13),(.86,.02,.08)],.007,3,cap=False),'vernice',GO); A([fil([(x,.0,s*.12),(x,.7,s*.12)],.004,3,cap=False) for x in(-.8,.8) for s in(-1,1)]+[sca(.03,.012,.26,(x,-.008,0),0) for x in(-.8,.8)],'acciaio'); return A
 @pezzo
 def tubo_acqua():
     """Tubo antincendio rosso, 2,4 m lungo X, asse y=0: giunto scanalato, sprinkler, collare."""
-    A=Pezzo(False,fit=9,raggi=20); A(cil(.038,2.4,10,(0,0,0),(0,0,90),0),'vernice',RO,.9); A([tor([(.038,-.03),(.050,-.028),(.050,.028),(.038,.03)],10,(-1.1,0,0),(0,0,90)),sca(.05,.03,.13,(-1.1,0,0),0)],'vernice','#7a1814'); A([bul((-1.1,s*.0,z),.007,.05) for s in(1,) for z in(-.055,.055)],'acciaio'); A(fil([(.3,-.03,0),(.3,-.10,0)],.013,8),'acciaio'); A([cil(.019,.004,10,(.3,-.150,0)),fil([(.288,-.10,0),(.284,-.125,0),(.3,-.15,0)],.003,4),fil([(.312,-.10,0),(.316,-.125,0),(.3,-.15,0)],.003,4)],'ottone' if 0 else 'acciaio','#c9a25a'); A(cil(.0035,.03,6,(.3,-.128,0)),'vernice','#d23a1e'); a=np.linspace(0,2*np.pi,9,endpoint=False); A(fil([(.8,.043*math.sin(q),.043*math.cos(q)) for q in a],.004,4,True),'zinco'); A(fil([(.8,.04,0),(.8,.62,0)],.005,4),'zinco'); return A
+    A=Pezzo(False,fit=9,raggi=20); A(tor([(.038,-1.2),(.038,1.2)],10,(0,0,0),(0,0,90)),'vernice',RO,.9); A([tor([(.038,-.03),(.050,-.028),(.050,.028),(.038,.03)],10,(-1.1,0,0),(0,0,90)),sca(.05,.03,.13,(-1.1,0,0),0)],'vernice','#7a1814'); A(fil([(.3,-.03,0),(.3,-.10,0)],.013,5,cap=False),'acciaio'); A([sca(.032,.004,.032,(.3,-.150,0),0),fil([(.288,-.10,0),(.284,-.125,0),(.3,-.15,0)],.003,3,cap=False),fil([(.312,-.10,0),(.316,-.125,0),(.3,-.15,0)],.003,3,cap=False)],'ottone' if 0 else 'acciaio','#c9a25a'); A(fil([(.3,-.143,0),(.3,-.113,0)],.0035,3,cap=False),'vernice','#d23a1e'); A(tor([(.042,-.012),(.042,.012)],10,(.8,0,0),(0,0,90)),'zinco'); A(fil([(.8,.04,0),(.8,.62,0)],.005,3,cap=False),'zinco'); return A
 @pezzo
 def colonna():
     """Pilastro in cemento 45x45, alto 5,2: paraspigoli gialli e neri, intonaco scheggiato, cavidotto, presa."""
@@ -161,7 +161,7 @@ def altoparlante():
 @pezzo
 def battiscopa():
     """Paraurti basso da corsia, 2,4 m lungo X: tubo cromato su staffe e zoccolo di gomma. Muro a z=0."""
-    A=Pezzo(fit=.9,raggi=26); A(est([(0,0),(.018,0),(.018,.10),(.010,.115),(0,.118)],2.4,(0,0,0),(0,-90,0)),'vernice',NE,1.4); A(cil(.024,2.4,12,(0,.34,.085),(0,0,90),0),'acciaio'); A([sca(.05,.09,.012,(x,.34,.006),.003) for x in(-.8,0,.8)]+[fil([(x,.34,.01),(x,.34,.075)],.013,8) for x in(-.8,0,.8)],'zinco'); return A
+    A=Pezzo(fit=.9,raggi=26); A(est([(0,0),(.018,0),(.018,.10),(.010,.115),(0,.118)],2.4,(0,0,0),(0,-90,0)),'vernice',NE,1.4); A(tor([(.024,-1.2),(.024,1.2)],10,(0,.34,.085),(0,0,90)),'acciaio'); A([sca(.05,.09,.012,(x,.34,.006),0) for x in(-.8,0,.8)]+[fil([(x,.34,.01),(x,.34,.075)],.013,6,cap=False) for x in(-.8,0,.8)],'zinco'); return A
 @pezzo
 def cartacce():
     """Volantini calpestati e scontrini, 1,6 m: fogli mossi appoggiati a terra."""
