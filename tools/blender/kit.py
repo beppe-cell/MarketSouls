@@ -83,9 +83,17 @@ def fuse(L,vox=.002,smooth=8,keep=0):
     o=join(L); mod(o,'REMESH',mode='VOXEL',voxel_size=vox); bakemods(o)
     if smooth: mod(o,'CORRECTIVE_SMOOTH' if keep else 'SMOOTH',iterations=smooth,factor=.5); bakemods(o)
     return o
-def cut(o,co,no):
-    """Taglia via la parte dal lato della normale no."""
-    b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=B(V3(*co)),plane_no=B(V3(*no)),clear_outer=True); b.to_mesh(o.data); b.free(); o.data.update(); return o
+def cut(o,co,no,raggio=0.):
+    """Taglia via la parte dal lato della normale no. raggio: solo il pezzo che contiene co, non cio' che il piano incontra altrove (il polso corto non deve affettare i fianchi)."""
+    b=bmesh.new(); b.from_mesh(o.data)
+    if raggio:
+        c=B(V3(*co)); c=Vector((float(c[0]),float(c[1]),float(c[2]))); n_=B(V3(*no)); n_=Vector((float(n_[0]),float(n_[1]),float(n_[2]))).normalized(); lato=1 if c.x>0 else -1; g=[]
+        for f in b.faces:
+            m=f.calc_center_median()-c; t=m.dot(n_)
+            if t>-.02 and (m-n_*t).length<raggio and (f.calc_center_median().x*lato>.26): g.append(f)
+        v={x for f in g for x in f.verts}; e={x for f in g for x in f.edges}; geom=list(v)+list(e)+g
+    else: geom=b.verts[:]+b.edges[:]+b.faces[:]
+    bmesh.ops.bisect_plane(b,geom=geom,plane_co=B(V3(*co)),plane_no=B(V3(*no)),clear_outer=True); b.to_mesh(o.data); b.free(); o.data.update(); return o
 def solid(o,t=.004,offset=1.,lev=1):
     L=[bpy.data.materials.get(n) or bpy.data.materials.new(n) for n in('FUORI','FODERA')]   # la fodera si riconosce dal materiale
     o.data.materials.clear(); [o.data.materials.append(m) for m in L]; mod(o,'SOLIDIFY',thickness=t,offset=offset,use_even_offset=False,material_offset=1,material_offset_rim=0)

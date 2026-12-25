@@ -21,13 +21,19 @@ class Sheet:
             s.v[k]=dict(a=a,m=m,I=c,y1=y1,k=q,cx=(xs[0]+xs[-1])/2,sx=dict(f=1,b=-1,l=-1)[k])
     def px(s,v,X,Y): q=s.v[v]; return np.stack([q['cx']+q['sx']*X/q['k'],q['y1']-Y/q['k']],1)
     def yy(s,v): q=s.v[v]; return (q['y1']-np.arange(q['I'].shape[0]))*q['k']
+def colma(I,m):
+    """Riempie cio' che la maschera esclude con sfumature sempre piu' larghe del vicinato: niente strisce ne' crepe dove due bordi si incontrano."""
+    w=m.astype(float); R=None
+    for q in(90,45,22,11,5,2.5):
+        g=gaussian_filter(w,q); F=np.stack([gaussian_filter(I[...,i]*w,q) for i in range(3)],2)/np.maximum(g,1e-6)[...,None]; t=np.clip((g-.06)/.22,0,1)[...,None]; R=F if R is None else R*(1-t)+F*t
+    return R
 class Cloth:
     """Una stoffa del foglio: maschera per vista, bordi tolti, buchi riempiti col vicino, pieghe separate dalla luce larga."""
-    def __init__(s,sh,mask,erode=2,sig=15,holes=None,contrast=.72,ref='f'):
+    def __init__(s,sh,mask,erode=2,sig=15,holes=None,contrast=.72,ref='f',morbido=False):
         s.sh=sh; s.L={}; ref_=None
         for v,q in sh.v.items():
             I=q['I']; m=mask(v,I,sh.yy(v))&q['m']; h=holes(v,I,sh.yy(v)) if holes else np.zeros_like(m); m=(binary_erosion(m,iterations=erode) if erode else m)&~h
-            ix=distance_transform_edt(~m,return_distances=False,return_indices=True); F=I[ix[0],ix[1]]; F=np.where(m[...,None],F,gaussian_filter(F,(1.6,1.6,0))); l=F.mean(2); w=m.astype(float)+1e-4; b=gaussian_filter(l*w,sig)/gaussian_filter(w,sig); d=l/np.maximum(b,1e-4); md=np.median(F[m],0)
+            ix=distance_transform_edt(~m,return_distances=False,return_indices=True); F=I[ix[0],ix[1]]; F=np.where(m[...,None],F,colma(I,m) if morbido else gaussian_filter(F,(1.6,1.6,0))); l=F.mean(2); w=m.astype(float)+1e-4; b=gaussian_filter(l*w,sig)/gaussian_filter(w,sig); d=l/np.maximum(b,1e-4); md=np.median(F[m],0)
             ref_=md if ref_ is None else ref_; C=F*(ref_/md); lc=C.mean(2,keepdims=True); mean=ref_.mean(); C=C/np.maximum(lc,1e-3)*(mean*(d[...,None]**.95)*((b/np.median(l[m]))[...,None]**(contrast-.45)))   # la luce dello studio si attenua, le pieghe restano
             s.L[v]=(np.clip(C,0,1)**2.2,np.clip(gaussian_filter(d,1.3)-1,-.35,.30))
         s.col=ref_**2.2
@@ -179,6 +185,18 @@ def cima(c,gx,zs):
     A=np.array([[q(x,z) for z in zs] for x in gx]); 
     for j in range(A.shape[1]): v=np.isfinite(A[:,j]); A[:,j]=np.interp(gx,gx[v],A[v,j])
     return A
+def scolla(h,nr,zn,y=1.503):
+    """Colli corti e larghi: di quanto allargare lo scollo perche' ai lati resti alla base del collo invece di salire verso la mandibola."""
+    bv=corpo(h)['bv']
+    for m in np.arange(0,.046,.002):
+        q=bv.ray_cast(Vector((nr+.009+m,1.62,zn-.006)),Vector((0,-1,0)))
+        if q[0] is not None and q[0].y<=y: break
+    print('  scollo piu largo mm',round(m*1e3),'collo',round(nr*1e3)); return float(m)
+def spiana(o,n=34):
+    """Attorno al collo largo la stoffa passa dalla spalla alla nuca senza creste: poche levigature, solo li'."""
+    P=pts(o); L=laplace(o); w=(ss(1.36,1.43,P[:,1])*ss(.165,.115,np.abs(P[:,0])))[:,None]
+    for _ in range(n): P=P+.55*w*(L@P-P)
+    setpts(o,P)
 def orlo_libero(h,o,hem,sotto_):
     """Il fondo della felpa si allarga sopra i calzoni senza punte: spinta orizzontale, levigata, col bordo che resta alla sua quota."""
     B=[BVHTree.FromPolygons(pts(q).tolist(),[list(f.vertices) for f in q.data.polygons]) for q in sotto_]; L=laplace(o); P=pts(o); k=(P[:,1]<1.06)&(np.hypot(P[:,0],P[:,2])<.42)&(np.abs(P[:,0])<.36); y0=P[:,1].copy(); d=np.stack([P[:,0],0*y0,P[:,2]+.01],1); r=np.linalg.norm(d,axis=1); d/=r[:,None]; E=np.zeros(len(P))
@@ -199,11 +217,11 @@ def felpa(h,tint=None,logo_on=True,tris=3400,ease=1.,hem=.885,wear=0.,under=(),f
     for sd in 'lr':
         a,e,w=arm_axis(sd); l1=np.linalg.norm(e-a); S=np.r_[np.arange(.07,.50,.03),.505,.512,.52,.527,.54,.565,.60]; S=S if polso==.565 else np.r_[np.arange(.07,polso-.065,.03),np.array([.505,.512,.52,.527,.54,.565,.60])+polso-.565]; br=np.interp(S,T[:,0]-.192,T[:,4]); r=np.maximum(np.interp(S,AR[:,0],AR[:,1])*(1 if ease==1. else 0)+(br+.018)*(0 if ease==1. else 1),br+.007); Q=[a+(e-a)/l1*s if s<l1 else e+(w-e)/np.linalg.norm(w-e)*(s-l1) for s in S]; Q=np.array(Q)-V3(1 if sd=='l' else -1,.45,0)*(.011*ss(.51,.40,S))[:,None]; L.append(tube(Q,r,n=28,up=(0,0,1)))
     o=fuse(L,.0075,14); cut(o,(0,hem,0),(0,-1,0))
-    for sd in 'lr': a,e,w=arm_axis(sd); d=(w-e)/np.linalg.norm(w-e); l1=np.linalg.norm(e-a); f_=(e-a)/l1; q=e+d*(polso-l1) if polso>l1+.03 else a+f_*polso; cut(o,q.tolist(),(d if polso>l1+.03 else f_).tolist())
+    for sd in 'lr': a,e,w=arm_axis(sd); d=(w-e)/np.linalg.norm(w-e); l1=np.linalg.norm(e-a); f_=(e-a)/l1; q=e+d*(polso-l1) if polso>l1+.03 else a+f_*polso; cut(o,q.tolist(),(d if polso>l1+.03 else f_).tolist(),0. if polso==.565 else .15)
     gx=SP[:,0]
     for _ in range(3):                           # la linea della spalla e' quella della foto (o del corpo, per gli altri fisici)
         P=pts(o); X=np.abs(P[:,0]); top=np.array([P[(np.abs(X-x)<.007)&(P[:,1]<(1.545 if x<.125 else 9))][:,1].max() for x in gx]); tg=SP[:,1] if ease==1. else cima(c,gx,(-.035,))[:,0]+.013; by=cima(c,gx,(-.055,-.035,-.015)).max(1); tg=np.maximum(np.where(gx<.105,np.minimum(tg,by+.010),tg),by+np.where(gx<.16,.009,.005)); _==0 and print('  spalla: foto',np.round(SP[:6,1],3),'corpo',np.round(by[:6],3),'guscio',np.round(top[:6],3)); d=gaussian_filter(np.clip(top-tg,-.03,.08),.7); t_=np.interp(X,gx,top); P[:,1]-=np.interp(X,gx,d)*ss(t_-.17,t_-.02,P[:,1])*ss(1.20,1.30,P[:,1])*ss(.062,.078,X); setpts(o,P); mod(o,'SMOOTH',iterations=2,factor=.5); bakemods(o)
-    nr,nd,zn=gola(h); ell_=lambda P,m:((P[:,0]/(nr+m))**2+((P[:,2]-zn+.003)/(nd+m-.003))**2); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0040,.0060)); orlo_libero(h,o,hem,under) if foto and under else [fuori(h,o,lambda P:np.where(P[:,1]<1.03,.010,-.05),4,BVHTree.FromPolygons(pts(q).tolist(),[list(f.vertices) for f in q.data.polygons])) for q in under]; intera=copy(o); dietro=lambda P:(P[:,0]/(nr+.0090))**2+((P[:,2]-zn)/(nd+.040))**2+9*(P[:,1]<np.interp(P[:,2]-zn,[-.045,-.030,-.010],[1.506,1.496,1.40])); scava(o,lambda P:((np.where(P[:,2]<zn,dietro(P),ell_(P,.0090))<1)&(P[:,1]>1.40)|((ell_(P,.026)<1)&(P[:,2]>zn+.012)&(P[:,1]>1.520-.85*np.maximum(0,P[:,2]-zn))))|(P[:,1]>1.535)); isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0075,.0050)+.0040*al_polso(P),3); giro,o=scollo(h,o,intera); o0=copy(o)
+    nr,nd,zn=gola(h); ell_=lambda P,m:((P[:,0]/(nr+m))**2+((P[:,2]-zn+.003)/(nd+m-.003))**2); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0040,.0060)); ms=scolla(h,nr,zn) if foto else 0.; spiana(o) if ms>0 else None; orlo_libero(h,o,hem,under) if foto and under else [fuori(h,o,lambda P:np.where(P[:,1]<1.03,.010,-.05),4,BVHTree.FromPolygons(pts(q).tolist(),[list(f.vertices) for f in q.data.polygons])) for q in under]; intera=copy(o); dietro=lambda P:(P[:,0]/(nr+.0090+ms))**2+((P[:,2]-zn)/(nd+.040))**2+9*(P[:,1]<np.interp(P[:,2]-zn,[-.045,-.030,-.010],[1.506,1.496,1.40])); scava(o,lambda P:((np.where(P[:,2]<zn,dietro(P),ell_(P,.0090+ms))<1)&(P[:,1]>1.40)|(ms>0)&(((P[:,0]/(nr+.012+ms*.75))**2+((P[:,2]-zn)/(nd+.008))**2)<1)&(P[:,2]<zn)&(P[:,1]>1.455)|((ell_(P,.026+ms*.6)<1)&(P[:,2]>zn+.012)&(P[:,1]>1.520-.85*np.maximum(0,P[:,2]-zn))))|(P[:,1]>1.535)); isola(o); mod(o,'SMOOTH',iterations=3,factor=.5); bakemods(o); outward(o); fuori(h,o,lambda P:np.where(P[:,1]>1.40,.0075,.0050)+.0040*al_polso(P),3); giro,o=scollo(h,o,intera); o0=copy(o)
     orlo(o); red,_=stoffe(); I=BN.index; arms=[[I(x+q) for x in('upperarm','lowerarm','hand')] for q in('_l','_r')]
     def fix(P,W):                                # l'orlo resta sul bacino, il polsino sull'avambraccio
         orlofianchi(P,W)
@@ -219,7 +237,7 @@ def felpa(h,tint=None,logo_on=True,tris=3400,ease=1.,hem=.885,wear=0.,under=(),f
             for a_,b_ in zip(wa,w): a_[k]=b_
             u2=np.cos(np.radians(t))*.93; xs[k]=I1(AS,yp)+u2*I1(AS,yp,2); ys[k]=yp; S[k]=s; TH[k]=t; RR[k]=r
         xf=xt*(1-am)+xa*am; yf=yt*(1-am)+ya*am; F,B_,Sd=red('f',xf,yf),red('b',xf,yf),red('l',xs,ys); w0=[wf*(1-am)+wa[0]*am,wa[1]*am,(1-wf)*(1-am)+wa[2]*am]; C,d=blend((F,Sd,B_),w0)
-        if foto: C,d=foto(P,N,C,d,dict(th=th,am=am,HW=HW,X=X,Y=Y,Z=Z,S=S,TH=TH,zn=zn))
+        if foto: C,d=foto(P,N,C,d,dict(th=th,am=am,HW=HW,X=X,Y=Y,Z=Z,S=S,TH=TH,zn=zn)); d=d*(.30+.70*ss(.020,.075,cKDTree(giro(np.linspace(-np.pi,np.pi,96))[0]).query(P)[0]))   # vicino allo scollo la stoffa e' tesa: niente creste
         S=S-(polso-.565); cu=ss(.523,.529,S)*(am>.5); he=ss(hem+.040,hem+.036,Y)*(am<.5); disp=.024*np.clip(d,-.22,.2); disp*=(1-.8*np.maximum(cu,he))
         a=np.arctan2(X/HW,(Z-zc)/hz); rib=costine(a,150,1.)*he+costine(np.radians(TH),58,1.)*cu; disp+=.0010*rib-.0007*np.maximum(cu,he); seam=np.maximum(np.exp(-((S-.5255)/.0018)**2)*(am>.5),np.exp(-((Y-hem-.0385)/.0018)**2)*(am<.5)); arms_=np.exp(-((am-.42)/.05)**2)*(Y>1.27); disp-=.0016*seam+.0010*arms_
         disp+=.0008*nz(P,38)+.0035*(1-np.maximum(cu,he))*np.clip(nz(P*V3(1,1.6,1),11),-.5,.5); C=C*(1+.16*rib-.30*seam-.16*arms_)[:,None]*(1+.05*nz(P,120))[:,None]
@@ -230,7 +248,8 @@ def felpa(h,tint=None,logo_on=True,tris=3400,ease=1.,hem=.885,wear=0.,under=(),f
     if not np.isfinite(pts(o)).all(): print('  ! nan guscio',np.isnan(pts(o)).any(1).sum())
     p=capo(h,o,o0,tris,colfn,.92,(520,.16),22,fix); p.dens=1.25; w1=p.w; p.w=lambda Q:busto(w1(Q),ss(.070,.018,np.linalg.norm(Q-giro(np.arctan2(Q[:,2]-zn,Q[:,0]))[0],axis=1))); p=loosenA(p,1.02,hem,.012); R=[p,collo(h,p,foto.col if foto else red.col if tint is None or callable(tint) else lin(tint),giro)]
     if logo_on:                                  # marchio ricamato: pezze sottili con texture propria, stessi pesi della felpa
-        for x0,y0,z_,fr in((.102,1.332,.112,1),(0.,1.418,.122,0)): R.append(stampa(p,V3(x0,y0,0),z_,fr,zn))
+        lg=(*logo_on,1.418,.122)[:4] if isinstance(logo_on,tuple) and len(logo_on)==2 else logo_on if isinstance(logo_on,tuple) else (.102,1.332,1.418,.122)
+        for x0,y0,z_,fr in((lg[0],lg[1],.112,1),(0.,lg[2],lg[3],0)): R.append(stampa(p,V3(x0,y0,0),z_,fr,zn))
     return R
 def stampa(p,c,s_,front,zn,img=None,col=(.80,.78,.74),dens=3.2):
     """Marchio nitido: le facce della versione leggera attorno al logo diventano un pezzo a parte, con piu' texel e la stessa superficie."""

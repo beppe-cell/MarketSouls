@@ -28,7 +28,7 @@ def write(name,G,ims,path,skinned,extras=None,dita=None):
         if skinned:
             wi=np.round(w*255).astype(int); wi[:,0]+=255-wi.sum(1); at.update(JOINTS_0=add(j.astype(np.uint8),5121,'VEC4'),WEIGHTS_0=add(wi.astype(np.uint8),5121,'VEC4',True))
         cl=[b[6] if len(b)>6 else np.zeros((len(b[0]),4),np.uint8) for b in bs]; at['_CLOTH']=add(np.concatenate(cl),5121,'VEC4',True)   # x morbidezza, y tipo di tessuto
-        ind=add(F.astype(np.uint16).reshape(-1),5123,'SCALAR',target=34963); assert off<65536
+        ind=add(F.astype(np.uint32 if off>65535 else np.uint16).reshape(-1),5125 if off>65535 else 5123,'SCALAR',target=34963)
         d=dict(name=m,pbrMetallicRoughness=dict(baseColorTexture=dict(index=0),metallicRoughnessTexture=dict(index=2)),normalTexture=dict(index=1),occlusionTexture=dict(index=2),doubleSided=True)
         if m=='hair': d=dict(name=m,doubleSided=True,alphaMode='MASK',alphaCutoff=.38,pbrMetallicRoughness=dict(baseColorTexture=dict(index=3),metallicFactor=0,roughnessFactor=.55))
         mats.append(d); prims.append(dict(attributes=at,indices=ind,material=len(mats)-1))

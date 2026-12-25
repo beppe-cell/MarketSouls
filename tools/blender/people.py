@@ -42,7 +42,11 @@ def body(h):
 def near(h):
     from scipy.spatial import cKDTree
     m=h.W[:h.nb,BN.index('Head')]<.3; m&=h.W[:h.nb,[BN.index('hand_l'),BN.index('hand_r')]].sum(1)<.6; t=cKDTree(h.P[:h.nb][m]); Wb=h.W[:h.nb][m]
-    def f(P): d,i=t.query(P,k=24); q=np.exp(-((d-d[:,:1])/.022)**2); return (Wb[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1)
+    gambe=[[i for i,b in enumerate(BN) if b in('thigh_'+s,'calf_'+s,'foot_'+s,'ball_'+s)] for s in 'lr']
+    def f(P):
+        d,i=t.query(P,k=24); q=np.exp(-((d-d[:,:1])/.022)**2); W=(Wb[i]*(q/q.sum(1)[:,None])[:,:,None]).sum(1); g=ss(.76,.68,P[:,1])
+        for k,sg in zip(gambe,(1,-1)): W[:,k]*=(1-g*(P[:,0]*sg<0))[:,None]      # ginocchia vicine: nessun punto segue la gamba dell'altro lato
+        return W/np.maximum(W.sum(1),1e-6)[:,None]
     return f
 
 # ---------------------------------------------------------------- fisica dei tessuti
