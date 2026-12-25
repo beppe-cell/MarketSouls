@@ -1,4 +1,5 @@
 // Superfici fotografate degli ambienti (assets/sup, vedi tools/superfici.py) e pezzi modellati (assets/ambiente.bin, vedi tools/blender/ambiente.py).
+import { scarica } from './scarica.js';
 import * as T from 'three';
 // lato in metri di una ripetizione, e carattere del materiale
 export const SUP = {
@@ -15,7 +16,7 @@ export const tex = f => img[f];
 // ---- pezzi: tutti in un file solo, un blocco di numeri per materiale
 const pezzi = {};
 export async function caricaPezzi() {
-  const b = await (await fetch('./ambiente.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n + (4 - n % 4) % 4;
+  const b = await scarica('./ambiente.bin'), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n + (4 - n % 4) % 4;
   for (const k in J) pezzi[k] = J[k].map(q => { const nv = q.v, P = new Uint16Array(b, o + q.p, nv * 3), N = new Int8Array(b, o + q.n, nv * 3), U = new Int16Array(b, o + q.u, nv * 2), A = new Uint8Array(b, o + q.a, nv * 4), K = new Uint8Array(b, o + q.k, nv * 3), I = q.big ? new Uint32Array(b, o + q.i, q.t * 3) : new Uint16Array(b, o + q.i, q.t * 3);
     const p = new Float32Array(nv * 3), u = new Float32Array(nv * 2), c = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { for (let a = 0; a < 3; a++) { p[i * 3 + a] = q.o[a] + P[i * 3 + a] / 65535 * q.s[a]; c[i * 4 + a] = K[i * 3 + a]; } c[i * 4 + 3] = 255; u[i * 2] = U[i * 2] / 32767 * q.us; u[i * 2 + 1] = U[i * 2 + 1] / 32767 * q.us; }
     return { m: q.m, p, n: N, u, c, a: A, i: I }; });

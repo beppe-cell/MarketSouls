@@ -1,4 +1,5 @@
 // Interfaccia: barre, avvisi, dialoghi e scontrini.
+import { S as SCH } from './schermo.js';
 import * as T from 'three';
 import * as A from './audio.js';
 import { WEAPONS, PINS, STATS, levelCost, upCost, CLOCKS } from './data.js';
@@ -17,9 +18,9 @@ export class UI {
   use(u) { const e = $('#use'); if (u?.label != this.ul) { this.ul = u?.label; on(e, !!u); if (u) $('#use span').textContent = u.label; } }
   boss(f) { this.bf = f; on(this.boss_, !!f); if (f) { $('#boss em').textContent = f.F.name; this.boss_.querySelector('.lag').style.transform = 'scaleX(1)'; } }
   damage(f, d) { let p = this.pool.find(p => p.f == f) ?? this.pool.find(p => !p.f) ?? this.pool.reduce((a, b) => a.t < b.t ? a : b); if (p.f != f) { p.f = f; p.d = 0; p.lag = Math.min(1, (f.hp + d) / f.maxHp); } p.d = (p.t > 2.6 ? p.d : 0) + d; p.t = 3.6; p.hold = .5; p.e.querySelector('b').textContent = Math.round(p.d); p.e.classList.toggle('cr', d > f.maxHp * .45 || f.state == 'broken' || f.state == 'parried'); }
-  scr(p, h) { v.set(p.x, h, p.z).project(this.G.camera); return v.z < 1 && Math.abs(v.x) < 1.2 ? [(v.x * .5 + .5) * innerWidth, (-v.y * .5 + .5) * innerHeight] : null; }
+  scr(p, h) { v.set(p.x, h, p.z).project(this.G.camera); return v.z < 1 && Math.abs(v.x) < 1.2 ? [(v.x * .5 + .5) * SCH.w, (-v.y * .5 + .5) * SCH.h] : null; }
   frame(dt) {
-    const G = this.G, p = G.player, S = G.S; if (!p) return; const h = Math.max(0, p.hp / p.maxHp), s = Math.max(0, p.sta / p.maxSta); this.hp.style.width = Math.min(innerWidth * .34, 120 + p.maxHp * .85) + 'px'; this.st.style.width = Math.min(innerWidth * .30, 90 + p.maxSta * .75) + 'px'; this.hp.children[0].style.transform = this.hp.children[1].style.transform = `scaleX(${h})`; this.st.children[0].style.transform = `scaleX(${s})`; this.st.classList.toggle('empty', p.sta <= 0);
+    const G = this.G, p = G.player, S = G.S; if (!p) return; const h = Math.max(0, p.hp / p.maxHp), s = Math.max(0, p.sta / p.maxSta); this.hp.style.width = Math.min(SCH.w * .34, 120 + p.maxHp * .85) + 'px'; this.st.style.width = Math.min(SCH.w * .30, 90 + p.maxSta * .75) + 'px'; this.hp.children[0].style.transform = this.hp.children[1].style.transform = `scaleX(${h})`; this.st.children[0].style.transform = `scaleX(${s})`; this.st.classList.toggle('empty', p.sta <= 0);
     if (this.shown != S.ore) { const k = S.ore - this.shown; this.shown += Math.sign(k) * Math.min(Math.abs(k), Math.max(1, Math.ceil(Math.abs(k) * dt * 5))); this.ore.textContent = num(this.shown); $('#ore').classList.toggle('up', k > 0); }
     const eq = `${WEAPONS[S.arma].name}${S.up[S.arma] ? ' +' + S.up[S.arma] : ''} · ${I.touch ? '' : `R: caffè ×${p.heals} · `}nastro ×${S.nastro}`; if (eq != this.eq) $('#eq').textContent = this.eq = eq; if (this.hc != p.heals) $('#hn').textContent = this.hc = p.heals; this.hurtA = Math.max(0, this.hurtA - dt * 1.6); const low = h < .28 && h > 0 ? .28 + .12 * Math.sin(G.time * 5) : 0; $('#hurt').style.opacity = Math.max(this.hurtA, low).toFixed(2);
     if (this.bf) { const k = `scaleX(${Math.max(0, this.bf.hp / this.bf.maxHp)})`; for (const i of this.boss_.querySelectorAll('i')) i.style.transform = k; }

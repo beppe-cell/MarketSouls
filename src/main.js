@@ -1,4 +1,5 @@
 // Avvio, ciclo di gioco, camera, progressi e finali.
+import { S as SCH } from './schermo.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -13,6 +14,7 @@ import { FX } from './fx.js';
 import { Player, Foe, Npc, wrap, resetBusy } from './actors.js';
 import { UI } from './ui.js';
 import * as SU from './superfici.js';
+import { scarica } from './scarica.js';
 
 const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const fresh = ng => ({ v: 2, st: { tempra: 1, fiato: 1, forza: 1, furbizia: 1 }, lv: 1, ore: 0, nastro: 0, arma: 'spazzolone', armi: ['spazzolone'], up: {}, pins: [], eq: [], caffe: 4, keys: {}, dead: {}, got: {}, doors: {}, clocks: { c1: 1 }, at: 'c1', seen: {}, drop: null, time: 0, deaths: 0, kills: 0, ng: ng ?? 0 });
@@ -26,11 +28,11 @@ G.save = () => { const S = G.S; store.set('marketsouls', S); }; G.saveOpt = () =
 // ---------------------------------------------------------------- risorse
 let px = 1, avg = 16;
 G.quality = () => { const q = G.opt.q, top = Math.min(devicePixelRatio || 1, q == 'alta' ? 2 : q == 'bassa' ? .85 : coarse ? 1.5 : 1.6); px = top; G.top = top; const s = q == 'bassa' ? 768 : coarse ? 1024 : 2048; if (sun.shadow.mapSize.x != s) { sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } size(); };
-function size() { const w = innerWidth, h = innerHeight; R.setPixelRatio(px); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h > 1.9 ? 50 : 56; cam.updateProjectionMatrix(); G.pxScale = h * px / (2 * Math.tan(cam.fov * Math.PI / 360)); } addEventListener('resize', size);
+function size() { const w = SCH.w, h = SCH.h; R.setPixelRatio(px); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h > 1.9 ? 50 : 56; cam.updateProjectionMatrix(); G.pxScale = h * px / (2 * Math.tan(cam.fov * Math.PI / 360)); } addEventListener('resize', size);
 // immagini decodificate in memoria: nessun URL blob, e ridotte sui telefoni
 const images = max => p => ({ name: 'EXT_texture_webp', async loadTexture(i) { const t = p.json.textures[i], id = t.extensions?.EXT_texture_webp?.source ?? t.source; p.ms ??= {}; return p.ms[id] ??= (async () => { const im = p.json.images[id], buf = await p.getDependency('bufferView', im.bufferView), b = new Blob([buf], { type: im.mimeType }), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let bmp; try { bmp = await createImageBitmap(b, o); if (bmp.width > max) bmp = await createImageBitmap(b, { ...o, resizeWidth: max, resizeHeight: Math.round(max * bmp.height / bmp.width), resizeQuality: 'high' }); } catch { bmp = await createImageBitmap(b); } const x = new T.Texture(bmp); x.flipY = false; x.wrapS = x.wrapT = T.RepeatWrapping; x.needsUpdate = true; p.associations.set(x, { textures: i }); return x; })(); } });
 const quadro = new T.Frustum, sfera = new T.Sphere, pv = new T.Matrix4;
-const cache = {}; const load = (n, max = coarse ? 1024 : 2048) => cache[n] ??= (async () => { const l = new GLTFLoader; l.register(images(max)); for (let k = 0; ; k++) try { const g = await l.loadAsync(`./${n}.glb`); lods(g.scene); g.scene.userData.chi = n; return g; } catch (e) { if (k > 2) throw e; await wait(500 * (k + 1)); } })();
+const cache = {}; const load = (n, max = coarse ? 1024 : 2048) => cache[n] ??= (async () => { const l = new GLTFLoader; l.register(images(max)); for (let k = 0; ; k++) try { const g = await l.parseAsync(await scarica(`./${n}.glb`), './'); lods(g.scene); g.scene.userData.chi = n; return g; } catch (e) { if (k > 2) throw e; await wait(500 * (k + 1)); } })();
 const srcOf = key => D.FOES[key].model ?? [D.CONTROFIGURE[key] ?? key];
 // immagini facoltative messe dall'utente in assets/custom
 async function custom() { let L; try { const r = await fetch('./custom/elenco.json'); if (!r.ok || !/json/.test(r.headers.get('content-type') ?? '')) return; L = await r.json(); } catch { return; } await Promise.all(L.map(f => new Promise(r => { const i = new Image; i.onload = () => { W.slots[f.replace(/\.\w+$/, '')] = i; r(); }; i.onerror = r; i.src = './custom/' + f; }))); }

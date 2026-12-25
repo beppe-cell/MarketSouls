@@ -76,7 +76,7 @@ Regole imparate:
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 229 | `tools/test/giro.cjs stanza [punti]` |
 | Triangoli per fotogramma | 800 mila | 753 mila | come sopra |
-| Scaricato prima del titolo | 20 MB | 18,1 MB | `tools/test/bilancio.cjs` |
+| Scaricato prima del titolo | 20 MB | **24,2 MB, fuori** | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Fluidità su telefono vero | 30 al secondo | **mai misurata** | prova dell'utente |
 
 Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato.
