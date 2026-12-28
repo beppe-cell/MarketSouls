@@ -11,9 +11,9 @@
     "pubblica": "node tools/pubblica.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
-    "@fontsource/cinzel": "^5.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {

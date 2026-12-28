@@ -115,12 +115,14 @@ Regole imparate:
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
 | Triangoli per fotogramma | 800 mila | 604 mila (cella) | come sopra |
-| Scaricato prima del titolo, telefono | 20 MB | 16,3 MB (computer 20,7) | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Scaricato prima del titolo, telefono | 20 MB | 15,4 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
 | Memoria delle immagini in gioco, telefono | 150 MB | 114 MB, picco all'avvio 207 | `tools/test/tempi.cjs [x z]` |
 | Triangoli disegnati ma del tutto coperti | da guardare | 16-35% (prima 33-65) | `tools/test/coperti.cjs` |
 | Pezzi in vista scartati per errore | macchie sotto i 15 punti su 145 mila | 11 | `tools/test/ciechi.cjs [punti] [seme]` |
+| Interfaccia: testi tagliati, bersagli sotto i 44 punti, scorrimenti | 0 | 0 | `CONTROLLI=1 tools/test/vetrina.cjs`; regole in `docs/INTERFACCIA.md` |
+| Interfaccia: voci irraggiungibili senza mouse | 0 | 0 | `tools/test/menu.cjs` |
 | Fluidità su telefono vero | 30 al secondo | **mai misurata** | prova dell'utente |
 
 Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato.

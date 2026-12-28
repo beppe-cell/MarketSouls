@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><title>Oggetti per l'interfaccia</title><style>body{margin:0;background:transparent}canvas{display:block}</style><script type=module>
+// ?m=spazzolone&rx=0&ry=0&rz=0&pad=.05&asse=1 : un oggetto solo, fondo trasparente, sempre intero nel riquadro
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), n = (k, d = 0) => +(q.get(k) ?? d), r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); r.setPixelRatio(devicePixelRatio); r.setClearColor(0, 0); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = n('esp', 1.25); document.body.append(r.domElement);
+const s = new T.Scene, pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .75;
+const k = new T.DirectionalLight('#fff1d8', 3.4); k.position.set(-2.5, 4, 4); s.add(k); const b = new T.DirectionalLight('#cfe8ff', 2.2); b.position.set(4, 1, -2); s.add(b);
+const g = (await new GLTFLoader().loadAsync('/' + q.get('m') + '.glb')).scene, o = new T.Group; o.add(g); g.rotation.set(n('rx'), n('ry'), 0); o.rotation.z = n('rz'); s.add(o); o.updateMatrixWorld(true);
+const c = new T.Box3().setFromObject(o, true), m = c.getCenter(new T.Vector3), d = c.getSize(new T.Vector3), a = innerWidth / innerHeight, z = 1 + n('pad', .06) * 2, h = Math.max(d.y, d.x / a) * z / 2 / n('zoom', 1), cam = new T.OrthographicCamera(-h * a, h * a, h, -h, .01, 50); cam.position.set(m.x + n('px') * d.x, m.y + n('py') * d.y, m.z + 10); r.render(s, cam); window.pronto = d.toArray().map(v => +v.toFixed(2)); console.log(q.get('m'), pronto.join(' x '));
+</script>

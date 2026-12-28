@@ -1,0 +1,10 @@
+// Codici a barre veri (Code 128, serie B): ogni barra dell'interfaccia si legge davvero. La vita e' il nome di chi gioca, quella dei boss e' il loro.
+const T = '212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232';
+export const piano = t => String(t ?? '').normalize('NFD').replace(/[^\x20-\x7e]/g, '').trim() || '0417'; // solo segni che il codice conosce
+export function barre(t) { // -> tracciato SVG alto 1 e numero di moduli
+  const v = [...piano(t)].map(c => c.charCodeAt(0) - 32), k = [104, ...v, (104 + v.reduce((a, c, i) => a + c * (i + 1), 0)) % 103]; let d = '', x = 0;
+  [...k.map(c => T.substr(c * 6, 6)).join(''), ...'2331112'].forEach((w, i) => { if (i % 2 == 0) d += `M${x} 0h${w}v1h-${w}z`; x += +w; }); return { d, n: x };
+}
+export const cb = (t, c = '') => { const { d, n } = barre(t); return `<svg class="cb ${c}" viewBox="0 0 ${n} 1" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`; };
+// bollino: cerchio a dentini, come i premi in omaggio
+export const bollino = (n, a = 50, b = 45.5) => { let d = ''; for (let i = 0; i < n; i++) { const p = (k, r) => { const q = (i + k) / n * Math.PI * 2; return (50 + Math.sin(q) * r).toFixed(1) + ' ' + (50 - Math.cos(q) * r).toFixed(1); }; d += `${i ? 'L' : 'M'}${p(0, b)}Q${p(.12, a)} ${p(.5, a)}Q${p(.88, a)} ${p(1, b)}`; } return `<svg class="bol" viewBox="0 0 100 100" aria-hidden="true"><path d="${d}z"/></svg>`; };

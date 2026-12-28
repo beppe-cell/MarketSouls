@@ -5,51 +5,76 @@
 <title>MARKET SOULS — Sottocosto</title>
 <meta name="claude:search" content="Market Souls, souls-like 3D nel browser: un commesso sfruttato, a cui dai il nome tu, attraversa l'ipermercato Eterna tra clienti vacui e colleghi mostrificati dal lavoro fino al Direttore. Combattimento con fiato, schivate e parate, tre mini boss, due responsabili, due finali. Touch, tastiera, gamepad.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0d0b0a">
+<meta name="theme-color" content="#0e1210">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body class="title">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-pesante" viewBox="0 0 48 48"><path d="M18 3h12v17h9L24 36 9 20h9z"/><path d="M7 40h34v5H7z"/></symbol>
+  <symbol id="i-schiva" viewBox="0 0 48 48"><path class="t" d="M13.6 31.5a13.5 13.5 0 1 0 1-15.6"/><path d="M5.5 9.5 22 19 5.8 26.4z"/></symbol>
+  <symbol id="i-para" viewBox="0 0 48 48"><path class="t" d="M13 20C14 5.5 34 5.5 35 20"/><path fill-rule="evenodd" d="M4 18h40l-4.5 24h-31zM14.5 24l1.2 12h3L18 24zM22.5 24v12h3V24zM30 24l-.7 12h3l1.2-12z"/></symbol>
+  <symbol id="i-caffe" viewBox="0 0 48 48"><path d="M8 18h26v14a10 10 0 0 1-10 10h-6A10 10 0 0 1 8 32z"/><path class="t s" d="M34 22h2.5a5 5 0 0 1 0 10H34M16 13c-3-3 3-4.5 0-8M26 13c-3-3 3-4.5 0-8"/></symbol>
+  <symbol id="i-mira" viewBox="0 0 48 48"><circle class="t" cx="24" cy="24" r="12"/><circle cx="24" cy="24" r="3.4"/><path class="t" d="M24 4v9M24 35v9M4 24h9M35 24h9"/></symbol>
+  <symbol id="i-cambia" viewBox="0 0 48 48"><path class="t" d="M8 16h28M29 8l9 8-9 8M40 33H12M19 25l-9 8 9 8"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 48 48"><path d="M13 9h8v30h-8zM27 9h8v30h-8z"/></symbol>
+  <symbol id="i-voce" viewBox="0 0 48 48"><path d="M4 18v12h8l14 10V8L12 18z"/><path class="t s" d="M32 17c4 4 4 10 0 14M37.5 11c8 7.5 8 18.5 0 26"/></symbol>
+  <symbol id="i-lucchetto" viewBox="0 0 48 48"><path class="t" d="M15 22v-6a9 9 0 0 1 18 0v6"/><path fill-rule="evenodd" d="M9 21h30v22H9zM22 29v7h4v-7z"/></symbol>
+  <symbol id="i-guarda" viewBox="0 0 48 48"><path fill-rule="evenodd" d="M24 12c10 0 17 7 20 12-3 5-10 12-20 12S7 29 4 24c3-5 10-12 20-12zm0 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></symbol>
+  <symbol id="i-muovi" viewBox="0 0 48 48"><path d="M24 3l8 10H16zM24 45l8-10H16zM3 24l10-8v16zM45 24l-10-8v16z"/><circle cx="24" cy="24" r="6"/></symbol>
+  <symbol id="i-eterna" viewBox="0 0 48 48"><path class="t g" d="M24 24c-6-4-9.5-6.5-9.5-11a9.5 9.5 0 0 1 19 0c0 4.5-3.5 7-9.5 11s-9.5 6.5-9.5 11a9.5 9.5 0 0 0 19 0c0-4.5-3.5-7-9.5-11z"/></symbol>
+  <symbol id="s-tredici" viewBox="0 0 48 48"><text x="24" y="33" text-anchor="middle">13ª</text></symbol>
+  <symbol id="s-pausa" viewBox="0 0 48 48"><path d="M15 13h6v22h-6zM27 13h6v22h-6z"/></symbol>
+  <symbol id="s-bollino" viewBox="0 0 48 48"><path d="M24 8l4.7 10.7 11.6 1.2-8.7 7.8 2.5 11.4L24 33.2l-10.1 5.9 2.5-11.4-8.7-7.8 11.6-1.2z"/></symbol>
+  <symbol id="s-carrello" viewBox="0 0 48 48"><path class="t s" d="M8 12h5l5 18h16"/><path d="M15 15h25l-4 12H18z"/><circle cx="20" cy="36" r="3"/><circle cx="32" cy="36" r="3"/></symbol>
+  <symbol id="s-mese" viewBox="0 0 48 48"><path d="M17 27l-4 14 7-3 4 4 4-4 7 3-4-14z"/><path fill-rule="evenodd" d="M24 7a12 12 0 1 1 0 24 12 12 0 0 1 0-24zm-3.5 7.5v2.8l2.3-.8v8h3.4V13h-2.5z"/></symbol>
+  <symbol id="s-cardio" viewBox="0 0 48 48"><path d="M24 40C13 31 8 25.5 8 18.5 8 13 12 9.5 16.5 9.5c3 0 5.8 1.5 7.5 4.5 1.7-3 4.5-4.5 7.5-4.5 4.5 0 8.5 3.5 8.5 9C40 25.5 35 31 24 40z"/><path class="f" d="M7 23h9l3-6 4.5 12 3.5-8 1.5 2H41"/></symbol>
+  <symbol id="s-guanti" viewBox="0 0 48 48"><path class="t s" d="M24 8v32M10.1 16l27.8 16M37.9 16L10.1 32M19.5 10.5L24 15l4.5-4.5M19.5 37.5L24 33l4.5 4.5M10 22l6-2.5-1-6.5M38 26l-6 2.5 1 6.5M10 26l6 2.5-1 6.5M38 22l-6-2.5 1-6.5"/></symbol>
+  <symbol id="s-sciopero" viewBox="0 0 48 48"><path d="M12 25h24v5c0 4-3 6-4 8.5V42H17v-4c-3-2-5-5-5-8z"/><rect x="11.5" y="11" width="5.6" height="13" rx="2.6"/><rect x="17.9" y="8.5" width="5.6" height="15.5" rx="2.6"/><rect x="24.3" y="8.5" width="5.6" height="15.5" rx="2.6"/><rect x="30.7" y="10.5" width="5.6" height="13.5" rx="2.6"/><path class="f" d="M12 28.5h13.5a3 3 0 0 0 0-6H20"/></symbol>
+</defs></svg>
 <canvas id="c"></canvas>
 <div id="vig"></div><div id="hurt"></div>
 <div id="pad"></div>
 <div id="bars"></div>
 
 <div id="hud">
-  <div id="vit"><div class="bar hp"><i class="lag"></i><i class="v"></i></div><div class="bar st"><i class="v"></i></div><div id="eq"></div></div>
-  <div id="ore"><span>Ore non pagate</span><b>0</b></div>
-  <div id="boss"><em></em><div class="bar hp"><i class="lag"></i><i class="v"></i></div></div>
+  <div id="vit"><div class="bc hp"></div><div class="bar st"><i class="v"></i></div><div id="eq"></div></div>
+  <div id="ore"><b>0</b><span>ore<br>non pagate</span></div>
+  <div id="boss"><div class="bc hp"></div><em></em></div>
   <div id="place"><h2></h2><p></p></div>
   <div id="flash"></div>
-  <div id="ann"></div>
+  <div id="ann"><svg><use href="#i-voce"/></svg><span></span></div>
+  <div id="presa"></div>
   <button id="use" data-act="use"><kbd>E</kbd><span></span></button>
   <div id="stick"><div id="nub"></div></div>
   <div id="btns">
-    <button data-act="light" class="b-light" aria-label="Attacco leggero"><svg viewBox="0 0 48 48"><path d="M10 38 33 15M29 9l10 10M8 30c2 5 5 8 10 10"/><path d="M14 12c9-3 20 2 24 14" opacity=".45"/></svg><s>Colpo</s></button>
-    <button data-act="heavy" class="b-heavy" aria-label="Attacco pesante"><svg viewBox="0 0 48 48"><path d="M24 6v24M15 23l9 9 9-9M10 41h28M8 34l4 3M40 34l-4 3"/></svg><s>Pesante</s></button>
-    <button data-act="roll" class="b-roll" aria-label="Schivata"><svg viewBox="0 0 48 48"><path d="M10 27a14 14 0 1 1 7 11M10 14v13h13"/></svg><s>Schiva</s></button>
-    <button data-act="block" class="b-block" aria-label="Para col cestino"><svg viewBox="0 0 48 48"><path d="M7 19h34l-4 20H11zM15 19c0-14 18-14 18 0M17 25v8M24 25v8M31 25v8"/></svg><s>Para</s></button>
-    <button data-act="heal" class="b-heal" aria-label="Caffè"><svg viewBox="0 0 48 48"><path d="M11 17h22l-2 20a4 4 0 0 1-4 3H17a4 4 0 0 1-4-3zM32 21c8-2 8 10-1 10M17 11c-2-3 2-3 0-6M25 11c-2-3 2-3 0-6"/></svg><b id="hn">4</b><s>Caffè</s></button>
-    <button data-act="lock" class="b-lock" aria-label="Aggancia"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="12"/><path d="M24 5v11M24 32v11M5 24h11M32 24h11"/></svg></button>
-    <button data-act="weapon" class="b-weap" aria-label="Cambia arma"><svg viewBox="0 0 48 48"><path d="M8 17h28l-7-7M40 31H12l7 7"/></svg></button>
+    <button data-act="light" class="b-light" aria-label="Attacco leggero"><img id="arma" alt=""><s>Colpo</s></button>
+    <button data-act="heavy" class="b-heavy" aria-label="Attacco pesante"><svg><use href="#i-pesante"/></svg><s>Pesante</s></button>
+    <button data-act="roll" class="b-roll" aria-label="Schivata"><svg><use href="#i-schiva"/></svg><s>Schiva</s></button>
+    <button data-act="block" class="b-block" aria-label="Para col cestino"><svg><use href="#i-para"/></svg><s>Para</s></button>
+    <button data-act="heal" class="b-heal" aria-label="Caffè"><svg><use href="#i-caffe"/></svg><b id="hn">4</b><s>Caffè</s></button>
+    <button data-act="lock" class="b-lock" aria-label="Aggancia"><svg><use href="#i-mira"/></svg></button>
+    <button data-act="weapon" class="b-weap" aria-label="Cambia arma"><svg><use href="#i-cambia"/></svg></button>
   </div>
-  <button id="pause" data-act="pause" aria-label="Pausa"><svg viewBox="0 0 48 48"><path d="M17 12v24M31 12v24"/></svg></button>
+  <button id="pause" data-act="pause" aria-label="Pausa"><svg><use href="#i-pausa"/></svg></button>
 </div>
 
-<div id="big"><h1></h1><p></p></div>
-<div id="say"><b></b><p></p><i>tocca o premi E</i></div>
-<div id="menu"><div class="rc"><header></header><section></section><footer></footer></div></div>
-<div id="slide"><p></p><button>Salta</button></div>
+<div id="big"><div><h1></h1><p></p></div></div>
+<div id="say"><img alt=""><div><b></b><p></p></div><i aria-hidden="true"></i></div>
+<div id="menu" role="dialog" aria-modal="true"><div class="rc"><header></header><section></section><footer></footer></div></div>
+<div id="slide"><p></p><ol></ol><button>Salta</button></div>
 <div id="firma"><div class="fg">
-  <h3>Contratto di collaborazione</h3>
+  <header><svg><use href="#i-eterna"/></svg><h3>Contratto di collaborazione</h3><span>mod. 0417</span></header>
   <label for="nome">Il collaboratore</label>
   <div class="rg"><input id="nome" type="text" maxlength="16" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="il tuo nome"><button>Firma</button></div>
   <p>matricola 0417, part-time venti ore, accetta quanto segue: tutto. Il nome sarà usato sul cartellino, nei richiami e, se necessario, al passato.</p>
 </div></div>
 <div id="ttl">
-  <h1>Market Souls</h1><h2>Sottocosto</h2>
-  <nav></nav><div id="load"><i></i><span>Apertura casse…</span></div>
-  <p id="tip"></p>
+  <div class="vol"><h2>Sottocosto</h2>
+    <h1>Market<br>Souls</h1>
+    <div class="prz"><b>0<sup>,00</sup></b><span>€ l’ora<small>straordinari inclusi</small></span></div>
+    <small class="val">Offerta valida dal 17 aprile 1998, sempre</small></div>
+  <div class="rip"><nav></nav><div id="load"><div class="bc"></div><span>Apertura casse…</span></div><p id="tip"></p></div>
 </div>
 <script type="module" src="./src/main.js"></script>
 </body>

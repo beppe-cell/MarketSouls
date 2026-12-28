@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><base href="/"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Vetrina dell'interfaccia</title><link rel=stylesheet href="/src/style.css">
+<!-- L'interfaccia da sola, senza mondo 3D: serve a provarla in fretta. La muove tools/test/vetrina.cjs; il gioco finto e' in window.G. -->
+<body><script type=module>
+const h = await (await fetch('/index.html')).text(), d = new DOMParser().parseFromString(h, 'text/html'); d.querySelectorAll('script').forEach(s => s.remove()); document.body.className = 'title'; document.body.innerHTML = d.body.innerHTML;
+await import('/src/schermo.js'); const { UI } = await import('/src/ui.js'), { I, init } = await import('/src/input.js'), D = await import('/src/data.js'), T = await import('three');
+const S = { nome: 'Marta', ore: 12480, nastro: 3, lv: 6, st: { tempra: 3, fiato: 2, forza: 3, furbizia: 2 }, pins: ['pausa', 'sciopero', 'carrello', 'cardio', 'mese'], eq: ['pausa', 'mese'], arma: 'spazzolone', armi: ['spazzolone', 'mannaia'], up: { spazzolone: 2 }, time: 4212, deaths: 9, kills: 40, clocks: { c1: 1, c2: 1 }, keys: { badge: 1 } };
+const player = { maxHp: 145, hp: 104, maxSta: 109, sta: 60, heals: 4, power(w = S.arma, d = {}) { const W = D.WEAPONS[w], f = S.st.forza + (d.forza ?? 0), u = S.st.furbizia + (d.furbizia ?? 0); return W.dmg * (1 + .14 * (S.up[w] ?? 0)) * (1 + (f - 1) * .075 * W.for + (u - 1) * .075 * W.fur); }, equip() {} };
+const G = window.G = { S, player, opt: { vol: .8, sens: 1, inv: false, q: 'auto' }, mode: 'play', time: 1, near: 1, lock: null, camera: new T.PerspectiveCamera(50, innerWidth / innerHeight, .1, 100), save() {}, saveOpt() {}, quality() {}, stand() {}, travel() {} };
+window.D = D; window.I = I; init(document.querySelector('#c'), () => {}); G.ui = new UI(G); await document.fonts.ready; window.pronto = 1;
+</script>
