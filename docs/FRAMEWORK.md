@@ -77,6 +77,28 @@ Regole imparate:
 - `visible` vuole un booleano vero: three.js nasconde solo con `false`, con `undefined` disegna.
 - Smussi sotto il millimetro non si vedono e costano quattro volte i triangoli.
 
+## 2 ter. Catena di un fotogramma
+
+Una sola regola: si carica quello che sta per servire, si disegna quello che si vede.
+
+| # | Passo | Dove |
+|---|---|---|
+| 1 | File compressi, immagini della misura giusta per telefono e computer (`hd/`), decodifica in un filo separato | `tools/pubblica.mjs`, `src/scarica.js`, `src/fili.js`, `src/filo.js`, `src/misure.js` |
+| 2 | Avvio: ogni effetto e ogni materiale disegnato una volta in un'immagine minuscola, così giocando non si compila niente | `Scorta.scalda`, `Atmosfera.scalda` |
+| 3 | Immagini ricompresse in ASTC 4x4 dalla scheda grafica, solo sul telefono; una prova all'avvio decide se fidarsi, altrimenti restano intere | `src/compatta.js` |
+| 4 | Personaggi: chiesti a 32 metri, liberati oltre 42, un'immagine per fotogramma | `popola` in `src/main.js`, `src/scorta.js` |
+| 5 | Fuori: ciò che è oltre un vano, dietro un muro, dietro uno scaffale o fuori inquadratura | `scopri` in `src/world.js`, `src/vista.js`, `src/schiere.js` |
+| 6 | Scena a risoluzione variabile, poi occlusione e riflessi a metà, nebbia a un quarto, bagliori, colore, e ingrandimento nitido alla misura dello schermo | `src/atmosfera.js` |
+| 7 | Regolatore: guarda 50 fotogrammi, scende sopra 21,5 ms e risale sotto 18; prima toglie risoluzione, poi effetti (`livello` 3 occlusione e riflessi, 2 nebbia, 1 bagliori, 0 solo colore, -1 diretto) | `GRADI`, `regola` in `src/main.js` |
+
+Regole imparate:
+- Un materiale nuovo o un effetto nuovo va in `campioni()` (`src/fx.js`) o nella scena prima di `scalda`: altrimenti compila al primo sguardo e il gioco si ferma.
+- I programmi dipendono dal bersaglio su cui si disegna: si compila con quello della scena legato.
+- I modelli arrivano con i vertici intrecciati; `stendi` li separa, o three.js li manda fino a cinque volte.
+- Copre solo ciò che è pieno e alto: muri e schienali degli scaffali. Le scaffalature del magazzino si vedono attraverso. Nel dubbio si disegna.
+- Nelle prove i personaggi lontani non ci sono: `G.tutti()` li chiama tutti, `G.prova.chiama(chi)` ne porta uno.
+- Il pavimento bagnato sta in `BAGNATO` (`src/data.js`), stanza per stanza.
+
 ## 3. Cancelli
 
 | Cosa | Limite | Oggi | Strumento |
@@ -91,9 +113,14 @@ Regole imparate:
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
-| Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 229 | `tools/test/giro.cjs stanza [punti]` |
-| Triangoli per fotogramma | 800 mila | 753 mila | come sopra |
-| Scaricato prima del titolo | 20 MB | **24,2 MB, fuori** | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
+| Triangoli per fotogramma | 800 mila | 604 mila (cella) | come sopra |
+| Scaricato prima del titolo, telefono | 20 MB | 16,3 MB (computer 20,7) | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
+| Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
+| Memoria delle immagini in gioco, telefono | 150 MB | 114 MB, picco all'avvio 207 | `tools/test/tempi.cjs [x z]` |
+| Triangoli disegnati ma del tutto coperti | da guardare | 16-35% (prima 33-65) | `tools/test/coperti.cjs` |
+| Pezzi in vista scartati per errore | macchie sotto i 15 punti su 145 mila | 11 | `tools/test/ciechi.cjs [punti] [seme]` |
 | Fluidità su telefono vero | 30 al secondo | **mai misurata** | prova dell'utente |
 
 Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato.

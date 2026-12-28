@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   await p.getByText('Timbra l').first().tap(); await p.locator('#firma button').tap(); for (let i = 0; i < 25 && await p.evaluate(() => G.mode) != 'play'; i++) { await p.touchscreen.tap(320, 150); await p.waitForTimeout(400); }
   // mentre i nemici si caricano non serve disegnare: col disegno a processore ogni fotogramma costa un secondo. Si riprende subito dopo.
   await p.evaluate(() => { window.disegna = G.renderer.render; G.renderer.render = () => {}; });
-  await p.waitForFunction(() => G.foes.some(f => f.key == 'direttore'), null, { timeout: 60000 });
+  await p.evaluate(() => G.tutti());
   await p.evaluate(() => { G.renderer.render = disegna; });
   await p.evaluate(async () => { const m = await import('/src/input.js').catch(() => null); window.press = m?.press; window.passo = G.step; G.step = () => {}; window.vai = s => { for (let i = 0; i < s * 30; i++) { G.player.hp = 1e5; passo(1 / 30); } }; });
   const mancano = await p.evaluate(async () => { const D = await import('/src/data.js'), v = new Set(G.foes.map(f => f.key)); return Object.keys(D.FOES).filter(k => !v.has(k)); }); ok('tutti i nemici presenti ' + mancano, !mancano.length);

@@ -1,5 +1,5 @@
 // Superfici fotografate degli ambienti (assets/sup, vedi tools/superfici.py) e pezzi modellati (assets/ambiente.bin, vedi tools/blender/ambiente.py).
-import { scarica } from './scarica.js';
+import { scarica, unaVolta, dove, TEL } from './scarica.js'; import { latoSuperficie } from './misure.js';
 import * as T from 'three';
 // lato in metri di una ripetizione, e carattere del materiale
 export const SUP = {
@@ -7,16 +7,16 @@ export const SUP = {
   intonaco: { m: 3.4, nk: .9 }, lamiera: { m: 3.2, nk: .8, metal: .15 }, solaio: { m: 4.6, nk: .8 }, maiolica: { m: 1.8, nk: .8 }, legnoscuro: { m: 1.9, nk: 1 }, pannello: { m: 2.6, nk: .8, metal: .1 }, controsoffitto: { m: 3.6, nk: 1 },
   tessuto: { m: .34, nk: .9 }, vernice: { m: 1.15, nk: .7, us: 1 }, acciaio: { m: .7, nk: .6, metal: .85 }, zinco: { m: 1.3, nk: .7, metal: .55 }, legno: { m: .55, nk: 1 }, cartone: { m: .9, nk: 1 }, neve: { m: 1.2, nk: 1 }, ghiaccio: { m: 1.1, nk: .6 }, ruggine: { m: 1.0, nk: 1 },
 };
-const img = {}; let maxPx = 1024;
-async function bitmap(f) { const b = await (await fetch(`./sup/${f}.webp`)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(b, o); if (i.width > maxPx) i = await createImageBitmap(b, { ...o, resizeWidth: maxPx, resizeHeight: maxPx, resizeQuality: 'high' }); return i; }
-export async function carica(px, giro = x => x) { // scarica tutto una volta; sui telefoni le immagini si riducono subito
-  maxPx = px; await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', 'ritratti'].map(async f => { const t = new T.Texture(await bitmap(f)); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || f == 'ritratti') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; img[f] = t; giro(); }));
+const img = {};
+async function bitmap(f) { const b = await (await fetch(dove(`sup/${f}.webp`))).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(b, o); const maxPx = latoSuperficie(f, TEL); if (i.width > maxPx) i = await createImageBitmap(b, { ...o, resizeWidth: maxPx, resizeHeight: maxPx, resizeQuality: 'high' }); return i; }
+export async function carica(giro = x => x) { // scarica tutto una volta; sui telefoni le immagini si riducono subito
+  await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', 'ritratti'].map(async f => { const b = await bitmap(f), t = unaVolta(new T.Texture(b), b); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || f == 'ritratti') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; img[f] = t; giro(); }));
 }
 export const tex = f => img[f];
 // ---- pezzi: tutti in un file solo, un blocco di numeri per materiale
 const pezzi = {};
 export async function caricaPezzi() {
-  const b = await scarica('./ambiente.bin'), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n + (4 - n % 4) % 4;
+  const b = await scarica('ambiente.bin'), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n + (4 - n % 4) % 4;
   for (const k in J) pezzi[k] = J[k].map(q => { const nv = q.v, P = new Uint16Array(b, o + q.p, nv * 3), N = new Int8Array(b, o + q.n, nv * 3), U = new Int16Array(b, o + q.u, nv * 2), A = new Uint8Array(b, o + q.a, nv * 4), K = new Uint8Array(b, o + q.k, nv * 3), I = q.big ? new Uint32Array(b, o + q.i, q.t * 3) : new Uint16Array(b, o + q.i, q.t * 3);
     const p = new Float32Array(nv * 3), u = new Float32Array(nv * 2), c = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { for (let a = 0; a < 3; a++) { p[i * 3 + a] = q.o[a] + P[i * 3 + a] / 65535 * q.s[a]; c[i * 4 + a] = K[i * 3 + a]; } c[i * 4 + 3] = 255; u[i * 2] = U[i * 2] / 32767 * q.us; u[i * 2 + 1] = U[i * 2 + 1] / 32767 * q.us; }
     return { m: q.m, p, n: N, u, c, a: A, i: I }; });

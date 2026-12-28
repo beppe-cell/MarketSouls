@@ -142,12 +142,12 @@ export class Foe {
   call(k) { const G = this.G, p = a1.set(this.pos.x + rnd(-3, 3), 0, this.pos.z + rnd(-3, 3)).clone(); collide(p, .5); const f = G.spawn(k, p.x, p.z, this.ry, { called: true }); if (f) { f.aware = true; f.go('chase'); G.fx.burst({ x: p.x, y: 1, z: p.z }, 24, { k: 1, c: '#efe8d2', v: 2, up: 3, size: .12, g: 3, life: 1, spread: .4 }); } A.play('chime'); }
   move(a, d) { const n = Math.max(1, Math.ceil(Math.abs(d) / .15)); for (let i = 0; i < n; i++) { this.pos.x += Math.sin(a) * d / n; this.pos.z += Math.cos(a) * d / n; if (n > 1) collide(this.pos, this.r); } if (n == 1) collide(this.pos, this.r); }
   lose() { this.aware = false; this.go('back'); this.G.disengage(this); }
-  remove() { this.live = false; BUSY.delete(this); this.rig.dispose(); if (this.trail) this.trail.h.length = 0; }
+  remove() { this.live = false; BUSY.delete(this); this.rig.dispose(); if (this.trail) this.G.fx.via(this.trail); this.trail = null; }
 }
 const Y_ = new T.Vector3(0, 1, 0);
 export const resetBusy = () => BUSY.clear();
 
 export class Npc {
   constructor(G, n, src) { this.G = G; this.id = n.id; this.pos = V().set(n.p[0], 0, n.p[1]); this.ry = this.ry0 = n.ry; this.rig = new Rig(src, {}); this.rig.play(n.clip); if (n.id == 'gino') this.rig.hunch = .14; G.scene.add(this.rig.g); }
-  update(dt) { const p = this.G.player, d = gap(this.pos, p.pos); this.rig.g.visible = d < 28; if (d > 28) return; const a = wrap(angle(this.pos, p.pos) - this.ry0), k = d < 5 ? clamp(a, -1.2, 1.2) : 0; this.rig.look += (k - this.rig.look) * Math.min(1, dt * 3); this.rig.update(dt, this.pos, this.ry); }
+  update(dt) { const p = this.G.player, d = gap(this.pos, p.pos); this.rig.g.visible = d < 28 && this.G.pronto(this.rig); if (d > 28) return; const a = wrap(angle(this.pos, p.pos) - this.ry0), k = d < 5 ? clamp(a, -1.2, 1.2) : 0; this.rig.look += (k - this.rig.look) * Math.min(1, dt * 3); this.rig.update(dt, this.pos, this.ry); }
 }

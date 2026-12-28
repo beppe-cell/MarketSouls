@@ -161,6 +161,13 @@ export const DOORS = [
   { id: 'personale', r: [-34, -33, 17, 21], axis: 'z', kind: 'nebbia' },
   { id: 'direzione', r: [-34, -33, -19, -15], axis: 'z', kind: 'nebbia', need: 'nullaosta', msg: 'Serve il Nulla Osta delle Risorse Umane.' },
 ];
+// pavimento bagnato: x, z, raggio, quanto (1 = pozza piena)
+export const BAGNATO = [
+  [-30.5, 31, 3.4], [-30.8, 14, 2.6, .9], [-29.6, -6, 3], [-31, -24, 2.6, .9], [-21, 39, 3], // corridoio: tubi che perdono
+  [36.5, 9, 4.2, .85], [30, 21, 3, .8], [40, -4, 3.4, .85], // freschi: condensa dei banchi
+  [5, 45, 3, .85], [-8, 38, 3.4], [10, 34, 2.4, .8], [22, 38, 4], [30, 41, 4.5], // magazzino e cella
+  [-7, 9, 2.4, .8], [12, 24, 2.8, .85], [21, -6, 2.4, .8], [-16, -24, 3, .75], // corsie e casse
+];
 export const CLOCKS = [
   { id: 'c1', p: [0, 52.6], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [44.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-32.2, 4], ry: Math.PI / 2, room: 'Corridoio di Servizio' },
 ];

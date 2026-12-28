@@ -126,5 +126,5 @@ export function reparti(w) {
   corsie(); casse(); freschi(); magazzino(); corridoio(); personale(); direzione();
   S.crea();
   { const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), I = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), m, ombre.length), M = new T.Matrix4; ombre.forEach(([a, b, c, x, z], i) => I.setMatrixAt(i, M.compose(new T.Vector3(x, b / 2, z), new T.Quaternion(), new T.Vector3(a, b, c)))); I.castShadow = true; I.frustumCulled = false; I.userData.stanza = ''; root.add(I); }
-  return S;
+  S.pannelli = ombre.filter(o => o[1] == 2.1).map(([w, , d, x, z]) => [w, 2.12, d, x, z]); /* gli schienali degli scaffali: gli unici abbastanza alti e pieni da coprire */ return S;
 }
