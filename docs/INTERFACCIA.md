@@ -1,15 +1,17 @@
-# Interfaccia: neon gotico
+# Interfaccia: supermercato 1978
 
-Le lettere gotiche dicono "souls", l'insegna al neon dice "supermercato". Fondo quasi nero, un rosso solo, scena 3D sempre in vista.
+La catena Eterna ha smesso di aggiornarsi nel 1978, e l'interfaccia con lei. Un nastro a quattro colori attraversa tutte le schermate sopra la scena 3D vera: allegro, consumato, fuori tempo.
 
 ## Regole
-- **Caratteri.** Grenze Gotisch per titoli, nomi, numeri grandi e pulsanti principali. Instrument Sans per descrizioni, dialoghi, valori e impostazioni. Il gotico non scende sotto i 17 punti. Caveat solo per la firma sul contratto. Barlow Condensed solo nei cartelli del mondo.
-- **Neon** (`--neon`): solo un titolo per schermata, piu' luogo e vittoria. Mai su testo che cambia a ogni fotogramma.
-- **Pulsante principale** (`.pi`): due filetti accesi e rosso al centro. Uno per schermata. Gli altri sono solo testo (`.tx`).
-- **Elenchi:** nome a sinistra, valore a destra, un filetto tra le righe. La riga scelta si accende di rosso e ha una barretta a sinistra.
-- **Colori:** `--b` crema, `--g` crema smorzato, `--r` rosso Eterna, `--h` bordo acceso, `--n` fondo.
+- **Nastro** (`--nastro`): crema, arancio, rosso, bordeaux, sempre in quest'ordine e a fasce uguali. Dove gira, l'ordine segue la curva: bordeaux all'interno, crema all'esterno. Mai sotto un testo.
+- **Dove sta:** titolo (avanza col caricamento, poi curva), bordo dei menu, barra del boss, nome del luogo, dialoghi, vittoria, angolo della storia e del contratto. La morte non ce l'ha.
+- **Caratteri.** Unbounded per titoli, nomi dei boss, ore e pulsanti principali. Instrument Sans per tutto il resto, comprese le righe dei menu. Caveat solo per la firma sul contratto. Barlow Condensed solo nei cartelli del mondo.
+- **Colori:** `--n` marrone di fondo, `--b` e `--g` crema per i testi, `--c1`…`--c4` le fasce, `--r` rosso un po' piu' scuro per i fondi con testo bianco.
+- **Pulsante principale** (`.pi`): pillola crema con scritta bordeaux, uno per schermata. Gli altri sono solo testo (`.tx`).
+- **Elenchi:** nome a sinistra, valore a destra, niente righe. La voce scelta diventa una pillola rossa.
+- **Cose attive** (attacco leggero, spille appuntate): disco rosso con anello arancio e anello crema.
 - **Tocco:** almeno 44 punti. Margini sicuri del telefono con `--sl --sr --st --sb`.
-- **Movimento:** l'insegna del titolo si accende una volta sola; con il movimento ridotto resta ferma.
+- **Movimento:** una volta sola, all'apertura. Con il movimento ridotto le cose compaiono gia' al loro posto.
 
 ## Scena dietro ai menu
 `posa()` in `src/main.js` muove la camera: davanti al personaggio alla timbratrice, su chi parla nei dialoghi. Nei menu l'obiettivo si decentra, il personaggio resta a sinistra e l'elenco va a destra. Chi calcola cosa e' in campo (`vista.js`, `schiere.js`, `atmosfera.js`) tiene conto dello spostamento.
@@ -20,4 +22,4 @@ Le lettere gotiche dicono "souls", l'insegna al neon dice "supermercato". Fondo 
 - `node tools/test/inquadrature.cjs prefisso`: timbratrici e dialoghi nel gioco vero.
 
 ## Licenze
-Icone Phosphor (MIT). Grenze Gotisch, Instrument Sans, Barlow Condensed e Caveat (SIL Open Font License 1.1).
+Icone Phosphor (MIT). Unbounded, Instrument Sans, Barlow Condensed e Caveat (SIL Open Font License 1.1).

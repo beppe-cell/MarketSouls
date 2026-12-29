@@ -11,8 +11,8 @@
     "pubblica": "node tools/pubblica.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/grenze-gotisch": "^6.0.1",
     "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/caveat": "^5.3.1",
     "three": "^0.187.0"

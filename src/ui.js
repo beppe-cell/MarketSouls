@@ -84,7 +84,7 @@ export class UI {
     this.open('comandi', { t: 'Comandi', sub: I.touch ? '' : 'Gamepad: RB colpo, RT pesante, B schiva, LB para, X caffè, Y arma, R3 mirino, A interagisci', righe: [g], piede: [['Indietro', back]] }); }
   note(t, b, done) { this.open('nota', { t, righe: [el('p', '', b)], piede: [['Rimetti a posto', () => { this.close(); done(); }, true]] }); }
   title(items, tip) { const n = $('#ttl nav'); n.replaceChildren(...items.map(([t, f], i) => { const b = el('button', i ? 'tx' : 'pi', t); b.addEventListener('click', f); return b; })); $('#tip').textContent = tip; document.body.classList.add('ready'); if (!I.touch) n.firstChild.focus({ preventScroll: true }); }
-  load(k, t) { $('#load i').style.setProperty('--k', k.toFixed(3)); if (t) $('#load span').textContent = t; }
+  load(k, t) { $('#ttl').style.setProperty('--k', k.toFixed(3)); if (t) $('#load span').textContent = t; }
   // ---- frecce, Tab, croce e leva: si passa all'elemento piu' vicino nella direzione premuta
   ambito() { return document.body.classList.contains('title') && !$('#firma').classList.contains('on') ? $('#ttl nav') : [$('#firma'), $('#menu')].find(e => e.classList.contains('on')); }
   muovi(d) { const a = this.ambito(); if (!a) return false; const L = [...a.querySelectorAll('button:not(:disabled), [role=slider], input')], q = document.activeElement; if (!L.length) return false; if (!L.includes(q)) { L[0].focus(); return true; } if (q.sposta && (d == 'sx' || d == 'dx')) { q.sposta(d == 'dx' ? 1 : -1); return true; }
