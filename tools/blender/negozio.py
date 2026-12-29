@@ -113,7 +113,7 @@ def cestini():
     """Pila di cestini rossi incastrati, 11 pezzi, manici in giu', su base con ruote."""
     A=Pezzo(fit=9,raggi=24,R=.5); g=np.random.RandomState(8); A(sca(.50,.03,.36,(0,.06,0),.006),'zinco'); A([cil(.03,.02,10,(x,.03,z),(0,0,90)) for x in(-.2,.2) for z in(-.14,.14)],'vernice',GO)
     for i in range(11):
-        y=.08+i*.072; c=(g.normal(0,.004),y,g.normal(0,.004)); r=(0,g.normal(0,1.2),0); top=i==10; w0,d0,w1,d1,h=.17,.11,.225,.155,.23; K=[(-1,-1),(1,-1),(1,1),(-1,1)]
+        y=.08+i*.072; c=(g.normal(0,.004),y,g.normal(0,.004)); r=(0,g.normal(0,1.2),0); top=i in(0,10); w0,d0,w1,d1,h=.17,.11,.225,.155,.23; K=[(-1,-1),(1,-1),(1,1),(-1,1)]
         rim=[(a*w1,h,b*d1) for a,b in K]; A(fil([(a*(w1-.02*(k==1)),h,b*(d1-.02*(k==0))) for (a,b) in K for k in((0,1) if a*b>0 else (1,0))],.0085,5,True).mv(c,r),'vernice',RO,.8)
         def par(s,n,vv=2,top=top):
             L=[]

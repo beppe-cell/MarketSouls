@@ -60,7 +60,7 @@ Regole degli strati, valide per ogni personaggio:
 | # | Passo | Dove |
 |---|---|---|
 | 1 | Riferimenti e misure vere di ogni attrezzatura, citati | ricerca |
-| 2 | Pezzi modellati: smussi, viti, usura. Origine a terra al centro, fronte +Z | `tools/blender/{ambiente,merce,negozio,vendita,deposito,uffici}.py` |
+| 2 | Pezzi modellati: smussi, viti, usura. Origine a terra al centro, fronte +Z | `tools/blender/{ambiente,merce,negozio,vendita,deposito,uffici,raccolta}.py` |
 | 3 | Cottura di occlusione, usura e sporco nei vertici: `python tools/blender/ambiente.py [nomi]` | `assets/ambiente.bin` |
 | 4 | Superfici fotografate CC0: `python tools/superfici.py [nomi]` | `assets/sup` |
 | 5 | Disposizione, ingombri (`block`), ombre semplici (`ombre`), luci | `src/reparti.js`, `src/arredo.js` |
@@ -75,7 +75,16 @@ Regole imparate:
 - I panni appesi si simulano con la fisica del tessuto (`tools/blender/appesi.py`), non si modellano a mano.
 - Le vedute fisse ingannano: conta la peggiore. `giro.cjs` prova punti a caso in otto direzioni; con `PERCHE=1` dice chi pesa.
 - `visible` vuole un booleano vero: three.js nasconde solo con `false`, con `undefined` disegna.
+- La luce delle plafoniere ha una direzione: `bakeLight` la scrive nei canali b e a di `light.pv`, `lit()` la usa per volume, riflesso e rimbalzo. Le facce verticali leggono la mappa 55 cm davanti a sé.
+- `fog()` guarda da che parte girano u e v: una faccia girata al contrario non si vede da fuori. Un pezzo nuovo si fotografa anche dall'alto.
 - Smussi sotto il millimetro non si vedono e costano quattro volte i triangoli.
+
+### Oggetti da raccogliere
+
+- Modelli in `tools/blender/raccolta.py`, stampe in `src/cose.js` (posizioni in `src/cose.json`), posa, luccichio e gesto in `src/raccolta.js`.
+- Ogni oggetto si riconosce dalla sagoma: nastro col tendinastro, ore con sveglia e cartellini, caffè in cialde, spilla sulla felpa piegata, fogli sul portablocco. Le ore perse sono cartellini sparsi con la luce rossa.
+- Da lontano si vede l'alone, sotto i tre metri solo l'oggetto. Ci si gira attorno (`ostacoli` in `src/world.js`). Niente sporco né brina: `modello()` li spegne.
+- Dopo ogni spostamento: `tools/test/appoggio.cjs` (niente sotto o dentro), `raccolta.cjs` (foto da vicino), `presa.cjs` (il gesto). Le figure dell'interfaccia si rifanno con `figurine.cjs`.
 
 ## 2 ter. Catena di un fotogramma
 
@@ -113,9 +122,10 @@ Regole imparate:
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
+| Oggetti da raccogliere su pavimento libero | tutti | tutti | `tools/test/appoggio.cjs` |
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
 | Triangoli per fotogramma | 800 mila | 604 mila (cella) | come sopra |
-| Scaricato prima del titolo, telefono | 20 MB | 15,5 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Scaricato prima del titolo, telefono | 20 MB | 15,8 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
 | Memoria delle immagini in gioco, telefono | 150 MB | 114 MB, picco all'avvio 207 | `tools/test/tempi.cjs [x z]` |

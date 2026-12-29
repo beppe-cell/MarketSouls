@@ -139,7 +139,7 @@ def spezza(m,L):
         m=Me(np.array(nv),np.array(T),e,np.array(U),m.ang)
     return m
 def srgb(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16)/255 for i in(0,2,4)])
-TRASP=('plastica','stampe','led','luce','rossa','gelida','velo')
+TRASP=('plastica','stampe','cose','smalto','led','luce','rossa','gelida','velo')
 class Pezzo:   # fila=(asse,passo): il pezzo si ripete accostato, l'occlusione conta anche i vicini
     def __init__(s,terra=True,fit=.55,raggi=36,R=.7,fila=None): s.fila=fila; s.P=[]; s.terra=terra; s.fit=fit; s.raggi=raggi; s.R=R
     def __call__(s,m,mat,tinta='#ffffff',ruv=1.,us=1.,sp=1.,occ=True,fit=None):
@@ -148,7 +148,7 @@ class Pezzo:   # fila=(asse,passo): il pezzo si ripete accostato, l'occlusione c
         """Normali pesate, occlusione, usura, sporco; restituisce {materiale: (p,n,uv,aux,col,idx)}."""
         Q=[]; VV=[];FF=[];o=0
         for m,mat,ti,ruv,us,sp,occ,fit in s.P:
-            m=spezza(m,fit or s.fit) if mat not in('stampe','led','rossa','luce','prodotti','ombra') else m; Q.append(m)
+            m=spezza(m,fit or s.fit) if mat not in('stampe','led','rossa','luce','prodotti','ombra','cose','smalto') else m; Q.append(m)
             if occ and mat not in TRASP: VV.append(m.v); FF.append(m.t+o); o+=len(m.v)
         V=np.concatenate(VV or [np.zeros((3,3))]); F=np.concatenate(FF or [np.array([[0,1,2]])])
         if s.fila: k=len(V); d=np.zeros(3); d[s.fila[0]]=s.fila[1]; V=np.concatenate([V,V+d,V-d]); F=np.concatenate([F,F+k,F+2*k])

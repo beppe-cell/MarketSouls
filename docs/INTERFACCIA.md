@@ -9,6 +9,7 @@ La catena Eterna ha smesso di aggiornarsi nel 1978, e l'interfaccia con lei. Un 
 - **Colori:** `--n` marrone di fondo, `--b` e `--g` crema per i testi, `--c1`…`--c4` le fasce, `--r` rosso un po' piu' scuro per i fondi con testo bianco.
 - **Pulsante principale** (`.pi`): pillola crema con scritta bordeaux, uno per schermata. Gli altri sono solo testo (`.tx`).
 - **Elenchi:** nome a sinistra, valore a destra, niente righe. La voce scelta diventa una pillola rossa.
+- **Oggetti trovati**: figura vera dell'oggetto (`assets/ui/o_*.webp`), mai un'icona. Ciò che si trova una volta sola ha figura grande, nome e a cosa serve; resta grande solo l'ultimo.
 - **Cose attive** (attacco leggero, spille appuntate): disco rosso con anello arancio e anello crema.
 - **Tocco:** almeno 44 punti. Margini sicuri del telefono con `--sl --sr --st --sb`.
 - **Movimento:** una volta sola, all'apertura. Con il movimento ridotto le cose compaiono gia' al loro posto.

@@ -117,7 +117,7 @@ def scatolone(A,w,h,d,c=(0,0,0),r=0,ad=(),aperta=False,ti='#ffffff',seed=0):
     g=np.random.RandomState(seed); L=[]; T=eu((0,r,0)); C=V3(*c); gn=.004+.006*g.rand(); m=lambda x:x.mv(C,(0,r,0))
     for s in(-1,1):
         L+=[fog(lambda u,v:V3(w*(u-.5)*s,h*v,s*(d/2+gn*math.sin(math.pi*u)*math.sin(math.pi*v))),4,4),fog(lambda u,v:V3(s*(w/2+gn*math.sin(math.pi*u)*math.sin(math.pi*v)),h*v,-d*(u-.5)*s),4,4)]
-        if not aperta: L.append(fog(lambda u,v:V3(w*(u-.5),h+gn*.5*(1-v)-.0025*(1 if v>.9 else 0),s*d/2*(1-v)+s*.0012) if s<0 else V3(w*(.5-u),h+gn*.5*(1-v)-.0025*(1 if v>.9 else 0),s*d/2*(1-v)+s*.0012),4,4))
+        if not aperta: L.append(fog(lambda u,v:V3(w*(u-.5),h+gn*.5*(1-v)-.0025*(1 if v>.9 else 0),s*d/2*(1-v)+s*.0012) if s>0 else V3(w*(.5-u),h+gn*.5*(1-v)-.0025*(1 if v>.9 else 0),s*d/2*(1-v)+s*.0012),4,4))
         else: L.append(fog(lambda u,v:V3(s*w*(u-.5),h+d*.46*v*math.sin(.9+.2*s),s*(d/2+d*.46*v*math.cos(.9+.2*s))),4,3,.004)); L.append(fog(lambda u,v:V3(s*(w/2+d*.40*v*math.cos(.35)),h-d*.40*v*math.sin(.35),-s*d*(u-.5)),4,3,.004))
     if aperta: L+=[fog(lambda u,v:V3(-w*(u-.5)*s,h*v,s*(d/2-.004)),2,2) for s in(-1,1)]+[fog(lambda u,v:V3(s*(w/2-.004),h*v,d*(u-.5)*s),2,2) for s in(-1,1)]+[sca(w-.01,.004,d-.01,(0,.02,0),0)]
     A(m(un(L)),'cartone',ti)
@@ -268,7 +268,9 @@ def blocco():
     v=np.array(v); t=np.array(t); ok=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1)>1e-9; A(Me(v,t[ok],ang=80),'gelida',occ=False); return A
 # ------------------------------------------------------------------ altri reparti
 import merce,negozio,vendita,deposito,uffici
-for _m in(merce,negozio,vendita,deposito,uffici): _m.registra(D)
+sys.modules.setdefault('ambiente',sys.modules[__name__])   # raccolta.py usa scatolone()
+import raccolta
+for _m in(merce,negozio,vendita,deposito,uffici,raccolta): _m.registra(D)
 # ------------------------------------------------------------------ uso
 def fai(n):
     import time,traceback; t=time.time()
