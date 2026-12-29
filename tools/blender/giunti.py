@@ -5,7 +5,8 @@ Per giunto: percentuale di stoffa stirata oltre 1.9 volte / raccolta sotto .35 (
 import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from compenetra import *
-CLIPS=['Stanco_Idle_Loop','Stanco_Walk_Loop','Stanco_Passo_Loop','Zombie_Walk_Fwd_Loop','Jog_Fwd_Loop','Sprint_Loop','Sword_Attack','Sword_Regular_A','Sword_Regular_B','Sword_Regular_C','Sword_Dash_RM','Sword_Idle','Zombie_Scratch','Melee_Hook','Punch_Cross','Spell_Simple_Shoot','TreeChopping_Loop','Shield_OneShot','Idle_Shield_Loop','Idle_FoldArms_Loop','Idle_Talking_Loop','Hit_Chest','Hit_Head','Hit_Knockback','Push_Loop','Roll','Death01','LayToIdle','Fixing_Kneeling','Consume']
+CLIPS=['Stanco_Idle_Loop','Stanco_Walk_Loop','Stanco_Passo_Loop','Zombie_Walk_Fwd_Loop','Jog_Fwd_Loop','Sprint_Loop','Sword_Attack','Sword_Regular_A','Sword_Regular_B','Sword_Regular_C','Sword_Dash_RM','Sword_Idle','Zombie_Scratch','Melee_Hook','Punch_Cross','Spell_Simple_Shoot','TreeChopping_Loop','Shield_OneShot','Idle_Shield_Loop','Idle_FoldArms_Loop','Idle_Talking_Loop','Hit_Chest','Hit_Head','Hit_Knockback','Push_Loop','Roll','Death01','LayToIdle','Fixing_Kneeling','Consume','Critico_Spalle_Punta','Critico_Spalle_Taglio','Risposta_Punta','Risposta_Taglio','Parata_Perfetta','Colto_Spalle','Morte_Spalle','Colto_Fronte','Sbilanciato']
+if os.environ.get('CLIP'): CLIPS=os.environ['CLIP'].split(',')
 GIUNTI={'spalla':'upperarm_','gomito':'lowerarm_','polso':'hand_','anca':'thigh_','ginocchio':'calf_','caviglia':'foot_','collo':'neck_01','vita':'spine_01'}
 def tele(P,F):
     a,b,c=P[F[:,0]],P[F[:,1]],P[F[:,2]]; u=b-a; v=c-a; return u,v

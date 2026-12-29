@@ -1,0 +1,20 @@
+// Generato da tools/test/critici.cjs: distanza (metri) fra chi colpisce e chi e' colpito. Ordine: spazzolone, mannaia, baguette.
+export const CONTATTI = {
+  umarell: { spalle: [2.200, 1.527, 1.890], fronte: [2.042, 1.427, 1.787] },
+  anguria: { spalle: [2.199, 1.514, 1.856], fronte: [2.035, 1.422, 1.815] },
+  vedova: { spalle: [2.190, 1.514, 1.886], fronte: [2.083, 1.476, 1.787] },
+  pensionato: { spalle: [2.188, 1.508, 1.887], fronte: [2.091, 1.482, 1.765] },
+  pensionata: { spalle: [2.185, 1.529, 1.882], fronte: [2.138, 1.508, 1.767] },
+  gattara: { spalle: [2.184, 1.522, 1.879], fronte: [2.130, 1.497, 1.769] },
+  nando: { fronte: [2.108, 1.461, 1.891] },
+  wanda: { fronte: [2.064, 1.419, 1.649] },
+  ivo: { fronte: [2.192, 1.595, 1.827] },
+  ornella: { fronte: [2.022, 1.406, 1.794] },
+  righetti: { fronte: [2.212, 1.573, 1.844] },
+  direttore: { fronte: [2.223, 1.529, 1.824] },
+  scaffalista: { spalle: [2.416, 1.551, 1.926], fronte: [2.106, 1.447, 1.775] },
+  cassiera: { spalle: [2.207, 1.525, 1.891], fronte: [2.090, 1.471, 1.901] },
+  reclamo: { spalle: [2.195, 1.497, 1.897], fronte: [2.090, 1.476, 1.775] },
+  assaggi: { spalle: [2.189, 1.497, 1.874], fronte: [2.032, 1.411, 1.798] },
+  volantini: { spalle: [2.207, 1.529, 1.900], fronte: [2.091, 1.478, 1.775] },
+  bigodini: { spalle: [2.184, 1.523, 1.881], fronte: [2.122, 1.506, 1.738] } };

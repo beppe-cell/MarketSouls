@@ -2,7 +2,7 @@
 // restano entro una distanza: due ossa per gamba verso il piede nuovo, il piede tiene il suo orientamento. Stessa formula in tools/blender/compenetra.py.
 import { Matrix4, Quaternion, Vector3 } from 'three';
 export const STANCE = { open: .62, max: .78, low: .82, min: .72 }; // apertura libera e massima dei piedi, quota da cui il bacino frena e minima (metri)
-export const FLOOR = /Knockback|Roll|Death|Lay|Kneel/; // qui il corpo va a terra apposta
+export const FLOOR = /Knockback|Roll|Death|Lay|Kneel|Colto|Morte/; // qui il corpo va a terra apposta
 const soft = (x, a, b) => x <= a ? x : a + (b - a) * (1 - Math.exp((a - x) / (b - a))), V = () => new Vector3;
 const M = new Matrix4, q = new Quaternion, r = new Quaternion, A = V(), K = V(), u = V(), v = V(), d = V(), p = V();
 export function stance(root) {

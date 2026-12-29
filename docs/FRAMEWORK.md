@@ -160,7 +160,8 @@ Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e
 - [ ] Baia di carico, fossa del compattatore, mensa, tetto, parcheggio ([mappa](MAPPA.md)).
 - [ ] Viaggio rapido solo dopo il badge di Ornella.
 - [ ] `CONTROFIGURE` vuoto, vecchi modelli eliminati.
-- [ ] Animazioni proprie per colpo alle spalle e contrattacco, peso dell'equipaggiamento, attacco in caduta.
+- [x] Animazioni proprie per colpo alle spalle e contrattacco dopo la parata perfetta: clip in `tools/clip_critiche.py` (rilanciarlo dopo `clip_stanche.py`), regole e tempi in `src/critici.js`, distanze di contatto in `src/contatti.js`, misurate e fotografate da `tools/test/critici.cjs`. Un nemico nuovo va misurato: `misura <nome> scrivi`.
+- [ ] Peso dell'equipaggiamento, attacco in caduta.
 - [ ] Modelli caricati e scaricati per zona: a lavoro finito i file peseranno circa 68 MB.
 
 ### Fase 3. Beta: niente di nuovo

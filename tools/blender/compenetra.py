@@ -30,7 +30,7 @@ class Clip:
             r[n,p]=q
         r['clip','nome']=s.nome; return r
 VACUI=('pensionato','pensionata','volantini','bigodini','umarell','anguria','vedova','reclamo','gattara','assaggi')
-TERRA=('Knockback','Roll','Death','Lay','Kneel')
+TERRA=('Knockback','Roll','Death','Lay','Kneel','Colto','Morte')
 class Modello:
     spalle=True; gobba=0.; passo=0.
     def __init__(s,f):
@@ -115,7 +115,8 @@ class Modello:
         return P,N
 def albero(P,F): return BVHTree.FromPolygons(P.tolist(),F.tolist())
 GOBBA=float(next((a[8:] for a in sys.argv if a.startswith('--gobba=')),.4))
-CLIP=[('Stanco_Idle_Loop',(.0,.5)),('Stanco_Walk_Loop',(.1,.35,.6,.85)),('Stanco_Passo_Loop',(.2,.5,.8)),('Idle_Loop',(.3,)),('Zombie_Walk_Fwd_Loop',(.5,)),('Jog_Fwd_Loop',(.15,.45,.7)),('Sword_Attack',(.25,.5)),('Zombie_Scratch',(.4,)),('Hit_Chest',(.4,)),('Push_Loop',(.5,)),('Roll',(.45,))]
+CLIP=[('Stanco_Idle_Loop',(.0,.5)),('Stanco_Walk_Loop',(.1,.35,.6,.85)),('Stanco_Passo_Loop',(.2,.5,.8)),('Idle_Loop',(.3,)),('Zombie_Walk_Fwd_Loop',(.5,)),('Jog_Fwd_Loop',(.15,.45,.7)),('Sword_Attack',(.25,.5)),('Zombie_Scratch',(.4,)),('Hit_Chest',(.4,)),('Push_Loop',(.5,)),('Roll',(.45,)),('Critico_Spalle_Punta',(.16,.35)),('Critico_Spalle_Taglio',(.19,.58)),('Risposta_Punta',(.28,.54)),('Risposta_Taglio',(.15,.55)),('Colto_Spalle',(.07,.27,.5)),('Morte_Spalle',(.95,)),('Colto_Fronte',(.5,)),('Sbilanciato',(.12,.4))]
+if os.environ.get('CLIP'): CLIP=[c for c in CLIP if c[0] in os.environ['CLIP'].split(',')]
 def prova(n,ott=False,spinta=True,verbo=True):
     m=Modello((os.environ.get('MODELLI') or A+('' if ott else 'hi'))+'/'+n+'.glb'); S=m.strato; fs=S[m.F[:,0]]; L=sorted(set(S)); P0,N0=m.P,m.N; cop=np.zeros(len(P0),int); T0={}
     for a in L[:-1]:
