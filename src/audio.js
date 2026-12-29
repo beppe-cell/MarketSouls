@@ -1,49 +1,94 @@
-// Tutto sintetizzato: niente file audio.
-let C, out, mus, sfx, noiseBuf, cur, timer;
-export const vol = { master: .8 };
+// Suoni registrati, a strati, con varianti a rotazione (assets/suoni, montati da tools/suoni.py). Ogni suono nasce in un punto della scena:
+// lato, distanza e muri si calcolano da chi ascolta; annunci e musichetta escono dagli altoparlanti del soffitto. I temi senza un file in assets/musica sono sintetizzati.
+import { VARIANTI, DURATE, MUSICHE } from './suoni.js';
+let C, finale, out, mus, sfx, fondo, voce, eco, noiseBuf, cur, timer, dati, scarto = 0, brano;
+export const vol = { master: .8, musica: 1 };
 export function unlock() {
   if (C) { if (C.state != 'running') C.resume().catch(() => {}); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  try { C = new AC(); } catch { return; }
-  const cp = C.createDynamicsCompressor(); out = C.createGain(); out.gain.value = vol.master; out.connect(cp); cp.connect(C.destination);
-  sfx = C.createGain(); mus = C.createGain(); mus.gain.value = .5; sfx.connect(out);
-  // riverbero da capannone
-  const len = C.sampleRate * 1.9, ir = C.createBuffer(2, len, C.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3.2; }
-  const rv = C.createConvolver(); rv.buffer = ir; const wet = C.createGain(); wet.gain.value = .3; sfx.connect(rv); mus.connect(rv); rv.connect(wet); wet.connect(out); mus.connect(out);
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} // iPhone: si sente anche con la levetta su silenzioso
+  try { C = new AC({ latencyHint: 'interactive' }); } catch { return; }
+  const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.knee.value = 10; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; finale = cp; out = C.createGain(); out.gain.value = vol.master; out.connect(cp); cp.connect(C.destination);
+  const bus = g => { const n = C.createGain(); n.gain.value = g; n.connect(out); return n; }; sfx = bus(1); mus = bus(0); fondo = bus(1); voce = bus(1);
+  eco = [0, 1].map(() => { const c = C.createConvolver(), g = C.createGain(); g.gain.value = 0; c.connect(g); g.connect(out); return { c, g }; }); eco.i = 0; eco.in = C.createGain(); for (const e of eco) eco.in.connect(e.c);
   noiseBuf = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  if (cur) { const m = cur; cur = null; music(m); }
+  stanza(sala ?? 'corsie', true); carica(); if (cur) { const m = cur; cur = null; music(m); }
 }
+export function presa() { const d = C.createMediaStreamDestination(); finale.connect(d); return d.stream; } // per la prova: registra quello che esce davvero
+export const stato = () => ({ C, dati, scarto, sala, cur, voci, parla, trombe: trombe(O.x, O.z).slice(0, 3) });
 export function setVol(v) { vol.master = v; if (out) out.gain.value = v; }
-export function pause(p) { if (C) (p ? C.suspend() : C.resume()).catch(() => {}); }
+export function setMusica(v) { vol.musica = v; if (mus && cur) mus.gain.setTargetAtTime(livello(), C.currentTime, .05); }
+export function pause(p) { if (!C) return; (p ? C.suspend() : C.resume()).catch(() => {}); if (brano) p ? brano.el.pause() : brano.el.play().catch(() => {}); }
+const prendi = async u => C.decodeAudioData(await (await fetch(u)).arrayBuffer());
+async function carica() { if (dati || carica.via) return; carica.via = true; try { const b = await prendi('./suoni/suoni.mp3'), x = b.getChannelData(0), n = b.sampleRate * .3 | 0; let i = 0; while (i < n && Math.abs(x[i]) < .25) i++; scarto = i < n ? i / b.sampleRate - .1 : 0; dati = b; cicli(); } catch { carica.via = false; } } // lo scatto a 0,1 s dice quanto silenzio ha aggiunto il decodificatore
+
+// ---- chi ascolta: le distanze dal protagonista, destra e sinistra dalla telecamera
+const O = { x: 0, z: 0, yaw: 0, vede: () => true }; let sala, tv = 0;
+export function ascolta(p, yaw, vede, k, dt) { O.x = p.x; O.z = p.z; O.yaw = yaw; O.vede = vede; if (!C) return; if (k && k != sala) stanza(k); if ((tv -= dt) < 0) { tv = .12; for (const l of vive) l.segui(); } }
+const dove = p => { const dx = p.x - O.x, dz = p.z - O.z, d = Math.hypot(dx, dz), lato = d < .05 ? 0 : (dx * Math.cos(O.yaw) - dz * Math.sin(O.yaw)) / d, muro = d > 1.5 && !O.vede(O, p); return { d, pan: lato * Math.min(.85, d / 4), g: Math.min(1, 3 / Math.max(3, d)) ** 1.25 * (muro ? .5 : 1), f: Math.max(700, 17000 / (1 + (d / 13) ** 2)) * (muro ? .16 : 1), eco: Math.min(1, .3 + d / 16) }; };
+function posto(p, dst, manda = 1) { const f = C.createBiquadFilter(), g = C.createGain(), s = C.createStereoPanner?.() ?? C.createGain(), e = C.createGain(); f.type = 'lowpass'; f.Q.value = .3; f.connect(g); g.connect(s); s.connect(dst); g.connect(e); e.connect(eco.in);
+  const n = { in: f, k: 1, metti(q, dolce) { const a = dove(q), t = C.currentTime, v = (P, x) => dolce ? P.setTargetAtTime(x, t, .08) : P.setValueAtTime(x, t); v(f.frequency, a.f); v(g.gain, a.g * n.k); if (s.pan) v(s.pan, a.pan); v(e.gain, a.eco * manda); return a; }, via() { f.disconnect(); g.disconnect(); s.disconnect(); e.disconnect(); } }; n.a = n.metti(p); return n; }
+
+// ---- riverbero: ogni reparto ha la sua coda (secondi, smorzamento, taglio, quanto)
+const SALE = { magazzino: [2.0, 3.0, 3800, .34], corsie: [1.5, 3.4, 4600, .26], freschi: [1.2, 3.2, 6500, .30], cella: [2.3, 2.6, 7200, .46], casse: [1.7, 3.2, 5000, .30], corridoio: [1.3, 2.6, 4200, .40], raccordo: [1.3, 2.6, 4200, .40], personale: [.6, 4, 3600, .20], direzione: [.9, 4, 2600, .22] }, code = {};
+function stanza(k, subito) {
+  const q = SALE[k]; if (!q || (k == sala && !subito)) return; sala = k; const [s, a, lp, w] = q; if (!code[k]) { const n = C.sampleRate * s | 0, b = code[k] = C.createBuffer(2, n, C.sampleRate), h = Math.exp(-6.283 * lp / C.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { y = (Math.random() * 2 - 1) * (1 - h) + y * h; d[i] = y * (1 - i / n) ** a; } for (let r = 0; r < 7; r++) d[(.006 + r * .0085 * (1 + .3 * Math.random())) * C.sampleRate | 0] += (.5 - r * .055) * (r % 2 ? -1 : 1); } }
+  const da = eco[eco.i], b = eco[eco.i ^= 1], t = C.currentTime; b.c.buffer = code[k]; b.g.gain.setTargetAtTime(w * 1.5, t, .25); da.g.gain.setTargetAtTime(0, t, .25); if (dati) cicli();
+}
+
+// ---- varianti a rotazione: si pesca da un mazzo mescolato, la prima del mazzo nuovo non e' mai l'ultima sentita
+const mazzi = {};
+export function pesca(n, tot) { const m = mazzi[n] ??= { L: [], u: -1 }; if (!m.L.length) { m.L = [...Array(tot).keys()]; for (let i = tot; --i > 0;) { const j = Math.random() * (i + 1) | 0; [m.L[i], m.L[j]] = [m.L[j], m.L[i]]; } if (tot > 1 && m.L[tot - 1] == m.u) m.L.unshift(m.L.pop()); } return m.u = m.L.pop(); }
+const FERMI = new Set(['dindon', 'orologio', 'serranda', 'prendi', 'ui', 'no']); let voci = 0; export const sentiti = [];
+export function play(n, p, { g = 1, r = 1, t = 0 } = {}) { // p: punto della scena, niente = addosso al protagonista
+  if (!C || C.state != 'running') return 0; if (NOTE[n]) { NOTE[n](C.currentTime + .001); return 1; } const L = VARIANTI[n]; if (!L || !dati) return 0; if (p && Math.hypot(p.x - O.x, p.z - O.z) > 26 || voci > 26) return 0;
+  const i = pesca(n, L.length), [da, d] = L[i], s = C.createBufferSource(), a = C.createGain(), fisso = FERMI.has(n), k = r * (fisso ? 1 : .955 + Math.random() * .09); if (sentiti.push([n, i]) > 200) sentiti.shift(); s.buffer = dati; s.playbackRate.value = k; a.gain.value = g * (fisso ? 1 : .86 + Math.random() * .22); s.connect(a);
+  const w = posto(p ?? O, sfx, n == 'ui' ? 0 : 1); a.connect(w.in); voci++; s.onended = () => { voci--; a.disconnect(); w.via(); }; s.start(C.currentTime + t, da + scarto, d + .02); return d / k;
+}
+
+// ---- impianto del soffitto: annunci e musichetta escono dalle tre trombe piu' vicine, ognuna col suo ritardo
+let trombe = () => []; export const impianto = f => { trombe = f; };
+let parla = 0; const attesa = s => new Promise(r => setTimeout(r, s * 1000));
+export function annuncia(n) { // rende la durata, o 0 se non puo' suonare
+  if (!C || C.state != 'running' || !DURATE[n] || parla) return 0; const T = DURATE[n]; parla = 1; (async () => {
+    try { const b = await prendi(`./suoni/a_${n}.mp3`), P = trombe(O.x, O.z).slice(0, 3); if (!P.length) P.push({ x: O.x, z: O.z }); const t = C.currentTime + .05, din = VARIANTI.dindon[0]; for (const m of [mus, fondo]) m.gain.setTargetAtTime(m == mus ? livello() * .22 : .45, t, .15);
+      const N = P.map((p, i) => { const w = posto(p, voce, .55), rit = i ? Math.min(.09, .022 * i + Math.hypot(p.x - O.x, p.z - O.z) / 343) : 0; w.k = i ? .5 : 1.15; w.p = p; w.segui = () => { const a = dove(p), q = C.currentTime; w.in.frequency.setTargetAtTime(Math.max(5200, a.f), q, .1); }; w.metti(p); w.in.frequency.setValueAtTime(Math.max(5200, w.a.f), C.currentTime); if (dati) { const s = C.createBufferSource(), a = C.createGain(); s.buffer = dati; a.gain.value = .8; s.connect(a); a.connect(w.in); s.start(t + rit, din[0] + scarto, din[1]); } const s = C.createBufferSource(); s.buffer = b; s.connect(w.in); s.start(t + 1.7 + rit); return w; });
+      sentiti.push(['annuncio', n]); await attesa(T + 2.1); for (const w of N) w.via(); } catch {} finally { parla = 0; if (cur) mus.gain.setTargetAtTime(livello(), C.currentTime, .5); fondo.gain.setTargetAtTime(1, C.currentTime, .5); } })(); return T + 1.8;
+}
+
+// ---- fondi: frigoriferi e tubi al neon dove stanno, l'aria dell'impianto ovunque
+const vive = [], ARIA = { magazzino: .8, corsie: .7, freschi: .6, cella: 1.2, casse: .7, corridoio: 1.1, raccordo: 1.1, personale: .45, direzione: .3 }; let punti = {}; export const sorgenti = o => { punti = o; if (dati) cicli(); };
+function ciclo(n, p, k) { const [da, d] = VARIANTI[n][0], s = C.createBufferSource(), a = C.createGain(); s.buffer = dati; s.loop = true; s.loopStart = da + scarto; s.loopEnd = da + scarto + d; a.gain.value = 0; a.gain.setTargetAtTime(k, C.currentTime, .6); s.connect(a); let w; if (p) { w = posto(p, fondo, .25); a.connect(w.in); } else a.connect(fondo); s.start(0, da + scarto + Math.random() * d); return { segui() { w?.metti(p, true); }, ferma() { a.gain.setTargetAtTime(0, C.currentTime, .4); setTimeout(() => { s.stop(); a.disconnect(); w?.via(); }, 2500); } }; }
+function cicli() { for (const l of vive.splice(0)) l.ferma(); vive.push(ciclo('g_aria', null, ARIA[sala] ?? .5)); for (const [n, p, k] of punti[sala] ?? []) vive.push(ciclo(n, p, k ?? 1)); }
+
+// ---- musica
+const LV = { muzak: .5, vuoto: .55, boss1: .62, boss2: .62, fine: .7, titolo: .6 }, livello = () => (LV[cur] ?? .5) * vol.musica * (brano ? 1.15 : 1);
+let filo; function altoparlante() { if (filo) return filo; const a = C.createBiquadFilter(), b = C.createBiquadFilter(), g = C.createGain(); a.type = 'highpass'; a.frequency.value = 240; b.type = 'lowpass'; b.frequency.value = 4300; a.connect(b); b.connect(g); g.connect(mus); const e = C.createGain(); e.gain.value = .5; g.connect(e); e.connect(eco.in); return filo = a; } // la musichetta del negozio passa dalle trombe, i temi dei boss no
+let uscita = null;
+export function music(m) {
+  if (cur == m) return; cur = m; step = 0; next = 0; if (!C) return; if (!timer) timer = setInterval(sched, 90); if (brano) { const v = brano; brano = null; v.g.gain.setTargetAtTime(0, C.currentTime, .4); setTimeout(() => { v.el.pause(); v.el.src = ''; }, 2200); }
+  uscita = m == 'muzak' ? altoparlante() : mus; if (MUSICHE.includes(m)) { const el = new Audio(`./musica/${m}.mp3`), g = C.createGain(); el.loop = m != 'fine'; C.createMediaElementSource(el).connect(g); g.connect(uscita); g.gain.setTargetAtTime(1, C.currentTime, .5); brano = { el, g }; el.play().catch(() => {}); }
+  mus.gain.cancelScheduledValues(C.currentTime); mus.gain.setValueAtTime(0, C.currentTime); mus.gain.linearRampToValueAtTime(livello() * (parla ? .22 : 1), C.currentTime + 1.6);
+}
 function tone(f, t0, d, g = .2, type = 'sine', f2, dst = sfx) { const o = C.createOscillator(), a = C.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(g, t0 + .006); a.gain.exponentialRampToValueAtTime(.0008, t0 + d); o.connect(a); a.connect(dst); o.start(t0); o.stop(t0 + d + .05); }
 function hiss(t0, d, g, f = 1200, q = .8, type = 'bandpass', f2, dst = sfx) { const s = C.createBufferSource(), b = C.createBiquadFilter(), a = C.createGain(); s.buffer = noiseBuf; s.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t0); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t0 + d); a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(g, t0 + Math.min(.02, d * .3)); a.gain.exponentialRampToValueAtTime(.0008, t0 + d); s.connect(b); b.connect(a); a.connect(dst); s.start(t0, Math.random()); s.stop(t0 + d + .05); }
-const R = (a, b) => a + Math.random() * (b - a);
-const FX = {
-  catena: t => { for (let i = 0; i < 4; i++) tone(R(1500, 2900), t + i * R(.03, .07), .08, .035, 'square'); tone(R(240, 330), t, .22, .06, 'triangle', 180); }, carne: t => { hiss(t, .10, .5, 420, .7); tone(R(80, 100), t, .16, .45, 'triangle', 48); FX.catena(t + .05); }, scivola: t => hiss(t, .32, .10, 3200, 2.5, 'bandpass', 900),
-  swing: t => hiss(t, .22, .22, R(500, 700), 1.2, 'bandpass', 2300), heavy: t => { hiss(t, .34, .32, 280, 1.1, 'bandpass', 1500); },
-  hit: t => { hiss(t, .10, .55, R(900, 1300), .6); tone(R(120, 150), t, .16, .5, 'triangle', 45); }, crit: t => { FX.hit(t); tone(70, t, .5, .6, 'sine', 32); hiss(t, .35, .3, 3000, 2, 'bandpass', 500); },
-  hurt: t => { hiss(t, .14, .5, 600, .7); tone(95, t, .28, .55, 'sawtooth', 40); }, block: t => { for (const f of [820, 1370, 2210]) tone(f * R(.97, 1.03), t, .16, .11, 'square'); hiss(t, .08, .4, 2400, .5); }, break: t => { FX.block(t); hiss(t, .5, .4, 1500, .5, 'bandpass', 250); },
-  step: t => hiss(t, .055, .055, R(260, 420), 1.3), roll: t => hiss(t, .36, .15, 420, .7, 'bandpass', 190), sip: t => { hiss(t, .4, .10, 2600, 3, 'bandpass', 1300); tone(420, t + .45, .35, .12, 'sine', 760); },
-  stamp: t => { tone(88, t, .7, .9, 'sine', 26); hiss(t, .4, .7, 420, .5, 'lowpass', 90); tone(240, t, .08, .4, 'square', 90); }, throw: t => hiss(t, .18, .16, 1400, 1.5, 'bandpass', 2600), coin: t => { tone(2400, t, .18, .08, 'square'); tone(3150, t + .03, .22, .06, 'square'); },
-  clock: t => { tone(190, t, .09, .4, 'square', 120); hiss(t, .06, .4, 1800); tone(1320, t + .16, 1.3, .22, 'sine'); tone(1980, t + .16, .9, .09, 'sine'); }, pick: t => [660, 880, 1320].forEach((f, i) => tone(f, t + i * .07, .4, .12, 'triangle')), ui: t => tone(740, t, .06, .06, 'triangle'), neon: t => { tone(100, t, .10, .05, 'sawtooth', 98); hiss(t, .05, .07, 5200, 3); }, no: t => { tone(170, t, .14, .15, 'square'); tone(140, t + .12, .2, .15, 'square'); },
-  level: t => [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * .09, .9, .12, 'triangle')), chime: t => [784, 659, 523].forEach((f, i) => tone(f, t + i * .34, 1.3, .10, 'sine')), door: t => { hiss(t, 1.5, .28, 240, 1.2, 'bandpass', 520); for (let i = 0; i < 11; i++) tone(R(90, 150), t + i * .13, .06, .12, 'square'); },
-  die: t => { [196, 185, 147, 98].forEach((f, i) => tone(f, t + i * .42, 2.2, .20, 'sawtooth')); tone(49, t, 3.4, .4, 'sine'); }, win: t => [[196, 294, 392], [220, 330, 440], [262, 392, 523, 659]].forEach((c, i) => c.forEach(f => tone(f, t + i * .55, 2.6, .10, 'triangle'))), roar: t => { tone(82, t, 1.1, .5, 'sawtooth', 48); tone(87, t, 1.1, .4, 'sawtooth', 44); hiss(t, 1, .3, 480, 1.4, 'bandpass', 210); }, cart: t => { hiss(t, .5, .2, 3200, 2.5); for (let i = 0; i < 6; i++) tone(R(1800, 3000), t + i * .07, .04, .05, 'square'); }, moan: t => { const f = R(95, 135); tone(f, t, .9, .10, 'sawtooth', f * .7); tone(f * 1.51, t, .8, .04, 'triangle', f); },
-};
-export function play(n, dist = 0) { if (!C || C.state != 'running') return; const k = Math.max(0, 1 - dist / 24); if (k < .05) return; if (dist < 1) return FX[n]?.(C.currentTime + .001); const g = C.createGain(); g.gain.value = k * k; g.connect(sfx); const o = sfx; sfx = g; FX[n]?.(C.currentTime + .001); sfx = o; setTimeout(() => g.disconnect(), 5000); }
-// Musica: muzak scordata, silenzio inquieto, due temi da boss.
+const NOTE = { // i soli suoni fuori scena: avanzamento, vittoria, fine turno
+  level: t => [392, 523, 659, 784].forEach((f, i) => { tone(f, t + i * .09, 1.1, .12, 'triangle'); tone(f * 2, t + i * .09, .7, .04); }),
+  die: t => { [196, 185, 147, 98].forEach((f, i) => { tone(f, t + i * .42, 2.2, .14, 'sawtooth', 0, sfx); tone(f / 2, t + i * .42, 2.6, .2); }); tone(49, t, 3.4, .4); },
+  win: t => [[196, 294, 392], [220, 330, 440], [262, 392, 523, 659]].forEach((c, i) => c.forEach(f => { tone(f, t + i * .55, 2.6, .10, 'triangle'); tone(f / 2, t + i * .55, 2.8, .07); })) };
+// Temi sintetizzati: muzak scordata, silenzio inquieto, due temi da boss, chiusura.
 const S = { bpm: { muzak: 92, vuoto: 50, boss1: 126, boss2: 104, fine: 66 } };
 const mt = n => 440 * 2 ** ((n - 69) / 12);
 let step = 0, next = 0;
 function sched() {
-  if (!C || !cur || C.state != 'running') return; if (next < C.currentTime) next = C.currentTime + .05; const d = 60 / S.bpm[cur] / 2;
+  if (!C || !cur || brano || !S.bpm[cur] || C.state != 'running') return; if (next < C.currentTime) next = C.currentTime + .05; const d = 60 / S.bpm[cur] / 2;
   while (next < C.currentTime + .35) {
-    const t = next, b = step % 16, bar = Math.floor(step / 16) % 4, det = 1 + .012 * Math.sin(step * .21), n = (m, l, g, w = 'triangle') => tone(mt(m) * det, t, l, g, w, 0, mus);
+    const t = next, b = step % 16, bar = Math.floor(step / 16) % 4, det = 1 + .012 * Math.sin(step * .21), n = (m, l, g, w = 'triangle') => tone(mt(m) * det, t, l, g, w, 0, uscita);
     if (cur == 'muzak') { const ch = [[48, 64, 67, 71], [45, 60, 64, 67], [50, 60, 65, 69], [43, 59, 65, 69]][bar]; if (b % 8 == 0) n(ch[0], .9, .16); if (b % 8 == 4) n(ch[0] + 7, .6, .11); if (b % 4 == 2) ch.slice(1).forEach(m => n(m, .34, .032, 'sine')); const ml = [76, , 79, , 83, 81, 79, , 76, , 74, , 72, , , ,][b]; if (ml && (bar % 2 == 0 || b < 6)) n(ml + (bar == 2 ? 2 : 0), .55, .045, 'sine'); }
     if (cur == 'vuoto') { if (b == 0) { n([33, 31, 34, 32][bar], 5, .20, 'sine'); n([45, 46, 45, 44][bar], 5, .04, 'sawtooth'); } if (b == 9 && Math.random() < .6) n([72, 71, 75, 68][bar], 2.4, .022, 'sine'); }
-    if (cur == 'boss1') { const r = [38, 38, 41, 37][bar]; if (b % 2 == 0) n(r + (b % 8 == 6 ? 12 : 0), .20, .22, 'sawtooth'); if (b % 8 == 0) hiss(t, .09, .30, 160, .7, 'lowpass', 60, mus); if (b % 8 == 4) hiss(t, .10, .13, 1900, .7, 'bandpass', 900, mus); const a = [62, 65, 69, 68, 74, 69, 65, 61][Math.floor(b / 2)]; if (b % 2 == 0) n(a + (bar == 2 ? 3 : 0), .3, .055, 'square'); if (b == 0) [r + 24, r + 27, r + 31].forEach(m => n(m, 1.8, .035, 'sawtooth')); }
-    if (cur == 'boss2') { const r = [36, 32, 34, 31][bar]; if ([0, 3, 6, 8, 11, 14].includes(b)) n(r, .28, .26, 'sawtooth'); if (b % 8 == 0) { tone(110, t, .3, .5, 'sine', 34, mus); } if (b % 8 == 4) hiss(t, .18, .2, 900, .6, 'bandpass', 300, mus); if (b % 8 == 0) [r + 24, r + 27, r + 31, r + 36].forEach(m => n(m, 1.4, .045, 'sawtooth')); const a = [75, , 74, , 72, , 71, 72, 67, , 68, , 71, , 74, ,][b]; if (a) n(a - (bar % 2 ? 4 : 0), .42, .06, 'square'); }
+    if (cur == 'boss1') { const r = [38, 38, 41, 37][bar]; if (b % 2 == 0) n(r + (b % 8 == 6 ? 12 : 0), .20, .22, 'sawtooth'); if (b % 8 == 0) hiss(t, .09, .30, 160, .7, 'lowpass', 60, uscita); if (b % 8 == 4) hiss(t, .10, .13, 1900, .7, 'bandpass', 900, uscita); const a = [62, 65, 69, 68, 74, 69, 65, 61][Math.floor(b / 2)]; if (b % 2 == 0) n(a + (bar == 2 ? 3 : 0), .3, .055, 'square'); if (b == 0) [r + 24, r + 27, r + 31].forEach(m => n(m, 1.8, .035, 'sawtooth')); }
+    if (cur == 'boss2') { const r = [36, 32, 34, 31][bar]; if ([0, 3, 6, 8, 11, 14].includes(b)) n(r, .28, .26, 'sawtooth'); if (b % 8 == 0) { tone(110, t, .3, .5, 'sine', 34, uscita); } if (b % 8 == 4) hiss(t, .18, .2, 900, .6, 'bandpass', 300, uscita); if (b % 8 == 0) [r + 24, r + 27, r + 31, r + 36].forEach(m => n(m, 1.4, .045, 'sawtooth')); const a = [75, , 74, , 72, , 71, 72, 67, , 68, , 71, , 74, ,][b]; if (a) n(a - (bar % 2 ? 4 : 0), .42, .06, 'square'); }
     if (cur == 'fine') { const ch = [[41, 60, 65, 69], [48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69]][bar]; if (b == 0) n(ch[0], 3.4, .18, 'sine'); if (b % 2 == 0) n(ch[1 + (b / 2) % 3] + (b > 8 ? 12 : 0), 1.5, .05, 'triangle'); }
     step++; next += d;
   }
 }
-export function music(m) { if (cur == m) return; cur = m; step = 0; next = 0; if (!timer) timer = setInterval(sched, 90); if (mus && C) { mus.gain.cancelScheduledValues(C.currentTime); mus.gain.setValueAtTime(.0, C.currentTime); mus.gain.linearRampToValueAtTime(m == 'muzak' ? .42 : .6, C.currentTime + 1.6); } }

@@ -24,15 +24,6 @@ export const LORE = {
     'In magazzino, un ragazzo nuovo allaccia le scarpe antinfortunistiche. Vorrebbe chiederti le ferie.',
     'Sempre aperti. Per sempre.',
   ],
-  annunci: [
-    'Si avvisa la gentile clientela che il supermercato chiude tra cinque minuti.',
-    'Il dipendente zero quattro uno sette è atteso in direzione. Con le sue cose.',
-    'Oggi in offerta: tre ore di straordinario al prezzo di zero.',
-    'Ricordiamo ai collaboratori che il sorriso è parte integrante della divisa.',
-    'La pentola in omaggio è momentaneamente esaurita. Continuate a raccogliere.',
-    'Cassa quattro in apertura. Cassa quattro in chiusura.',
-    'Un bambino di nome Gino attende i genitori al banco informazioni. Ha settantanove anni.',
-  ],
 };
 
 export const WEAPONS = {

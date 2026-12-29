@@ -166,7 +166,8 @@ Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e
 
 ### Fase 3. Beta: niente di nuovo
 - [ ] Bilanciamento di danni, vita e ricompense, zona per zona.
-- [ ] Suoni definitivi.
+- [x] Suoni a strati con varianti a rotazione, posizionati nella scena; annunci e battute parlati (docs/SUONI.md).
+- [ ] Musiche definitive (richieste per Suno in docs/SUONI.md).
 - [ ] Partite intere sul telefono, correzione dei difetti.
 
 ### Fase 4. Uscita
