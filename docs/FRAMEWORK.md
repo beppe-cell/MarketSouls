@@ -128,7 +128,7 @@ Regole imparate:
 | Scaricato prima del titolo, telefono | 20 MB | 15,8 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
-| Memoria delle immagini in gioco, telefono | 150 MB | 114 MB, picco all'avvio 207 | `tools/test/tempi.cjs [x z]` |
+| Memoria delle immagini in gioco, telefono | 150 MB | 117 MB, picco all'avvio 219 | `tools/test/tempi.cjs [x z]` |
 | Triangoli disegnati ma del tutto coperti | da guardare | 16-35% (prima 33-65) | `tools/test/coperti.cjs` |
 | Pezzi in vista scartati per errore | macchie sotto i 15 punti su 145 mila | 11 | `tools/test/ciechi.cjs [punti] [seme]` |
 | Interfaccia: testi tagliati, bersagli sotto i 44 punti, scorrimenti | 0 | 0 | `CONTROLLI=1 tools/test/vetrina.cjs`; regole in `docs/INTERFACCIA.md` |
