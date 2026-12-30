@@ -132,7 +132,7 @@ Regole imparate:
 | Mano dentro l'oggetto | 0,3 mm | 0,3 mm | `tools/blender/prese.py` |
 | Vestiti: punti coperti che sbucano, media | 1,5% | 1,36% (Direttore) | `tools/blender/compenetra.py --ott` |
 | Vestiti: fotogramma peggiore | 4% | 3,94% (protagonista); **Direttore 4,5%**, tutto sotto il cappotto, controllato in foto | come sopra |
-| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | 3,8; eccezioni scritte nello strumento, guardate in foto: Direttore 6,4, scaffalisti 4,6, Wanda 4,5 | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
+| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | anziani al massimo 1,4, protagonista 0,7; eccezioni scritte nello strumento, guardate in foto: Direttore 6,4, scaffalisti 5,0, Wanda 3,5. Fuori limite di poco, da rivedere: Nando 4,1 | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
 | Personaggi veri in posa, a ogni distanza | da guardare | | `tools/test/pose.cjs` (`MIRA=osso,distanza,angolo` da vicino, `LIVELLI=1` solo la versione fitta) |
 | Luce, nebbia e colore prima e dopo | da guardare | | `tools/test/confronto.cjs` |
 | Colpi: fermo, scossa, ritorno in posa, macchie | il fermo dura al massimo 0,17 s e tutto torna a zero | passa | `tools/test/colpi.cjs` (colpo, pesante, subito, guardia, parata) |
@@ -147,7 +147,7 @@ Regole imparate:
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
 | Triangoli per fotogramma, telefono: scena | 300 mila | 288 mila (prima 616) | `tools/test/costo.cjs` |
 | Triangoli per fotogramma, telefono: ombre | 40 mila | 25 mila (prima 102) | `tools/test/costo.cjs` |
-| Scaricato prima del titolo, telefono | 20 MB | 18,8 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Scaricato prima del titolo, telefono | 20 MB | 19,9 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
 | Memoria delle immagini in gioco, telefono | 150 MB | 129 MB, picco all'avvio 256 | `tools/test/tempi.cjs [x z]` |
@@ -225,3 +225,18 @@ Prima chi riusa di più ciò che esiste.
 - Ombre vere solo entro 7 m dal giocatore (telefono), rifatte un fotogramma si' e uno no. Oltre, ombra calcolata (`src/ombre.js`), con dissolvenza fra le due.
 - Corsa: comanda il ritmo. Protagonista 165 passi al minuto a 4,7 m/s, circa 200 a 6,9 m/s; la falcata si accorcia di conseguenza e il piede d'appoggio resta fermo. Prove: `passi`, `colleghi`.
 - Contatore dei fotogrammi in Pausa: fps, fotogramma piu' lungo, processore, gradino (`g`), livello effetti (`L`), punti, triangoli, chiamate.
+
+## Animazioni degli anziani
+
+- Attese, passi e caduta vengono da catture di persone vere che recitano un anziano (CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu; database creato con fondi NSF EIA-0196217). `tools/catture/estrai.py` ritaglia i tratti, `tools/clip_anziani.py` li porta sullo scheletro e aggiunge i colpi a pose chiave. Ordine: `clip_stanche.py`, `clip_critiche.py`, `clip_anziani.py` (l'ultimo richiama gli altri).
+- Il bastone tocca terra con il piede opposto e resta piantato (`appoggia` in `src/rig.js`); alla morte cade (`lascia`). Il deambulatore riparte sempre da dove e' stato tirato indietro: un salto di pochi centimetri diventa uno scatto dei polsi.
+- A terra le gambe si distendono, altrimenti la gonna resta su come un tubo. Il rovescio dei vestiti sta in ombra (`src/cloth.js`).
+- Prova: `tools/test/anziani.cjs`, misura e foto. Limiti: piede d'appoggio sotto 12 cm/s di mediana, nessun piede sotto il pavimento nella caduta, scatti sotto 25 gradi per fotogramma.
+
+## Luce indiretta
+
+- Un volume di punti (uno al metro, sei quote) dice quanta luce rimbalzata arriva, di che colore e da che parte. E' calcolato prima, con i raggi, sulla geometria vera: `node tools/luce/esporta.cjs cartella`, poi `python tools/luce/cuoci.py cartella` (circa un minuto e mezzo). Solo i toni: `python tools/luce/tinta.py cartella`.
+- Va rifatto quando cambiano muri, scaffali grandi, plafoniere o insegne. Le cose che si muovono ricevono i rimbalzi ma non ne producono.
+- La media di ogni stanza resta quella decisa a mano: il calcolo sposta luce e colore dentro la stanza. `CONTRASTO` e `COLORE` in `tinta.py` accentuano il risultato fisico.
+- Costo: due letture per punto di schermo, 111 KB. Attenzione alle immagini per programma: l'iPhone ne ammette 16, il corpo del protagonista ne usa 15 (`tools/test/campioni.cjs`).
+- Prova: `tools/test/luce.cjs`, stessa inquadratura senza e con.

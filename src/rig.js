@@ -71,6 +71,24 @@ export class Rig {
     const w = { cestino: 7, tazza: 0 }[cosa] ?? 5; if (w) this.apri[lato] = (this.legs.d ? 3 : 0) + w; h.matrixAutoUpdate = false; h.dita = p.d; h.gira = t => { q1.setFromAxisAngle(a, t); h.matrix.compose(o.copy(c).applyQuaternion(q1).negate().add(c), q1, v1.set(1, 1, 1)).premultiply(M); h.matrixWorldNeedsUpdate = true; }; h.gira(0);
     h.add(obj); this.porta(obj); this.bones['hand_' + lato].add(h); this.props.push(h); return h;
   }
+  // Il bastone ha due prese: a clava per colpire (a) e palmo sul manico per camminarci (b). passa(k) lo gira nella mano dall'una all'altra.
+  presaDoppia(h, a, b, lato) {
+    const inv = this.inverse('hand_' + lato), M = n => { const p = presa(this.chi, n, lato), m = new T.Matrix4().copy(inv).multiply(new T.Matrix4().compose(new T.Vector3(...p.p), new T.Quaternion(...p.q), new T.Vector3(1, 1, 1))), o = { p: new T.Vector3, q: new T.Quaternion, s: new T.Vector3 }; m.decompose(o.p, o.q, o.s); return o; }, A = M(a), B = M(b);
+    h.dita2 = presa(this.chi, b, lato).d; h.passa = k => { k = k * k * (3 - 2 * k); h.matrix.compose(v1.lerpVectors(A.p, B.p, k), q1.slerpQuaternions(A.q, B.q, k), v2.set(1, 1, 1)); h.matrixWorldNeedsUpdate = true; }; h.passa(1); this.ap = { t: new T.Vector3, o: new T.Object3D, q: ['upperarm_', 'lowerarm_', 'hand_'].map(n => this.bones[n + lato]).map(b => ({ b, q: new T.Quaternion })) }; this.ap.o.matrixAutoUpdate = false;
+  }
+  // La punta tocca terra insieme al piede opposto alla mano, resta ferma con lui e si stacca con lui: e' il passo a due punti di chi usa davvero un bastone.
+  appoggia(h, k, pos, ry, dt, vicino) {
+    h.passa(k); const A = this.ap, F = this.piedi.L[0], sc = this.scale; if (k < .02 || !vicino || this.g.fermo || !F.p) { A.vivo = false; return; }
+    F.p.updateWorldMatrix(true, false); const e = F.p.matrixWorld.elements, s = Math.sin(ry), c = Math.cos(ry), z = Math.max(-.16 * sc, Math.min(.42 * sc, (e[12] - pos.x) * s + (e[14] - pos.z) * c + .10 * sc)), su = Math.max(0, e[13] - .030 * sc) * .9, L = .753 * sc, lx = .275 * sc, hx = .245 * sc, hz = (.13 + .35 * (z / sc - .13)) * sc;
+    const t = v1.set(pos.x - c * lx + s * z, this.g.position.y * 0 + .004 + su, pos.z + s * lx + c * z), dx = lx - hx, dz = z - hz, y = t.y + Math.sqrt(Math.max(.01, L * L - dx * dx - dz * dz)), H = v2.set(pos.x - c * hx + s * hz, y, pos.z + s * hx + c * hz);
+    const Zc = v3.copy(t).sub(H).normalize(), Yc = v4.set(-s, 0, -c).addScaledVector(Zc, s * Zc.x + c * Zc.z).normalize(), Xc = g6.crossVectors(Yc, Zc); A.o.matrixWorld.makeBasis(Xc, Yc, Zc).scale(g2.set(sc, sc, sc)).setPosition(H);
+    for (const x of A.q) x.q.copy(x.b.quaternion); this.grasp('r', A.o, 'appoggio', new T.Vector3(-c * .15 - s, -.2, s * .15 - c)); if (k < 1) { const w = k * k * (3 - 2 * k); for (const x of A.q) x.b.quaternion.slerpQuaternions(x.q, q1.copy(x.b.quaternion), w); this.untwist(); }
+  }
+  // Chi muore lascia il bastone: scivola dalla mano, cade e si ferma steso a terra, un po' di rimbalzo.
+  lascia(h, dt) {
+    let c = h.cade; if (!c) { this.g.updateMatrixWorld(true); h.matrix.copy(m1.copy(this.g.matrixWorld).invert().multiply(h.matrixWorld)); this.g.add(h); c = h.cade = { p: new T.Vector3, q: new T.Quaternion, s: new T.Vector3, a: new T.Quaternion, b: new T.Quaternion, t: 0, v: 0 }; h.matrix.decompose(c.p, c.q, c.s); c.a.copy(c.q); const d = v1.set(0, 0, 1).applyQuaternion(c.q), l = Math.hypot(d.x, d.z); if (l < .1) d.set(-1, 0, .4); else if (d.x > -.2 * l) d.x = -.5; d.y = 0; d.normalize(); const y = v2.set(0, 1, 0), x = v3.crossVectors(d, y); /* manico di piatto */ c.b.setFromRotationMatrix(m1.makeBasis(y, x.negate(), d)); }
+    if (c.t > 1.4) return; c.t += dt; c.v -= 9.8 * dt; c.p.y += c.v * dt; const y = .014 / this.scale; if (c.p.y < y) { c.p.y = y; c.v = c.v < -.6 ? -c.v * .22 : 0; } const k = Math.min(1, c.t / .5); h.matrix.compose(c.p, q1.slerpQuaternions(c.a, c.b, k * k * (1.4 - .4 * k)), c.s); h.matrixWorldNeedsUpdate = true;
+  }
   // il cestino pende dall'incavo del gomito: manico di traverso al braccio, fondo in basso, mai dentro il fianco
   appendi(obj, side) {
     const g = this.g; g.updateMatrixWorld(true); m1.copy(g.matrixWorld).invert(); const p = n => new T.Vector3().setFromMatrixPosition(this.bones[n + side].matrixWorld).applyMatrix4(m1), e = p('lowerarm_'), f = p('hand_').sub(e).normalize(), u = p('upperarm_').sub(e).normalize(), k = side == 'l' ? 1 : -1;
@@ -95,7 +113,7 @@ export class Rig {
   update(dt, pos, ry) { // il mixer non riscrive un osso se la clip e' ferma: si riparte sempre dalla posa pulita, o spalle, gobba e passo si sommano a ogni fotogramma
     this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; if (this.fuori) { this.debito += dt; this.g.position.copy(pos); this.g.rotation.y = ry; this.g.fermo = true; return; } this.g.fermo = false; if (this.lod > 1 && !this.stoffa && this.g.visible && dt < .04 && this.debito < .02 && this.g.position.distanceToSquared(pos) < .04) { this.debito += dt; this.g.fermo = true; return; } /* da lontano, sotto gli 85 punti di altezza, la posa si rifa' un quadro si' e uno no */ if (this.debito) { dt += this.debito; this.debito = 0; } // lontano e fuori inquadratura: si tiene il tempo, la posa si recupera quando rientra
     for (const e of this.raw) { e.b.quaternion.copy(e.q); e.b.position.copy(e.p); } this.mixer.update(dt); for (const e of this.raw) { e.q.copy(e.b.quaternion); e.p.copy(e.b.position); } this.inerzia.passo(dt, [this.lo.prendi(), this.up.prendi()]); if (this.relax) this.shoulders(this.relax, this.apri); const B = this.bones, turn = (n, i, a) => { if (B[n] && Math.abs(a) > .001) B[n].quaternion.premultiply(q1.setFromAxisAngle(this.ax[n][i], a)); };
-const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : .45) - this.hk) * Math.min(1, dt * 7); this.bend(this.hunch * this.hk, Math.max(0, (this.hk - .45) / .55)); // chi attacca si raddrizza un poco
+const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : /^Anziano/.test(this.n) ? .5 : .45) - this.hk) * Math.min(1, dt * 7); this.bend(this.hunch * this.hk, Math.max(0, (this.hk - .45) / .55)); // chi attacca si raddrizza un poco
     if (this.old) { this.floorK += ((FLOOR.test(this.n) ? 0 : 1) - this.floorK) * Math.min(1, dt * 9); const w = this.gonna && !/Loop/.test(this.n) ? this.gonna : STANCE.max; this.open += (w - this.open) * Math.min(1, dt * 9); this.step(this.old * this.floorK, this.open); }
     if (this.twist) for (const n of ['spine_01', 'spine_02', 'spine_03']) turn(n, 1, this.twist / 3);
     if (this.look || this.lookP) { turn('neck_01', 1, this.look * .4); turn('Head', 1, this.look * .55); turn('Head', 0, this.lookP); }

@@ -20,8 +20,9 @@ RIPOSO=dict(eval(re.search(r'^RIPOSO=(\{.*?\})',open(os.path.join(os.path.dirnam
 OGGETTI=dict(spazzolone=((0,0,-.005),(0,0,1),(0,-1,0),20),mannaia=((0,0,.018),(0,0,1),(0,-1,0),18),baguette=((0,0,-.03),(0,0,1),(0,-1,0),16),bastone=((0,0,.058),(0,0,1),(0,1,0),20),taglierino=((0,0,.0),(0,0,1),(0,-1,0),16),
     timbro=((0,0,-.01),(0,0,1),(0,-1,0),16),penna=((0,0,-.10),(0,0,1),(0,-1,0),16),tazza=((0,0,0),(0,0,1),(0,-1,0),6),pugno=((0,0,0),(0,0,1),(0,-1,0),14),cestino=lambda k:((0,0,-.100),(k,0,0),(0,1,0),6),   # cestino: dorso della mano verso il fondo, come uno scudo a pugno
     cartello=((0,0,-.074),(0,1,0),(-1,0,0),8),                                     # scudo a pugno: dorso della mano verso il cartello, pollice verso l'alto
+    appoggio=((0,.080,-.0350),(0,-1,0),(0,0,1),10),                                    # il bastone per camminare: palmo sopra il manico curvo, indice verso il fusto
     deambulatore=lambda k:((k*.240,.950,-.055),(0,0,1),(k*.67,-.742,0),12))          # manopola: palmo sopra e un po' di fuori
-COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r']
+COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','pensionato:appoggio:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r']
 def oggetto(n):
     """Vertici e triangoli; la tazzina e' costruita nel gioco, qui basta la sua sagoma."""
     if n in('tazza','pugno'):                 # il pugno chiuso e' la presa di un filo sottile che poi non si vede
@@ -29,9 +30,9 @@ def oggetto(n):
         for i in range(len(R)-1):
             for k in range(40): p,q=i*40+k,i*40+(k+1)%40; F+=[(p,q,q+40),(p,q+40,p+40)]
         return P,np.array(F)
-    j,d=leggi(A+n+'.glb'); P=[];F=[];o=0
+    j,d=leggi(A+{'appoggio':'bastone'}.get(n,n)+'.glb'); P=[];F=[];o=0
     for i,nd in enumerate(j['nodes']):
-        if 'mesh' not in nd: continue
+        if 'mesh' not in nd or nd.get('name','').startswith('LOD'): continue   # le versioni da lontano stanno sopra a quella piena
         R=qm(nd.get('rotation',[0,0,0,1.]))*np.array(nd.get('scale',[1,1,1.])); t=np.array(nd.get('translation',[0,0,0.]))
         for p in j['meshes'][nd['mesh']]['primitives']: v=acc(j,d,p['attributes']['POSITION'])@R.T+t; P.append(v); F.append(acc(j,d,p['indices']).reshape(-1,3).astype(int)+o); o+=len(v)
     return np.concatenate(P),np.concatenate(F)
@@ -39,7 +40,7 @@ class Campo:
     """Distanza con segno dall'oggetto, campionata attorno alla presa in coordinate del manico (x lontano dal polso, y dorso, z pollice)."""
     def __init__(s,n,k,L=(.06,.06,.08),h=.002):
         g,a,d,s.tilt=OGGETTI[n](k) if callable(OGGETTI[n]) else OGGETTI[n]; g,a,d=map(lambda q:V3(*q),(g,a,d)); s.B=np.stack([d,np.cross(a,d),a],1)@np.diag([1,k,1.]); s.g=g; P,F=oggetto(n); Q=(P-g)@s.B; F=F if k>0 else F[:,::-1]   # la mano destra si risolve allo specchio
-        s.h=h; s.L=np.array(L); m=((Q[F].min(1)<s.L+.02)&(Q[F].max(1)>-s.L-.02)).all(1); s.P,s.F=Q,F[m]; s.bv=BVHTree.FromPolygons(Q.tolist(),s.F.tolist()); n_=[np.arange(-l,l+h/2,h) for l in L]; G=np.stack(np.meshgrid(*n_,indexing='ij'),-1); D=np.array([s.bv.find_nearest(Vector(p))[3] for p in G.reshape(-1,3).tolist()]).reshape(G.shape[:3])
+        s.h=h; s.L=np.array(L); m=((Q[F].min(1)<s.L+.02)&(Q[F].max(1)>-s.L-.02)).all(1); s.P,s.F=Q,F[m]; s.bv=BVHTree.FromPolygons(Q.tolist(),F.tolist()); n_=[np.arange(-l,l+h/2,h) for l in L]; G=np.stack(np.meshgrid(*n_,indexing='ij'),-1); D=np.array([s.bv.find_nearest(Vector(p))[3] for p in G.reshape(-1,3).tolist()]).reshape(G.shape[:3])
         for b,y in enumerate(n_[1]):             # dentro o fuori: avvolgimento lungo rette parallele a x, vale anche per pezzi che si attraversano
             for c,z in enumerate(n_[2]): D[:,b,c]*=np.where(s.dentro(y,z,n_[0]),-1,1)
         s.D=D

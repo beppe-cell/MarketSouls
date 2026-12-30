@@ -95,7 +95,7 @@ export function dress(mat, o = {}) {
         float cav = 1.;
         #ifdef USE_AOMAP
           cav = smoothstep(.10, .62, texture2D(aoMap, vAoMapUv).r); cav = mix(cav, .62 + .38 * cav, step(.1, vFab)); /* stoffa su stoffa: solo un'ombra di contatto */ reflectedLight.directDiffuse *= mix(.22, 1., cav); reflectedLight.directSpecular *= cav; ${body ? 'reflectedLight.indirectDiffuse *= 1. + gOrb * .5; reflectedLight.directDiffuse *= 1. + gOrb * .08;' : ''} // orbita: la luce rimbalzata da guance e naso, che la mappa d'ombra non conosce; bocca, orecchie, colletti: niente luce di taglio nelle cavita'
-        #endif`)
+        #endif${body ? '\n if (!gl_FrontFacing && vFab > .1) { cav *= .15; reflectedLight.directDiffuse *= .10; reflectedLight.indirectDiffuse *= .16; reflectedLight.directSpecular *= 0.; reflectedLight.indirectSpecular *= .1; } // il rovescio dei vestiti: dentro gonne e maniche non arriva luce' : ''}`)
       .replace('#include <opaque_fragment>', `${eye ? CORNEA : ''} float rm = cav * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${hair ? '' : `(vFab > .1 ? diffuseColor.rgb * rm * .55 : vFab > .05 ? diffuseColor.rgb * rm * .30 : vec3(0.)) +`} uRim * rm; { float lu = dot(outgoingLight, vec3(.3, .55, .15)); outgoingLight = mix(outgoingLight, vec3(.10, .004, .002) + vec3(1.25, .12, .07) * lu, uHit * .55) + vec3(.8, .035, .015) * uHit * rm * .55; } /* lampo rosso: tinge senza cancellare volume e pieghe, acceso sui bordi */ if (uGone > 0. && gn < uGone + .07) outgoingLight = vec3(2.2, .75, .18);
         #include <opaque_fragment>`);
   };

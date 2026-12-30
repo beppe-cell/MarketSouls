@@ -1,4 +1,4 @@
-"""Aggiunge ad assets/anims.glb tre clip nostre: in piedi, camminata e passo strascicato di gente stanca, con le spalle giu'.
+"""Aggiunge ad assets/anims.glb due clip nostre: in piedi e camminata di gente stanca, con le spalle giu'.
 
 Le gambe vengono dalle clip Quaternius (CC0); busto, spalle e braccia sono costruiti qui, perche' le originali tengono
 la guardia: busto avanti, clavicole alte, gomiti larghi. Uso: python tools/clip_stanche.py   (rilanciabile: sostituisce le proprie clip)
@@ -82,5 +82,5 @@ def passo(nome,src,curva,braccia,gomito,capo):
         for q in 'lr': W['thigh_'+q]=dp*(TW['pelvis']*lo['thigh_'+q])*TW['thigh_'+q].inv(); W['thigh_'+q]=pw*lo['thigh_'+q]*TW['thigh_'+q].inv(); lo.pop('thigh_'+q)
         return W,lo,val(c,'pelvis','translation',t,rt['pelvis']),val(c,'root','translation',t,rt['root'])
     scrivi(nome,D,f)
-fermo(); passo('Stanco_Walk_Loop','Walk_Loop',1.5,10,20,7); passo('Stanco_Passo_Loop','Zombie_Walk_Fwd_Loop',3,5,24,12)
+fermo(); passo('Stanco_Walk_Loop','Walk_Loop',1.5,10,20,7)   # del protagonista fuori dal combattimento; gli anziani hanno clip_anziani.py
 save(g,blob,F); print(len(g['animations']),'clip',os.path.getsize(F)//1024,'KB')
