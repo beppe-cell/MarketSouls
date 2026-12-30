@@ -4,6 +4,7 @@ import { ROOMS } from './data.js';
 import FIG from './stampe.json';
 import * as A from './audio.js';
 import { reparti } from './reparti.js';
+import { arene } from './arene.js';
 const PI = Math.PI;
 export function arreda(w) {
   const { root, bag, put, pz, block, fix, q, lit, light, HGT, sg, sign, rnd, rr, props } = w, moti = [], lastre = [];
@@ -55,7 +56,7 @@ export function arreda(w) {
     for (const p of P) pz('gancio', p.x, 3.75, p.z, p.ry + PI / 2); let zitto = 0; const avanti = new T.Vector3;
     function posa(p) { Q.setFromAxisAngle(X, -p.az).multiply(Q2.setFromAxisAngle(Zv, p.ax)).multiply(Q2.setFromAxisAngle(Yv, p.ry)); p.M.compose(V.set(p.x, 3.30, p.z), Q, S1.setScalar(p.s)); S1.setScalar(1); }
     const smista = c => { c.getWorldDirection(avanti); for (const { L, vere } of gruppi) { let a = 0, b = 0; for (const p of L) { const dx = p.x - c.position.x, dz = p.z - c.position.z, d = Math.hypot(dx, dz), lato = (dx * avanti.x + dz * avanti.z) / (Math.hypot(avanti.x, avanti.z) || 1); if (lato < -5 || (d > 6 && lato < d * .42)) continue; d < 6.5 ? vere[0].setMatrixAt(a++, p.M) : vere[1].setMatrixAt(b++, p.M); } [a, b].forEach((n, i) => { vere[i].count = n; vere[i].instanceMatrix.needsUpdate = true; }); } };
-    moti.push((dt, t, G, vicino) => { if (!vicino || !G.player) return; zitto -= dt; const pl = G.player, corpi = [pl, ...G.foes.filter(f => f.live && !f.dead && f.pos.x > 14 && f.pos.z > 29)], at = pl.state == 'atk' && !pl.rec && pl.at, colpo = at && pl.rig.t > at.hit[0] && pl.rig.t < at.hit[1];
+    moti.push((dt, t, G, vicino) => { if (!vicino || !G.player) return; zitto -= dt; const pl = G.player, corpi = [pl, ...G.foes.filter(f => f.live && !f.dead && f.pos.x > 14)], at = pl.state == 'atk' && !pl.rec && pl.at, colpo = at && pl.rig.t > at.hit[0] && pl.rig.t < at.hit[1];
       for (const p of P) { if (!p.M) continue; for (const c of corpi) { const dx = p.x + p.ax * 1.6 - c.pos.x, dz = p.z + p.az * 1.6 - c.pos.z, d = Math.hypot(dx, dz), r = .27 + (c.r ?? .34); if (d < r && d > .001) { const k = (r - d) / 1.6; p.ax += dx / d * k * Math.min(1, dt * 16); p.az += dz / d * k * Math.min(1, dt * 16); p.vx += dx / d * k * 14 * dt; p.vz += dz / d * k * 14 * dt; if (zitto < 0 && c == pl) { zitto = 1.1; A.play('catena', c.pos); } } }
         if (colpo && !pl.hitSet.has(p)) { const dx = p.x - pl.pos.x, dz = p.z - pl.pos.z, d = Math.hypot(dx, dz); if (d < pl.W.reach + .1 && Math.cos(Math.atan2(dx, dz) - pl.ry) > Math.cos(pl.W.arc)) { pl.hitSet.add(p); p.vx += dx / d * 1.5; p.vz += dz / d * 1.5; A.play('carne', { x: p.x, z: p.z }); G.fx.burst(V.set(p.x - dx / d * .25, 1.35, p.z - dz / d * .25), 7, { k: 0, c: '#5a1512', v: 1.3, up: 1, size: .06, g: 6, life: .5, a: .9 }); } }
         if (Math.abs(p.ax) + Math.abs(p.az) + Math.abs(p.vx) + Math.abs(p.vz) < .0015) continue; p.vx -= p.ax * p.w * dt; p.vz -= p.az * p.w * dt; const k = Math.exp(-dt * .75); p.vx *= k; p.vz *= k; p.ax = Math.max(-.45, Math.min(.45, p.ax + p.vx * dt)); p.az = Math.max(-.45, Math.min(.45, p.az + p.vz * dt)); posa(p); } });
@@ -70,7 +71,8 @@ export function arreda(w) {
   if (ROOMS.cella) cella();
   let fiato = 2; const occhi = new T.Vector3;
   const schiere = reparti({ ...w, adesivo, fila, moti });
+  arene({ ...w, adesivo, fila, moti, mezzene, foschia });
   return { schiere, lastre, ghiaccio: (x, z) => lastre.some(l => (x - l[0]) ** 2 + (z - l[1]) ** 2 < l[2] ** 2),
-    update(dt, t, G) { const p = G.mode == 'title' ? G.camera?.position : G.player?.pos ?? G.camera?.position; if (!p) return; const c = ROOMS.cella.r, vicino = p.x > c[0] - 14 && p.x < c[1] + 14 && p.z > c[2] - 18 && p.z < c[3] + 12; for (const f of moti) f(dt, t, G, vicino);
+    update(dt, t, G) { const p = G.mode == 'title' ? G.camera?.position : G.player?.pos ?? G.camera?.position; if (!p) return; const c = ROOMS.cella.r, vicino = p.x > c[0] - 14 && p.x < c[1] + 14 && p.z > c[2] - 18 && p.z < c[3] + 12 || p.x > 24 && p.z < -4; for (const f of moti) f(dt, t, G, vicino);
       if (G.room == 'cella' && G.mode == 'play' && G.player && (fiato -= dt) < 0) { fiato = G.player.sprint > .3 ? 1 : 2.3; const y = G.player.ry; G.fx.burst(occhi.set(p.x + Math.sin(y) * .24, 1.56, p.z + Math.cos(y) * .24), 4, { k: 0, c: '#dfeaf0', v: .22, up: .12, size: .10, grow: 1.5, g: -.06, drag: 1.6, life: 1.4, a: .17, spread: .05 }); } } };
 }

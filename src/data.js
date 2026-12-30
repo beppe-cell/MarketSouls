@@ -138,7 +138,11 @@ export const ROOMS = {
   corridoio: { r: [-33, -28, -31, 41], tinta: { ombre: '#8b939c', luci: '#ffdcac', sat: .86, con: .62, aria: 1.2 }, name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#b0b3a6', hi: 1.35, gnd: '#6e6254', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
   raccordo: { r: [-28, -15, 37, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
   personale: { r: [-58, -34, 8, 30], tinta: { ombre: '#8a9ab0', luci: '#f4f6ff', sat: .76, con: .44, aria: .8 }, name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#262c30', sky: '#c9d5d8', hi: 1.5, gnd: '#8b8d88', key: '#e6efff', floor: 'moquette2', wall: 'intonaco', ceil: 'controsoffitto', quota: 3.9, nebbia: .030 },
-  direzione: { r: [-64, -34, -31, -3], tinta: { ombre: '#a08084', luci: '#ffdca8', sat: .96, con: .48, aria: 1.2 }, name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#eec49a', hi: 1.7, nebbia: .026, gnd: '#8c5442', key: '#ffb872', floor: 'moquette', wall: 'boiserie' },
+  direzione: { r: [-64, -34, -31, -3], tinta: { ombre: '#a08084', luci: '#ffdca8', sat: .96, con: .48, aria: 1.2 }, name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#eec49a', hi: 1.7, nebbia: .026, gnd: '#8c5442', key: '#ffb872', floor: 'moquette', wall: 'boiserie', sole: [5.5, 8.5, 5.5], forza: 1.35 },
+  // Arene dei mini boss: una stanza ciascuna, vuota al centro, con la sagoma piu' alta ai bordi e una luce sola che comanda (sole = da dove viene, forza = quanto)
+  laboratorio: { r: [27, 46, -29, -11], tinta: { ombre: '#8a8c9c', luci: '#ffeedd', sat: .98, con: .52, aria: 1.3 }, name: 'Laboratorio Carni', sub: 'Lavarsi le mani. Prima e dopo.', fog: '#23181a', sky: '#c9cfd6', hi: 1.05, gnd: '#7a5a56', key: '#ffe9d6', floor: 'piastrelle', wall: 'maiolica', nebbia: .034, sole: [-5.5, 8, -5], forza: 1.6, faro: { p: [36.5, 3.2, -28.4], c: '#ff2412', w: 7 } },
+  baia: { r: [-41, -15, 42, 62], tinta: { ombre: '#7f90a8', luci: '#ffe2b4', sat: .92, con: .54, aria: 1.5 }, name: 'Baia di Carico', sub: 'Le consegne arrivano. Gli autisti no.', fog: '#141b24', sky: '#8fa3ba', hi: .95, gnd: '#5a5148', key: '#ffc98c', floor: 'cemento', wall: 'lamiera', nebbia: .032, sole: [4.5, 7.5, 7], forza: 1.6, faro: { p: [-28, 3.6, 61], c: '#ff8a1c', w: 7 } },
+  serra: { r: [47, 67, 6, 26], tinta: { ombre: '#7894b8', luci: '#eaf6ff', sat: .90, con: .52, aria: 1.5 }, name: 'Serra Stagionale', sub: 'Tutto a metà prezzo. Tutto morto.', fog: '#101c26', sky: '#86a6c4', hi: .80, gnd: '#3f5148', key: '#bcd8ff', floor: 'cemento', wall: 'fuori', ceil: 'fuori', nebbia: .030, sole: [7, 8, -4.5], forza: 1.9 },
 };
 // varchi: rettangolo scavato e, se serve, cosa lo chiude
 export const DOORS = [
@@ -151,12 +155,17 @@ export const DOORS = [
   { id: 'scorcia', r: [-15, -14, 37, 41], axis: 'z', kind: 'porta', side: -1, msg: 'Chiusa dall’altro lato.' },
   { id: 'personale', r: [-34, -33, 17, 21], axis: 'z', kind: 'nebbia' },
   { id: 'direzione', r: [-34, -33, -19, -15], axis: 'z', kind: 'nebbia', need: 'nullaosta', msg: 'Serve il Nulla Osta delle Risorse Umane.' },
+  { id: 'laboratorio', r: [42, 45, -11, -10], axis: 'x', kind: 'nebbia' },
+  { id: 'baia', r: [-32, -29, 41, 42], axis: 'x', kind: 'nebbia' },
+  { id: 'serra', r: [46, 47, 14.5, 17.5], axis: 'z', kind: 'nebbia' },
+  { id: 'banchina', r: [-15, -14, 46, 50], axis: 'z', kind: 'porta', side: -1, msg: 'Chiusa dall’altro lato.' },
 ];
 // pavimento bagnato: x, z, raggio, quanto (1 = pozza piena)
 export const BAGNATO = [
   [-30.5, 31, 3.4], [-30.8, 14, 2.6, .9], [-29.6, -6, 3], [-31, -24, 2.6, .9], [-21, 39, 3], // corridoio: tubi che perdono
   [36.5, 9, 4.2, .85], [30, 21, 3, .8], [40, -4, 3.4, .85], // freschi: condensa dei banchi
   [5, 45, 3, .85], [-8, 38, 3.4], [10, 34, 2.4, .8], [22, 38, 4], [30, 41, 4.5], // magazzino e cella
+  [-31, 58.5, 4.2], [-22, 57.5, 3.2], [-27, 49, 2.6, .85], [53, 11, 3.4], [60, 19.5, 3.8, .9], [36.5, -20, 3.2, .85], // arene: pioggia dai portoni, irrigazione che perde, pavimento lavato
   [-7, 9, 2.4, .8], [12, 24, 2.8, .85], [21, -6, 2.4, .8], [-16, -24, 3, .75], // corsie e casse
 ];
 export const CLOCKS = [
@@ -165,12 +174,12 @@ export const CLOCKS = [
 export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['pensionato', 6.5, 39, 2], ['vedova', -7, 34, 1],
   ['pensionato', -3.5, 21, 0], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 17.5, 20, 2], ['scaffalista', 17.5, 6, 0], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3], ['pensionata', -3.6, 16, 0],
-  ['wanda', -23.4, 8.5, 1.57, { mini: true, drop: { pin: 'sciopero', nastro: 1 } }],
+  ['wanda', 61, 16, -1.57, { mini: true, drop: { pin: 'sciopero', nastro: 1 } }],
   ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
   ['pensionato', 24.4, 34.8, 1.2], ['bigodini', 21.6, 42.3, .5], ['reclamo', 35.2, 42.4, 3.7], ['pensionata', 34.6, 34.8, 2.4], ['scaffalista', 18.8, 33.2, 1.6],
-  ['nando', 36.5, -6.6, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
+  ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
   ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
-  ['ivo', -30.5, 36, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
+  ['ivo', -28, 55, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
   ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1 } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1 } }], ['direttore', -55, -17, 1.57, { boss: true }],
 ];
 export const LOOT = [
@@ -178,6 +187,7 @@ export const LOOT = [
   { id: 'l7', p: [44.5, -8.6], it: { nastro: 1 } }, { id: 'l8', p: [28.4, -8.5], it: { pin: 'pausa' } }, { id: 'l9', p: [28.6, 24.4], it: { nastro: 1 } }, { id: 'l10', p: [24, -29], it: { nastro: 2 } }, { id: 'l11', p: [24.4, -17], it: { caffe: 1 } }, { id: 'l12', p: [-29.2, -29.6], it: { pin: 'tredici' } }, { id: 'l13', p: [-31.8, 39.6], it: { nastro: 2 } }, { id: 'l14', p: [-17, 40], it: { ore: 600 } }, { id: 'l15', p: [-13, 44], it: { pin: 'bollino' }, }, { id: 'l16', p: [-29, 20], it: { caffe: 1 } },
   { id: 'n1', p: [3.2, 47.5], note: 'n1' }, { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [10.6, -12.6], note: 'n3' }, { id: 'n4', p: [12, -29.3], note: 'n4' }, { id: 'n5', p: [-32, -26], note: 'n5' }, { id: 'l17', p: [-56.6, 28.6], it: { nastro: 2 } }, { id: 'l18', p: [-36, 9.4], it: { caffe: 1 } },
   { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'l20', p: [17.2, 43.2], it: { nastro: 2 } }, { id: 'l21', p: [36.4, 32.2], it: { ore: 500 } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
+  { id: 'l22', p: [29, -27.4], it: { ore: 350 } }, { id: 'l23', p: [-38.6, 60.2], it: { nastro: 2 } }, { id: 'l24', p: [64.8, 8.2], it: { ore: 400 } },
   { id: 'n7', p: [-56.8, 10], note: 'n7' }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
 ];
 export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];

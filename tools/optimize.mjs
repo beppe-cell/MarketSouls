@@ -4,7 +4,7 @@ import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@
 import { weld, prune, reorder } from '@gltf-transform/functions'; import { MeshoptSimplifier, MeshoptEncoder } from 'meshoptimizer';
 import fs from 'node:fs'; await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 // Triangoli da vicino; LOD: quota per le due versioni da lontano, che usano gli stessi vertici (src/lod.js).
-const T = { tobia: 64000, direttore: 60000, mezzena: 2900, mezzena_garza: 2900 }, BASE = 50000, LOD = [.36, .11], SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
+const T = { tobia: 125000, direttore: 60000, mezzena: 2900, mezzena_garza: 2900 }, BASE = 50000, LOD = [.36, .11], SRC = process.env.SRC || 'assets/hi', DST = process.env.DST || 'assets';
 // Oggetti in mano: niente originale in assets/hi, si aggiungono solo le versioni da lontano. Uso: SRC=assets node tools/optimize.mjs bastone cestino ...
 const OGGETTI = ['bastone', 'cestino', 'deambulatore', 'spazzolone', 'taglierino', 'carrello', 'mannaia', 'timbro', 'penna', 'baguette'];
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS); const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(SRC).map(f => f.replace('.glb', ''));

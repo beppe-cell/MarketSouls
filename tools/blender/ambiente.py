@@ -267,10 +267,10 @@ def blocco():
         for j in range(n): l=(j+1)%n; t+=[[i*n+j,(i+1)*n+l,i*n+l],[i*n+j,(i+1)*n+j,(i+1)*n+l]]
     v=np.array(v); t=np.array(t); ok=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1)>1e-9; A(Me(v,t[ok],ang=80),'gelida',occ=False); return A
 # ------------------------------------------------------------------ altri reparti
-import merce,negozio,vendita,deposito,uffici
+import merce,negozio,vendita,deposito,uffici,arene
 sys.modules.setdefault('ambiente',sys.modules[__name__])   # raccolta.py usa scatolone()
 import raccolta
-for _m in(merce,negozio,vendita,deposito,uffici,raccolta): _m.registra(D)
+for _m in(merce,negozio,vendita,deposito,uffici,arene,raccolta): _m.registra(D)
 # ------------------------------------------------------------------ uso
 def fai(n):
     import time,traceback; t=time.time()

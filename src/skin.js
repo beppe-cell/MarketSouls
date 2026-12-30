@@ -27,5 +27,5 @@ export function skin(root, mats) {
   let k; const Q = Array.from({ length: BONES }, () => new Vector4(0, 0, 0, 1)), S = { value: 1 };
   root.traverse(o => { if (o.isSkinnedMesh) { if (!k) k = o.skeleton; else if (o.skeleton != k && o.skeleton.bones.length == k.bones.length) o.skeleton = k; } }); if (!k) return;
   for (const m of mats) if (m.userData.u) { m.userData.u.uBQ = { value: Q }; m.userData.u.uBS = S; }
-  const up = k.update.bind(k); k.update = () => { up(); for (let i = 0; i < k.bones.length; i++) { M.fromArray(k.boneMatrices, i * 16).decompose(p, q, s); Q[i].set(q.x, q.y, q.z, q.w); } S.value = s.x; };
+  const up = k.update.bind(k); k.update = () => { up(); for (let i = 0; i < k.bones.length; i++) { M.fromArray(k.boneMatrices, i * 16).decompose(p, q, s); Q[i].set(q.x, q.y, q.z, q.w); } S.value = s.x; k.dopo?.(k.boneMatrices, Q, s.x); };
 }

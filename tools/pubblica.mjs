@@ -1,7 +1,7 @@
 // npm run pubblica -> dist/ pronta da pubblicare: senza sorgenti pesanti (hi), senza modelli che nessuno carica, con maglie e immagini strette.
 // Due misure di immagini: nella cartella principale quelle del telefono, in hd/ quelle del computer (solo i file che cambiano; l'elenco finisce in <html data-hd>).
 import { build } from 'vite'; import fs from 'node:fs'; import path from 'node:path'; import { gzipSync } from 'node:zlib'; import sharp from 'sharp'; import { MeshoptEncoder } from 'meshoptimizer';
-import { intreccia, sciogli } from '../src/fili.js'; import { latoSuperficie, latoModello } from '../src/misure.js';
+import { intreccia, sciogli } from '../src/fili.js'; import { latoSuperficie, latoModello, latoBase } from '../src/misure.js';
 await MeshoptEncoder.ready; await build({ logLevel: 'error', build: { outDir: 'dist', emptyOutDir: true } });
 const D = 'dist', tutti = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? tutti(path.join(d, e.name)) : [path.join(d, e.name)]);
 fs.rmSync(`${D}/hi`, { recursive: true, force: true }); for (const n of ['pensionata2', 'pensionato2']) fs.rmSync(`${D}/${n}.glb`, { force: true });
@@ -9,9 +9,9 @@ if (!fs.existsSync(`${D}/custom/elenco.json`)) { fs.mkdirSync(`${D}/custom`, { r
 const webp = async (b, lato, q) => { const m = await sharp(b).metadata(); return m.width <= lato ? b : sharp(b).resize(lato, Math.round(m.height * lato / m.width), { kernel: 'lanczos3' }).webp({ quality: q, effort: 6, smartSubsample: true }).toBuffer(); };
 const BY = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }, NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, indici = I => MeshoptEncoder.encodeIndexBuffer(new Uint8Array(I.buffer), I.length, 4);
 const apri = b => { const l = b.readUInt32LE(12); return { j: JSON.parse(b.subarray(20, 20 + l)), bin: b.subarray(28 + l), inizio: 28 + l }; };
-async function dimezza(b) { // stesso modello con le immagini del telefono
+async function dimezza(b, chi) { // stesso modello con le immagini del telefono
   const { j, bin } = apri(b), T = j.textures ?? [], orm = new Set((j.materials ?? []).map(m => m.pbrMetallicRoughness?.metallicRoughnessTexture?.index).filter(i => i != null).map(i => T[i].extensions?.EXT_texture_webp?.source ?? T[i].source)), nuove = new Map; let cambia = 0;
-  for (const [i, im] of (j.images ?? []).entries()) { const w = j.bufferViews[im.bufferView], s = bin.subarray(w.byteOffset ?? 0, (w.byteOffset ?? 0) + w.byteLength), x = await webp(s, latoModello(1024, orm.has(i), true), 86); if (x != s) cambia = 1; nuove.set(im.bufferView, x); } if (!cambia) return null;
+  for (const [i, im] of (j.images ?? []).entries()) { const w = j.bufferViews[im.bufferView], s = bin.subarray(w.byteOffset ?? 0, (w.byteOffset ?? 0) + w.byteLength), x = await webp(s, latoModello(latoBase(chi, true), orm.has(i), true), 86); if (x != s) cambia = 1; nuove.set(im.bufferView, x); } if (!cambia) return null;
   const P = []; let o = 0; j.bufferViews.forEach((w, i) => { const s = nuove.get(i) ?? bin.subarray(w.byteOffset ?? 0, (w.byteOffset ?? 0) + w.byteLength); w.byteOffset = o; w.byteLength = s.length; P.push(s); o += s.length; const r = (4 - o % 4) % 4; if (r) { P.push(Buffer.alloc(r)); o += r; } }); j.buffers[0].byteLength = o;
   let t = Buffer.from(JSON.stringify(j)); t = Buffer.concat([t, Buffer.alloc((4 - t.length % 4) % 4, 32)]); const h = Buffer.alloc(20), k = Buffer.alloc(8); h.writeUInt32LE(0x46546c67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(28 + t.length + o, 8); h.writeUInt32LE(t.length, 12); h.writeUInt32LE(0x4e4f534a, 16); k.writeUInt32LE(o, 0); k.writeUInt32LE(0x004e4942, 4); return Buffer.concat([h, t, k, ...P]); }
 function pezziGlb(b) { const { j, inizio } = apri(b), S = new Map, dove = a => { const q = j.accessors[a], w = j.bufferViews[q.bufferView], c = NC[q.type], y = BY[q.componentType]; return [inizio + (w.byteOffset ?? 0) + (q.byteOffset ?? 0), q.count, c, y, w.byteStride ?? c * y, q.componentType]; };
@@ -23,7 +23,7 @@ function stringi(b, pezzi, nome) { // si rilegge subito: posizioni entro mezzo p
   for (let i = 0; i < b.length; i++) if (b[i] != r[i] && !libero[i]) throw Error(`${nome}: byte ${i} diverso`); return gzipSync(x, { level: 9 }); }
 const hd = [], pesa = d => tutti(d).reduce((a, f) => a + fs.statSync(f).size, 0), prima = pesa(D), scrivi = (f, b) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, b); };
 await Promise.all(tutti(D).map(async f => { const r = path.relative(D, f), b = fs.readFileSync(f); if (/\.woff$/.test(f)) return fs.rmSync(f);
-  if (/\.glb$/.test(f)) { const p = await dimezza(b); if (p) { hd.push(r); scrivi(`${D}/hd/${r}`, stringi(b, pezziGlb(b), r)); } const q = p ?? b; fs.writeFileSync(f, stringi(q, pezziGlb(q), r)); }
+  if (/\.glb$/.test(f)) { const p = await dimezza(b, path.basename(r, '.glb')); if (p) { hd.push(r); scrivi(`${D}/hd/${r}`, stringi(b, pezziGlb(b), r)); } const q = p ?? b; fs.writeFileSync(f, stringi(q, pezziGlb(q), r)); }
   else if (r == 'ambiente.bin') fs.writeFileSync(f, stringi(b, pezziAmbiente(b), r));
   else if (/^sup\//.test(r)) { const n = path.basename(r, '.webp'), p = await webp(b, latoSuperficie(n, true), /_n$/.test(n) ? 88 : 84); if (p != b) { hd.push(r); scrivi(`${D}/hd/${r}`, b); fs.writeFileSync(f, p); } } }));
 const H = `${D}/index.html`; fs.writeFileSync(H, fs.readFileSync(H, 'utf8').replace(/<html/, `<html data-hd="${hd.sort().join(' ')}"`)); const tel = pesa(D) - pesa(`${D}/hd`);

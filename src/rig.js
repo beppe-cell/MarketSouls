@@ -9,6 +9,8 @@ import { Legs } from './legs.js';
 import { shoulders, hunch } from './shoulders.js';
 import { stance, STANCE, FLOOR } from './stance.js';
 import { detail, level, ombraLieve } from './lod.js';
+import { prepara, Stoffa } from './stoffa.js';
+import { Inerzia, Peso, Piedi } from './animatore.js';
 import { Dita } from './dita.js';
 import { PRESE } from './prese.js';
 
@@ -24,20 +26,17 @@ export function setClips(list) {
 export const dur = n => clips[n].d;
 const rootZ = (n, t) => { const k = roots[n]; if (!k) return 0; const { times: s, values: v } = k; let i = 0; while (i < s.length - 2 && s[i + 1] < t) i++; const f = Math.max(0, Math.min(1, (t - s[i]) / (s[i + 1] - s[i] || 1))); return v[i * 3 + 2] + (v[i * 3 + 5] - v[i * 3 + 2]) * f; };
 
-class Channel { // dissolvenze sempre a somma uno: mai una posa a T
-  constructor(m, part) { this.m = m; this.part = part; this.L = []; this.cur = null; this.fade = .15; }
+class Channel { // una clip per volta; il passaggio lo fa l'inerzia (src/animatore.js)
+  constructor(m, part) { this.m = m; this.part = part; this.L = []; this.cur = null; this.salto = 0; }
   play(n, r, fade, at, restart) {
     let e = this.L.find(e => e.n == n);
     if (e && e == this.cur && !restart) { e.a.timeScale = r; return e; }
     const loop = /Loop|Idle/.test(n) && n != 'LayToIdle' && n != 'Idle_Shield_Break';
     if (!e) { e = { n, a: this.m.clipAction(clips[n][this.part]), w: 0 }; this.L.push(e); }
     const a = e.a; a.reset(); a.setLoop(loop ? T.LoopRepeat : T.LoopOnce); a.clampWhenFinished = true; a.timeScale = r; a.time = at; a.enabled = true; a.play();
-    if (!this.cur) e.w = 1; this.cur = e; this.fade = Math.max(.001, fade); return e;
+    for (const x of this.L) if (x != e) x.a.stop(); this.L = [e]; a.setEffectiveWeight(e.w = 1); if (this.cur) this.salto = Math.max(.001, fade); this.cur = e; return e;
   }
-  update(dt) {
-    const c = this.cur; if (!c) return; const old = c.w; c.w = Math.min(1, c.w + dt / this.fade); const k = old < 1 ? (1 - c.w) / (1 - old) : 0;
-    for (let i = this.L.length; i--;) { const e = this.L[i]; if (e != c) { e.w *= k; if (e.w < .004) { e.a.stop(); this.L.splice(i, 1); continue; } } e.a.setEffectiveWeight(e.w); }
-  }
+  prendi() { const s = this.salto; this.salto = 0; return s; }
 }
 const q1 = new T.Quaternion, q2 = new T.Quaternion, q3 = new T.Quaternion, v1 = new T.Vector3, v2 = new T.Vector3, v3 = new T.Vector3, v4 = new T.Vector3, X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);
 export const presa = (chi, cosa, lato) => PRESE[`${chi}:${cosa}:${lato}`] ?? PRESE[`tobia:${cosa}:${lato}`] ?? PRESE[Object.keys(PRESE).find(k => k.endsWith(`:${cosa}:${lato}`))]; // risolte da tools/blender/prese.py
@@ -49,11 +48,16 @@ export class Rig {
     o.traverse(b => { if (b.isBone || /^(root|pelvis|spine|neck|Head|clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball|fore)/.test(b.name)) this.bones[b.name] = b; if (b.isMesh) { let m = M.get(b.material); if (!m) { m = b.material.clone(); m.userData = {}; m.name = b.material.name; if (m.name != 'eyes') { if (m.normalMap) m.normalMap.anisotropy = 2; } if (m.map) m.map.anisotropy = 4; lit(dress(m, { glow, glowK, rim, msaa: env.msaa })); if (m.name == 'body') m.userData.shade = shade(m); M.set(b.material, m); this.mats.push(m); } b.material = m; if (m.userData.shade) b.customDepthMaterial = m.userData.shade; b.castShadow = m.name != 'eyes'; b.receiveShadow = true; b.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 2.2); this.meshes.push(b); } });
     skin(o, this.mats); this.arr = 0; o.traverse(b => { if (b.userData.arretra == 2) this.arr = .005 * this.scale; }); this.arretra(0); o.updateMatrixWorld(true); this.rest = {}; this.untwist = twister(o); this.dita = new Dita(o); this.posa0 = { l: o.getObjectByName('hand_l').quaternion.clone(), r: o.getObjectByName('hand_r').quaternion.clone() }; this.shoulders = shoulders(o); this.bend = hunch(o); this.step = stance(o); this.old = 0; this.gonna = 0; this.open = STANCE.max; this.floorK = 1; this.hk = 1; this.relax = 1; for (const n in this.bones) { this.rest[n] = this.bones[n].matrixWorld.clone().invert(); const p = this.bones[n].parent; p.getWorldQuaternion(q1).invert(); this.ax[n] = [X.clone().applyQuaternion(q1), Y.clone().applyQuaternion(q1), new T.Vector3(0, 0, 1).applyQuaternion(q1)]; }
     for (const m of this.meshes) ombraLieve(m);
-    this.sk = this.meshes.find(m => m.isSkinnedMesh)?.skeleton; this.mixer = new T.AnimationMixer(o); this.raw = Object.values(this.bones).map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() })); this.lo = new Channel(this.mixer, 'lo'); this.up = new Channel(this.mixer, 'up'); this.sway = new Sway(this.mats); this.legs = new Legs(o, this.mats); this.apri = this.legs.d ? { l: 3, r: 3 } : { l: 0, r: 0 }; this.hunch = 0; this.twist = 0; this.look = 0; this.lookP = 0; this.n = null; this.t = 0; this.r = 1; this.props = []; this.cose = [];
+    this.sk = this.meshes.find(m => m.isSkinnedMesh)?.skeleton; this.mixer = new T.AnimationMixer(o); this.raw = Object.values(this.bones).map(b => ({ b, q: b.quaternion.clone(), p: b.position.clone() })); this.inerzia = new Inerzia(this.raw); this.peso = new Peso; this.piedi = new Piedi(this); this.passo = 1; this.pianta = 0; this.raggio = .2; this.sciolto = 0; this.fatica = 0; this.lo = new Channel(this.mixer, 'lo'); this.up = new Channel(this.mixer, 'up'); this.sway = new Sway(this.mats); this.legs = new Legs(o, this.mats); this.apri = this.legs.d ? { l: 3, r: 3 } : { l: 0, r: 0 }; this.hunch = 0; this.twist = 0; this.look = 0; this.lookP = 0; this.n = null; this.t = 0; this.r = 1; this.props = []; this.cose = [];
     const eyes = this.meshes.find(m => m.material.name == 'eyes'); if (eyes && this.sk) { const p = eyes.geometry.attributes.position, L = [0, 0, 0, 0], R = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), S = x > 0 ? L : R; S[0] += x; S[1] += p.getY(i); S[2] = Math.max(S[2], p.getZ(i)); S[3]++; } const inv = this.inverse('Head'); this.eyes = [L, R].filter(s => s[3]).map(s => new T.Vector3(s[0] / s[3], s[1] / s[3], s[2] + .015).applyMatrix4(inv)); }
     this.g.scale.setScalar(scale); // solo alla fine: le misure a riposo (impugnature, occhi) valgono a scala uno
   }
-  detail(px) { const l = level(px, this.lod ?? 0); if (l != (this.lod ?? 0)) { this.lod = l; detail(this.meshes, l); detail(this.cose, l); this.arretra(l); } } // px: altezza a schermo
+  detail(px) { if (this.stoffa) return; /* il protagonista resta sempre alla versione piena */ const l = level(px, this.lod ?? 0); if (l != (this.lod ?? 0)) { this.lod = l; detail(this.meshes, l); detail(this.cose, l); this.arretra(l); } } // px: altezza a schermo
+  // stoffa simulata (src/stoffa.js) al posto dell'ondeggiamento dei soli orli: per chi si guarda sempre da vicino
+  vesti() {
+    if (this.stoffa) return; const c = this.meshes.find(m => m.material.name == 'body' && m.isSkinnedMesh), S = c && prepara(c.geometry.userData.lod?.[0] ?? c.geometry, this.sk.bones.map(b => b.name)); if (!S) return; const f = this.stoffa = new Stoffa(S), m = c.material;
+    m.userData.u.uStoffa = { value: f.t }; for (const q of [m, m.userData.shade]) { q.defines = { ...q.defines, STOFFA: 1 }; q.needsUpdate = true; } this.sk.dopo = (M, Q, s) => f.passo(M, Q, s);
+  }
   arretra(l) { for (const m of this.mats) m.userData.u.uArr.value = this.arr * [1, 2, 4][l]; } // gli strati coperti stanno piu' indietro in profondita': da lontano i triangoli sono grossi e tagliano le curve, serve piu' margine
   ombra(v) { if (v == (this.om ?? true)) return; this.om = v; for (const m of this.meshes) if (m.material.name != 'eyes') m.castShadow = v; for (const h of this.props) h.traverse(m => { if (m.isMesh) m.castShadow = v; }); }
   porta(obj) { obj.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; if (!m.geometry.userData.lod) return; ombraLieve(m); detail([m], this.lod ?? 0); this.cose.push(m); }); return obj; } // l'oggetto in mano si alleggerisce insieme a chi lo tiene
@@ -88,14 +92,16 @@ export class Rig {
   rate(r) { this.r = r; if (this.lo.cur) this.lo.cur.a.timeScale = r; if (!this.over && this.up.cur) this.up.cur.a.timeScale = r; }
   root(dt) { const a = Math.min(this.d, this.t), b = Math.min(this.d, this.t + dt * this.r); return roots[this.n] ? (rootZ(this.n, b) - rootZ(this.n, a)) * this.scale : 0; }
   update(dt, pos, ry) { // il mixer non riscrive un osso se la clip e' ferma: si riparte sempre dalla posa pulita, o spalle, gobba e passo si sommano a ogni fotogramma
-    this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; this.lo.update(dt); this.up.update(dt); if (this.fuori) { this.debito += dt; this.g.position.copy(pos); this.g.rotation.y = ry; return; } if (this.debito) { dt += this.debito; this.debito = 0; } // lontano e fuori inquadratura: si tiene il tempo, la posa si recupera quando rientra
-    for (const e of this.raw) { e.b.quaternion.copy(e.q); e.b.position.copy(e.p); } this.mixer.update(dt); for (const e of this.raw) { e.q.copy(e.b.quaternion); e.p.copy(e.b.position); } if (this.relax) this.shoulders(this.relax, this.apri); const B = this.bones, turn = (n, i, a) => { if (B[n] && Math.abs(a) > .001) B[n].quaternion.premultiply(q1.setFromAxisAngle(this.ax[n][i], a)); };
+    this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; if (this.fuori) { this.debito += dt; this.g.position.copy(pos); this.g.rotation.y = ry; return; } if (this.debito) { dt += this.debito; this.debito = 0; } // lontano e fuori inquadratura: si tiene il tempo, la posa si recupera quando rientra
+    for (const e of this.raw) { e.b.quaternion.copy(e.q); e.b.position.copy(e.p); } this.mixer.update(dt); for (const e of this.raw) { e.q.copy(e.b.quaternion); e.p.copy(e.b.position); } this.inerzia.passo(dt, [this.lo.prendi(), this.up.prendi()]); if (this.relax) this.shoulders(this.relax, this.apri); const B = this.bones, turn = (n, i, a) => { if (B[n] && Math.abs(a) > .001) B[n].quaternion.premultiply(q1.setFromAxisAngle(this.ax[n][i], a)); };
 const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : .45) - this.hk) * Math.min(1, dt * 7); this.bend(this.hunch * this.hk, Math.max(0, (this.hk - .45) / .55)); // chi attacca si raddrizza un poco
     if (this.old) { this.floorK += ((FLOOR.test(this.n) ? 0 : 1) - this.floorK) * Math.min(1, dt * 9); const w = this.gonna && !/Loop/.test(this.n) ? this.gonna : STANCE.max; this.open += (w - this.open) * Math.min(1, dt * 9); this.step(this.old * this.floorK, this.open); }
     if (this.twist) for (const n of ['spine_01', 'spine_02', 'spine_03']) turn(n, 1, this.twist / 3);
     if (this.look || this.lookP) { turn('neck_01', 1, this.look * .4); turn('Head', 1, this.look * .55); turn('Head', 0, this.lookP); }
     if (this.mo) this.rinculo(dt, turn);
-    this.untwist(); if (!(this.lod > 1)) this.dita.update(dt); this.legs.update(); this.g.position.copy(pos); this.g.rotation.y = ry; if (this.trema > 0) { const s = Math.min(.03, this.trema) * Math.sin(performance.now() * .14); this.g.position.x += Math.cos(ry) * s; this.g.position.z -= Math.sin(ry) * s; this.trema -= dt * .45; } this.sway.update(pos, ry, dt);
+    const terra = FLOOR.test(this.n) ? 0 : 1, vero = ry + this.twist; if (this.peso.misura(Math.max(.001, dt), pos, vero).salto) this.piedi.azzera(); if (this.pianta) this.peso.muovi(dt, turn, terra * this.pianta, this.sciolto, this.fatica);
+    this.untwist(); if (!(this.lod > 1)) this.dita.update(dt); this.g.position.copy(pos); this.g.rotation.y = ry;
+    if (this.pianta) { const v = this.peso.v, l = Math.hypot(v.x, v.z), c = Math.cos(this.twist), s = Math.sin(this.twist), [ix, iz] = this.peso.i; this.piedi.aggiorna(Math.max(.001, dt), this.lod > 0 ? 0 : terra * this.pianta, this.passo, l > .3 ? v.x / l : Math.sin(ry), l > .3 ? v.z / l : Math.cos(ry), this.raggio, [ix * c - iz * s, iz * c + ix * s], l < .25); } this.legs.update(); if (this.trema > 0) { const s = Math.min(.03, this.trema) * Math.sin(performance.now() * .14); this.g.position.x += Math.cos(ry) * s; this.g.position.z -= Math.sin(ry) * s; this.trema -= dt * .45; } this.sway.update(pos, ry, dt); if (this.stoffa) this.stoffa.dt += dt;
   }
   // Reazione al colpo: si somma a qualunque clip. Una molla per il busto e una piu' lenta per la testa, che resta indietro e poi segue; l'angolo e' limitato e diviso su cinque ossa, cosi' ne' pelle ne' stoffa si torcono.
   // a = verso della spinta nel mondo, k = forza (1 = colpo leggero). Una parte arriva subito, cosi' si legge gia' nel fermo del colpo; trema = vibrazione mentre tutto e' fermo.
@@ -125,5 +131,5 @@ const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : .45) 
     fa.quaternion.multiply(q1); hand.quaternion.copy(q1.invert().multiply(q2)); this.untwist(); fa.parent.updateWorldMatrix(false, true); return p.d;
   }
   set gone(v) { for (const m of this.mats) m.userData.u.uGone.value = v; } set flash(v) { for (const m of this.mats) m.userData.u.uHit.value = v; }
-  dispose() { this.g.removeFromParent(); this.mixer.stopAllAction(); for (const m of this.mats) m.dispose(); this.sk?.dispose(); }
+  dispose() { this.stoffa?.butta(); this.g.removeFromParent(); this.mixer.stopAllAction(); for (const m of this.mats) m.dispose(); this.sk?.dispose(); }
 }

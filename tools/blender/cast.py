@@ -306,6 +306,7 @@ def samira():
     X,F,K=prof(.95); c=V3(X+.075,.86,.0); P.append(Piece(join([sub(loft([ring(0,r,r,r,z0=0,n=22)[:,[0,2,1]]*V3(1,1,0)+c+V3(0,0,z) for z,r in((-.105,.018),(-.075,.020),(-.03,.026),(.03,.042),(.085,.066),(.095,.070),(.088,.060),(.04,.036))],(1,1)),1),rbox(c+V3(0,-.045,-.05),(.011,.034,.014),.006)]),460,lambda P,N:mixc(np.tile(lin('#c9c4b6'),(len(P),1)),lin('#7d1614'),(P[:,2]>.062)*1.+((P[:,2]<-.06))*1.),.45,w=lambda P:np.tile(w_bone('pelvis')(P[:1]),(len(P),1)))); st,_,_=ribbon([o],lambda t:(-1.9+t*3.6,1.462-.50*(1-math.cos(math.pi*t))/2),.020,.006,n=54,m=4,thick=.003); P.append(Piece(st,380,flat('#1c1b1d'),.8,w=L.near)); return P
 VIEWS=dict(full=[((1.4,1.35,4.4),(0,.92,0),25),((.42,1.66,1.05),(0,1.60,0),24)],low=[((.8,.5,1.6),(0,.35,0),34),((1.2,.5,-1.5),(0,.45,0),34)],back=[((-1.4,1.45,-4.2),(0,.92,0),25),((-.9,1.75,-.8),(0,1.58,0),26)])
 CAST=dict(tobia=tobia,pensionato=pensionato,pensionato2=lambda:pensionato(1),pensionata=pensionata,pensionata2=lambda:pensionata(1),scaffalista=scaffalista,scaffalista2=lambda:scaffalista(1),cassiera=cassiera,ornella=ornella,direttore=direttore,samira=samira,gino=lambda:pensionato(1,True))
+LATO=dict(tobia=3072)   # il protagonista sta sempre in primo piano: immagini piu' grandi
 if __name__=='__main__':
     import time,cast as _c,monsters,clienti,anziani,boss; CAST=dict(_c.CAST,**monsters.MON,**{k:v for k,v in anziani.ANZIANI.items() if k not in monsters.MON}); CAST.update(anziani.ANZIANI); CAST.update(boss.BOSS)   # i nemici passano dalla mostrificazione
     a=sys.argv[1:]; pv=None
@@ -313,5 +314,5 @@ if __name__=='__main__':
     for n in a or list(CAST):
         t=time.time(); reset(); P=CAST[n](); os.environ.get('CONTA') and print([(p.kind,len(p.lo.data.polygons)) for p in P if p.kind!='hair']); print(n,'modellato',round(time.time()-t),'s',sum(len(p.lo.data.polygons) if p.kind!='hair' else len(p.F) for p in P),'tri',flush=True)
         if pv: preview(P,f'{pv}/{n}_',VIEWS.get(os.environ.get('VIEW','full')),(760,900),16)
-        else: bake(n,P)
+        else: bake(n,P,size=LATO.get(n,2048))
         print(n,'totale',round(time.time()-t),'s',flush=True)
