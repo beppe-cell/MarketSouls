@@ -1,4 +1,5 @@
 // Materiali dei personaggi: trama dei tessuti, inerzia dei lembi, occhi accesi e dissolvenza.
+import { ipo } from './mate.js';
 import * as T from 'three';
 import { ShaderChunk } from 'three';
 import { LEGS_VERT, LEGS_MOVE } from './legs.js';
@@ -9,7 +10,7 @@ function weave() { // quattro altezze: jersey fine, saia, feltro o spugna, magli
   const punto = (c, k, p) => (x, y) => { const u = (x * c) % 1, l = u < .5 ? -1 : 1, w = (u * 2) % 1, v = (y * c * 1.25 + (w - .5) * l * k + 9) % 1; return Math.sin(w * Math.PI) ** p * (.32 + .68 * Math.sin(v * Math.PI) ** .6); };
   const H = [punto(8, .9, .7), (x, y) => { const d = ((x + y) * 16) % 1; return .5 + .5 * Math.sin(d * 6.283) + .25 * Math.sin(x * 32 * 6.283); }, null, punto(4, 1.05, .55)];
   const w = []; for (let i = 0; i < 70; i++) w.push([Math.round((Math.random() - .5) * 46), Math.round((Math.random() - .5) * 46), Math.random() * 6.28]); H[2] = (x, y) => w.reduce((a, [f, g, p]) => a + Math.sin((x * f + y * g) * 6.283 + p), 0) * .10;
-  const d = new Uint8Array(N * N * 4 * H.length); H.forEach((h, l) => { const q = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) q[y * N + x] = h(x / N, y / N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (a, b) => q[((b + N) % N) * N + (a + N) % N], dx = (g(x + 1, y) - g(x - 1, y)) * 1.5, dy = (g(x, y + 1) - g(x, y - 1)) * 1.5, k = 1 / Math.hypot(dx, dy, 1), i = (l * N * N + y * N + x) * 4; d[i] = 127 - dx * k * 127; d[i + 1] = 127 - dy * k * 127; d[i + 2] = 127 + k * 127; d[i + 3] = Math.max(0, Math.min(255, 150 + q[y * N + x] * 80)); } });
+  const d = new Uint8Array(N * N * 4 * H.length); H.forEach((h, l) => { const q = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) q[y * N + x] = h(x / N, y / N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (a, b) => q[((b + N) % N) * N + (a + N) % N], dx = (g(x + 1, y) - g(x - 1, y)) * 1.5, dy = (g(x, y + 1) - g(x, y - 1)) * 1.5, k = 1 / ipo(dx, dy, 1), i = (l * N * N + y * N + x) * 4; d[i] = 127 - dx * k * 127; d[i + 1] = 127 - dy * k * 127; d[i + 2] = 127 + k * 127; d[i + 3] = Math.max(0, Math.min(255, 150 + q[y * N + x] * 80)); } });
   const t = new T.DataArrayTexture(d, N, N, H.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 let W; export const shared = { time: { value: 0 } };

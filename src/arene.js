@@ -1,5 +1,6 @@
 // Le arene dei tre mini boss: laboratorio carni (Nando), baia di carico (Ivo), serra di notte (Wanda).
 // Regole: il centro resta libero per un raggio di almeno sette metri; gli ostacoli stanno contro i muri e non fanno angoli in cui restare presi; ogni stanza ha una luce sola che comanda e un fondo scuro su cui le sagome si staccano.
+import { ipo } from './mate.js';
 import * as T from 'three';
 import { ROOMS, DOORS } from './data.js';
 import * as A from './audio.js';
@@ -7,7 +8,7 @@ const PI = Math.PI, H = PI / 2;
 export function arene(w) {
   const { root, bag, put, pz, block, fix, q, HGT, sg, sign, rnd, rr, props, bx, adesivo, fila, moti, mezzene, foschia } = w;
   const posa = (n, x, z, r, a, b, h, o) => { pz(n, x, 0, z, r, o); const s = Math.abs(Math.sin(r)) > .7; block(x - (s ? b : a), x + (s ? b : a), z - (s ? a : b), z + (s ? a : b), h); };
-  const lungo = (k, passo, fn, lati = 'NSOE', luce = .1) => { const [x0, x1, z0, z1] = ROOMS[k].r; for (const [l, ax, az, bx_, bz, ry] of [['N', x0, z0, x1, z0, 0], ['S', x1, z1, x0, z1, PI], ['O', x0, z1, x0, z0, H], ['E', x1, z0, x1, z1, -H]]) { if (!lati.includes(l)) continue; const L = Math.hypot(bx_ - ax, bz - az), n = Math.round(L / passo), ux = (bx_ - ax) / L, uz = (bz - az) / L; for (let i = 0; i < n; i++) { const t = (i + .5) * L / n, x = ax + ux * t, z = az + uz * t, f = L / n / 2 + luce; if (DOORS.some(({ r: [a, b, c, d] }) => ux ? Math.abs(z - (c + d) / 2) < 1 && x > a - f && x < b + f : Math.abs(x - (a + b) / 2) < 1 && z > c - f && z < d + f)) continue; fn(x, z, ry, L / n / passo, i); } } };
+  const lungo = (k, passo, fn, lati = 'NSOE', luce = .1) => { const [x0, x1, z0, z1] = ROOMS[k].r; for (const [l, ax, az, bx_, bz, ry] of [['N', x0, z0, x1, z0, 0], ['S', x1, z1, x0, z1, PI], ['O', x0, z1, x0, z0, H], ['E', x1, z0, x1, z1, -H]]) { if (!lati.includes(l)) continue; const L = ipo(bx_ - ax, bz - az), n = Math.round(L / passo), ux = (bx_ - ax) / L, uz = (bz - az) / L; for (let i = 0; i < n; i++) { const t = (i + .5) * L / n, x = ax + ux * t, z = az + uz * t, f = L / n / 2 + luce; if (DOORS.some(({ r: [a, b, c, d] }) => ux ? Math.abs(z - (c + d) / 2) < 1 && x > a - f && x < b + f : Math.abs(x - (a + b) / 2) < 1 && z > c - f && z < d + f)) continue; fn(x, z, ry, L / n / passo, i); } } };
   const muro = (k, n, passo, lati) => lungo(k, passo, (x, z, ry, s) => pz(n, x, 0, z, ry, { s: [s, 1, 1] }), lati);
   const lastra = (m, x, y, z, ry, L, h) => put(m, new T.PlaneGeometry(L, h).rotateY(ry).translate(x, y, z)); // rettangolo in piedi rivolto a ry
   const lampada = (n, x, z, y, lx, col, k, on = true, fl = false) => { pz(on ? n : n == 'plafoniera' ? 'plafoniera_rotta' : 'lampada_spenta', x, y, z, lx ? 0 : H, on ? { luce: col } : { rz: rr(-.12, .12) }); fix.push({ x, z, lx, on, col, k, fl }); };

@@ -1,5 +1,7 @@
 // Allestimento dei reparti di vendita e di servizio. Tutto e' montato con i pezzi di tools/blender (ambiente, negozio, deposito, uffici).
+import { ipo } from './mate.js';
 import { corsie as scene } from './corsie.js';
+import { ombraDi } from './lod.js';
 import * as T from 'three';
 import { ROOMS, DOORS } from './data.js';
 import { Schiere } from './schiere.js';
@@ -7,7 +9,7 @@ const PI = Math.PI, H = Math.PI / 2, RIP = [.17, .58, .98, 1.37, 1.74]; // quote
 export function reparti(w) {
   const { root, bag, put, pz, block, fix, q, HGT, sg, sign, rnd, rr, adesivo, fila, props } = w, S = new Schiere(root, bag, q.low), cond = (n, ...a) => { if (!q.low) pz(n, ...a); };
   // cammina lungo i muri di una stanza saltando le porte: fn(x, z, ry) al centro di ogni tratto lungo `passo`; m = distanza dagli angoli
-  const lungo = (k, passo, fn, m = 0, lati = 'NSOE', luce = .2) => { const [x0, x1, z0, z1] = ROOMS[k].r; for (const [l, ax, az, bx, bz, ry] of [['N', x0, z0, x1, z0, 0], ['S', x1, z1, x0, z1, PI], ['O', x0, z1, x0, z0, H], ['E', x1, z0, x1, z1, -H]]) { if (!lati.includes(l)) continue; const L = Math.hypot(bx - ax, bz - az) - 2 * m, n = Math.max(1, Math.round(L / passo)), p = L / n, ux = (bx - ax) / (L + 2 * m), uz = (bz - az) / (L + 2 * m), nx = Math.sin(ry), nz = Math.cos(ry);
+  const lungo = (k, passo, fn, m = 0, lati = 'NSOE', luce = .2) => { const [x0, x1, z0, z1] = ROOMS[k].r; for (const [l, ax, az, bx, bz, ry] of [['N', x0, z0, x1, z0, 0], ['S', x1, z1, x0, z1, PI], ['O', x0, z1, x0, z0, H], ['E', x1, z0, x1, z1, -H]]) { if (!lati.includes(l)) continue; const L = ipo(bx - ax, bz - az) - 2 * m, n = Math.max(1, Math.round(L / passo)), p = L / n, ux = (bx - ax) / (L + 2 * m), uz = (bz - az) / (L + 2 * m), nx = Math.sin(ry), nz = Math.cos(ry);
     for (let i = 0; i < n; i++) { const t = m + (i + .5) * p, x = ax + ux * t, z = az + uz * t; if (DOORS.some(d => { const [a, b, c, e] = d.r, f = p / 2 + luce; return x - nx * .1 > a - (ux ? f : .15) && x - nx * .1 < b + (ux ? f : .15) && z - nz * .1 > c - (uz ? f : .15) && z - nz * .1 < e + (uz ? f : .15); })) continue; fn(x, z, ry, p, i); } } };
   const muro = (k, n, passo, y, o = {}) => lungo(k, passo, (x, z, ry, p) => pz(n, x, y, z, ry, { ...o, s: [p / passo, 1, 1] }), o.ang ?? 0, o.lati);
   const fascia = (k, y, h = .5) => lungo(k, 8, (x, z, ry, p) => adesivo('banda', x + Math.sin(ry) * .012, y, z + Math.cos(ry) * .012, ry, p, h), 0, 'NSOE', -.2);
@@ -129,6 +131,6 @@ export function reparti(w) {
   }
   corsie(); S.scene = scene({ ...w, moti: w.moti, campata, ombre, lampada, gondola }); casse(); freschi(); magazzino(); corridoio(); personale(); direzione();
   S.crea();
-  { const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), I = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), m, ombre.length), M = new T.Matrix4; ombre.forEach(([a, b, c, x, z], i) => I.setMatrixAt(i, M.compose(new T.Vector3(x, b / 2, z), new T.Quaternion(), new T.Vector3(a, b, c)))); I.castShadow = true; I.frustumCulled = false; I.userData.stanza = ''; root.add(I); }
+  { const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), I = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), m, ombre.length), M = new T.Matrix4; ombre.forEach(([a, b, c, x, z], i) => I.setMatrixAt(i, M.compose(new T.Vector3(x, b / 2, z), new T.Quaternion(), new T.Vector3(a, b, c)))); I.castShadow = true; ombraDi(I); I.frustumCulled = false; I.userData.stanza = ''; root.add(I); }
   S.pannelli = ombre.filter(o => o[1] == 2.1).map(([w, , d, x, z]) => [w, 2.12, d, x, z]); /* gli schienali degli scaffali: gli unici abbastanza alti e pieni da coprire */ S.pannelli.push(...S.scene.muri); return S;
 }

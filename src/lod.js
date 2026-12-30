@@ -1,5 +1,5 @@
 // Tre versioni della stessa maglia (tools/optimize.mjs): vertici in comune, indici diversi. Da vicino la fitta, da lontano le leggere.
-import { BufferAttribute } from 'three';
+import { BufferAttribute, MeshDepthMaterial } from 'three';
 export function lods(root) {
   const base = {}, far = []; root.traverse(o => { if (!o.isMesh) return; const m = /^LOD(\d)/.exec(o.name); if (m) far.push([+m[1], o]); else base[o.material.name] ??= o; });
   for (const [l, o] of far) { const b = base[o.material.name]; o.removeFromParent(); if (!b) continue; const L = b.geometry.userData.lod ??= [b.geometry]; L[l] = o.geometry; o.geometry.userData.lod = L; }
@@ -11,3 +11,6 @@ export const ombraLieve = m => { m.onBeforeShadow = () => { const o = m.geometry
 const EDGE = [240, 85]; // altezza in pixel sotto cui si passa alla versione dopo
 export function level(px, now) { let l = 0; for (let i = 0; i < EDGE.length; i++) if (px < EDGE[i] * (now > i ? 1.12 : 1)) l = i + 1; return l; }
 export function detail(meshes, l) { for (const m of meshes) { const L = m.geometry.userData.lod; if (L) m.geometry = L[Math.max(0, Math.min(l, L.length - 1))]; } }
+// Un materiale usato sia da maglie singole sia da gruppi (BatchedMesh, InstancedMesh) fa rifare a three.js il conto del programma a ogni passaggio dall'una all'altro. Una copia per i gruppi, e una per la loro ombra.
+export function copia(m) { const u = m.userData; m.userData = {}; const c = m.clone(); m.userData = c.userData = u; c.onBeforeCompile = m.onBeforeCompile; if (Object.hasOwn(m, 'customProgramCacheKey')) c.customProgramCacheKey = m.customProgramCacheKey; return c; }
+const ombre = {}; export function ombraDi(o) { const m = o.material; if (!(m.alphaTest > 0) && !m.alphaToCoverage) o.customDepthMaterial = ombre[o.isBatchedMesh ? 'b' : 'i'] ??= new MeshDepthMaterial; return o; } // i traforati tengono la loro: legge l'immagine

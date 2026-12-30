@@ -1,5 +1,6 @@
 // Oggetti da raccogliere: i modelli di tools/blender/raccolta.py appoggiati nel mondo, il luccichio che li fa notare e il gesto con cui si prendono.
 // Da lontano si vede l'alone, da vicino l'oggetto: l'alone si spegne sotto i tre metri. Tutto nasce insieme al mondo, cosi' i programmi si compilano prima del titolo.
+import { ipo } from './mate.js';
 import * as T from 'three'; import { LOOT } from './data.js'; import { light, LINEARE, blocked, collide, ostacoli } from './world.js';
 const FOGLI = { n1: 'appunto', n2: 'volantino', n3: 'dattilo', n4: 'appunto', n5: 'dattilo', n6: 'tessera', n7: 'dattilo', n8: 'dattilo', n9: 'appunto', n10: 'volantino', n11: 'volantino' };
 const TINTE = { ore: '#ffd08a', arma: '#ffd9a4', pin: '#ff9f7c', nastro: '#f2d29c', caffe: '#ffbd84', note: '#efe6cf', drop: '#ff5030' }, VIA = .62, a1 = new T.Vector3, a2 = new T.Vector3, LONTANO = 24;
@@ -24,15 +25,15 @@ export class Raccoglibili {
   }
   posa(o, x, z) { // appoggiato dove c'e' posto, di spalle al muro piu' vicino
     const p = { x, z }, r = o.k == 'drop' ? .30 : .36; o.os.r = 0; for (let i = 0; i < 4; i++) collide(p, r); let ax = 0, az = 0; for (let i = 0; i < 24; i++) for (const q of [.5, .8, 1.1]) { const a = i * Math.PI / 12; if (blocked(p.x + q * Math.cos(a), p.z + q * Math.sin(a))) { ax -= Math.cos(a) / q; az -= Math.sin(a) / q; } }
-    const caso = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, u = caso - Math.floor(caso); o.g.position.set(p.x, 0, p.z); o.g.rotation.y = (Math.hypot(ax, az) > .8 ? Math.atan2(ax, az) + (u - .5) * .7 : u * 6.283); o.d.position.set(p.x, .012, p.z); o.d.material.uniforms.o.value.copy(o.d.position); Object.assign(o.os, { x: p.x, z: p.z, r: o.k == 'drop' ? .14 : .21 });
+    const caso = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, u = caso - Math.floor(caso); o.g.position.set(p.x, 0, p.z); o.g.rotation.y = (ipo(ax, az) > .8 ? Math.atan2(ax, az) + (u - .5) * .7 : u * 6.283); o.d.position.set(p.x, .012, p.z); o.d.material.uniforms.o.value.copy(o.d.position); Object.assign(o.os, { x: p.x, z: p.z, r: o.k == 'drop' ? .14 : .21 });
   }
   prendi(id) { const o = id == 'drop' ? this.perse : this.L.find(q => q.id == id); if (!o || o.via) return; o.via = 1e-4; o.os.r = 0; this.volo.push(o); }
   update(dt, S, p) {
     const { fx: F, world: W, camera } = this.G, t = this.t.value += dt; const q = S.drop, P = this.perse;
     if (P) { const s = q ? q.p.join() : ''; if (s != this.dove) { this.dove = s; if (q) { P.via = 0; P.m.position.set(0, 0, 0); P.m.scale.setScalar(1); this.posa(P, ...q.p); } } if (!q && !P.via) P.os.r = 0; }
     for (const o of P ? [...this.L, P] : this.L) {
-      const c = o.g.position, d = Math.hypot(c.x - p.x, c.z - p.z), preso = o == P ? !q : !o.note && !!S.got[o.id]; if (preso && !o.via) { o.g.visible = o.d.visible = false; o.os.r = 0; continue; } if (o.via) continue;
-      if (!o.os.r) this.posa(o, c.x, c.z); const letta = o.note && S.got[o.id], vede = Math.hypot(c.x - camera.position.x, c.z - camera.position.z) < LONTANO && W.vede(c.x, c.z, .5); o.g.visible = o.d.visible = vede; if (!vede) continue;
+      const c = o.g.position, d = ipo(c.x - p.x, c.z - p.z), preso = o == P ? !q : !o.note && !!S.got[o.id]; if (preso && !o.via) { o.g.visible = o.d.visible = false; o.os.r = 0; continue; } if (o.via) continue;
+      if (!o.os.r) this.posa(o, c.x, c.z); const letta = o.note && S.got[o.id], vede = ipo(c.x - camera.position.x, c.z - camera.position.z) < LONTANO && W.vede(c.x, c.z, .5); o.g.visible = o.d.visible = vede; if (!vede) continue;
       const k = letta ? .22 : o.k == 'drop' ? 1.5 : 1, l = Math.min(1, Math.max(0, (d - 2.2) / 5)); o.luce.uniforms.k.value = k; o.d.material.uniforms.k.value = k; if (l > 0 && !letta) F.glow(a1.set(c.x, .34 + .03 * Math.sin(t * 2 + c.x), c.z), TINTE[o.k], .45 + .45 * l, .62 * l);
       if (d < 13 && !letta && Math.random() < dt * (o.k == 'drop' ? 9 : 4)) F.burst(a1.set(c.x, .16, c.z), 1, { k: 3, c: TINTE[o.k], v: .10, up: .42, size: .035, g: -.12, life: 2, spread: .24 }); if (o.k == 'drop' && Math.random() < dt * 5) F.burst(a1.set(c.x, .3, c.z), 1, { k: 1, c: '#efe0b8', v: .4, up: 1, size: .07, g: -.3, life: 1.4, spread: .3 });
     }

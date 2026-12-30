@@ -5,11 +5,13 @@ import { unaVolta, TEL } from './scarica.js';
 import { Compatta } from './compatta.js';
 
 // GLTFLoader tiene i vertici intrecciati e, se i numeri sono di tipi diversi, manda lo stesso blocco una volta per tipo: cinque copie. Qui ogni dato ha il suo, allineato a 4 byte.
-export function stendi(root) {
+// A fette di pochi millisecondi: un personaggio intero ne chiede trenta, e arrivano mentre si gioca.
+export async function stendi(root) {
   const fatti = new Map, G = new Set, tutte = g => { if (!g || G.has(g)) return; G.add(g); for (const l of g.userData.lod ?? []) tutte(l); }; root.traverse(o => o.isMesh && tutte(o.geometry));
-  for (const g of G) for (const k in g.attributes) { const a = g.attributes[k]; if (!a.isInterleavedBufferAttribute) continue; let n = fatti.get(a); if (!n) { const src = a.data.array, C = src.constructor, b = C.BYTES_PER_ELEMENT, c = a.itemSize, w = b < 4 ? Math.ceil(c * b / 4) * 4 / b : c, v = new C(a.count * w), s = a.data.stride; for (let i = 0; i < a.count; i++) for (let j = 0; j < c; j++) v[i * w + j] = src[i * s + a.offset + j]; fatti.set(a, n = new T.BufferAttribute(v, w, a.normalized)); } g.setAttribute(k, n); }
+  let t = performance.now(); for (const g of G) for (const k in g.attributes) { const a = g.attributes[k]; if (!a.isInterleavedBufferAttribute) continue; let n = fatti.get(a); if (!n) { const src = a.data.array, C = src.constructor, b = C.BYTES_PER_ELEMENT, c = a.itemSize, w = b < 4 ? Math.ceil(c * b / 4) * 4 / b : c, v = new C(a.count * w), s = a.data.stride; for (let da = 0; da < a.count; da += 8192) { copia(v, src, w, s, a.offset, c, da, Math.min(a.count, da + 8192)); if (performance.now() - t > 3) { await new Promise(r => setTimeout(r)); t = performance.now(); } } fatti.set(a, n = new T.BufferAttribute(v, w, a.normalized)); } g.setAttribute(k, n); }
   return root;
 }
+function copia(v, src, w, s, o, c, da, a) { for (let i = da; i < a; i++) for (let j = 0; j < c; j++) v[i * w + j] = src[i * s + o + j]; }
 const piccolo = new T.BufferGeometry;
 export class Scorta {
   constructor(R, atm, scene, cam) { Object.assign(this, { R, atm, scene, cam, tipi: {}, coda: [], subito: true }); this.banco = new T.Scene; this.pezzo = new T.Mesh(piccolo, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); this.pezzo.frustumCulled = false; this.banco.add(this.pezzo); this.occhio = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.meta = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }); this.comp = TEL ? new Compatta(R) : null; }
@@ -19,7 +21,7 @@ export class Scorta {
   fai(f, mb = 1) { if (this.subito) { f(); return Promise.resolve(); } return new Promise((r, no) => this.coda.push([() => { try { f(); r(); } catch (e) { no(e); } }, mb])); }
   passo() { let mb = 0; const t = performance.now(); while (this.coda.length && mb < 3 && performance.now() - t < 2.5) { const [f, m] = this.coda.shift(); f(); mb += m; } } // una immagine per quadro, o qualche maglia
   manda(g) { const p = this.pezzo, R = this.R, t = R.getRenderTarget(), { start, count } = g.drawRange; p.geometry = g; g.setDrawRange(0, 3); R.setRenderTarget(this.meta); R.render(this.banco, this.occhio); R.setRenderTarget(t); g.setDrawRange(start, count); p.geometry = piccolo; }
-  sali(n) { const t = this.tipi[n]; if (t.su) return Promise.resolve(); return t.sale ??= (async () => { try { for (const x of t.tex) { if (x.userData.via) { const b = await x.userData.rifai(); x.image = b; unaVolta(x, b); x.needsUpdate = true; x.userData.via = false; } await this.fai(() => { this.R.initTexture(x); this.comp?.applica(x, x == t.alfa); }, 3); } for (const g of t.geo) await this.fai(() => this.manda(g), 1); t.su = true; } finally { t.sale = null; } })(); }
+  sali(n) { const t = this.tipi[n]; if (t.su) return Promise.resolve(); return t.sale ??= (async () => { try { for (const x of t.tex) { if (x.userData.via) { const b = await x.userData.rifai(); x.image = b; unaVolta(x, b); x.needsUpdate = true; x.userData.via = false; } await this.fai(() => this.R.initTexture(x), 3); if (this.comp?.buona) await this.fai(() => this.comp.applica(x, x == t.alfa), 3); /* un quadro per mandarla, il seguente per comprimerla */ } for (const g of t.geo) await this.fai(() => this.manda(g), 1); t.su = true; } finally { t.sale = null; } })(); }
   scendi(n) { const t = this.tipi[n]; if (!t?.su) return; t.su = false; for (const x of t.tex) { if (!x.userData.rifai) continue; x.dispose(); x.userData.via = true; } for (const g of t.geo) g.dispose(); }
   // I programmi dipendono da dove si disegna: compilati per lo schermo, e poi usati sul bersaglio della scena, si ricompilano al primo sguardo.
   compila(o) { const R = this.R, t = R.getRenderTarget(); R.setRenderTarget(this.atm.attiva ? this.atm.A : null); const q = R.compileAsync(o, this.cam, this.scene); R.setRenderTarget(t); this.trattieni(); return q.catch(() => {}); }

@@ -1,10 +1,11 @@
 // Strato di animazione sopra le clip: transizioni con inerzia, piedi piantati, corpo che si inclina, braccia in ritardo, respiro.
 // Fonti: Bollo, "Inertialization" (GDC 2018) e Holden, theorangeduck.com (molla critica sullo scarto fra posa vecchia e nuova);
 // Epic, "Pose Warping" (il passo si allunga o si accorcia sulla velocita' vera).
+import { ipo } from './mate.js';
 import { Quaternion, Vector3 } from 'three';
 const q = new Quaternion, q1 = new Quaternion, q2 = new Quaternion, V = () => new Vector3, LN2 = Math.log(2), clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
-const log = (a, o, i) => { let { x, y, z, w } = a; if (w < 0) { x = -x; y = -y; z = -z; w = -w; } const s = Math.hypot(x, y, z), k = s < 1e-6 ? 2 : 2 * Math.atan2(s, w) / s; o[i] = x * k; o[i + 1] = y * k; o[i + 2] = z * k; };
-const exp = (o, i, a) => { const x = o[i], y = o[i + 1], z = o[i + 2], t = Math.hypot(x, y, z), k = t < 1e-6 ? .5 : Math.sin(t / 2) / t; return a.set(x * k, y * k, z * k, Math.cos(t / 2)); };
+const log = (a, o, i) => { let { x, y, z, w } = a; if (w < 0) { x = -x; y = -y; z = -z; w = -w; } const s = ipo(x, y, z), k = s < 1e-6 ? 2 : 2 * Math.atan2(s, w) / s; o[i] = x * k; o[i + 1] = y * k; o[i + 2] = z * k; };
+const exp = (o, i, a) => { const x = o[i], y = o[i + 1], z = o[i + 2], t = ipo(x, y, z), k = t < 1e-6 ? .5 : Math.sin(t / 2) / t; return a.set(x * k, y * k, z * k, Math.cos(t / 2)); };
 const BUSTO = /^(spine|neck|Head|clavicle|upperarm|lowerarm|hand)/;
 
 // Una sola clip suona per canale. Al cambio si misura lo scarto fra cio' che si vedeva e la nuova posa, con la sua velocita', e lo si spegne: nessun fotogramma e' la media di due gesti.
@@ -30,12 +31,12 @@ export class Inerzia {
 export class Peso {
   constructor() { this.p = V(); this.v = V(); this.a = V(); this.ry = 0; this.i = [0, 0]; this.iv = [0, 0]; this.m = [0, 0]; this.mv = [0, 0]; this.f = Math.random() * 6; this.on = false; }
   misura(dt, pos, ry) {
-    const { p, v, a } = this, vx = (pos.x - p.x) / dt, vz = (pos.z - p.z) / dt, salto = !this.on || Math.hypot(vx, vz) > 12 || dt > .15, k = 1 - Math.exp(-dt * 22); this.salto = salto; if (salto) { p.copy(pos); v.set(0, 0, 0); a.set(0, 0, 0); this.ry = ry; this.on = true; return this; }
+    const { p, v, a } = this, vx = (pos.x - p.x) / dt, vz = (pos.z - p.z) / dt, salto = !this.on || ipo(vx, vz) > 12 || dt > .15, k = 1 - Math.exp(-dt * 22); this.salto = salto; if (salto) { p.copy(pos); v.set(0, 0, 0); a.set(0, 0, 0); this.ry = ry; this.on = true; return this; }
     const ox = v.x, oz = v.z; v.x += (vx - v.x) * k; v.z += (vz - v.z) * k; a.x = (v.x - ox) / dt; a.z = (v.z - oz) / dt; p.copy(pos); this.w = wrap(ry - this.ry) / dt; this.ry = ry; return this;
   }
   // forza: 0 mentre si e' a terra o legati a un altro corpo
   muovi(dt, turn, forza, braccia, fatica) {
-    const s = Math.sin(this.ry), c = Math.cos(this.ry), { v, a } = this, av = a.x * s + a.z * c, al = a.x * c - a.z * s, vel = Math.hypot(v.x, v.z), w = clamp(this.w ?? 0, -7, 7), T = [clamp(av * .0055, -.12, .13) * forza, clamp(-w * vel * .0075 - al * .004, -.15, .15) * forza];
+    const s = Math.sin(this.ry), c = Math.cos(this.ry), { v, a } = this, av = a.x * s + a.z * c, al = a.x * c - a.z * s, vel = ipo(v.x, v.z), w = clamp(this.w ?? 0, -7, 7), T = [clamp(av * .0055, -.12, .13) * forza, clamp(-w * vel * .0075 - al * .004, -.15, .15) * forza];
     for (let n = Math.max(1, Math.ceil(dt / .017)), h = dt / n; n--;) for (let j = 0; j < 2; j++) { this.iv[j] += (95 * (T[j] - this.i[j]) - 15.5 * this.iv[j]) * h; this.i[j] += this.iv[j] * h; const e = j ? clamp(w * .05 + al * .010, -.22, .22) : clamp(-av * .011, -.22, .22); this.mv[j] += (62 * (e * forza - this.m[j]) - 7.5 * this.mv[j]) * h; this.m[j] = clamp(this.m[j] + this.mv[j] * h, -.24, .24); }
     const [x, z] = this.m, b = braccia; turn('spine_02', 0, -this.i[0] * .25); turn('spine_03', 1, -z * .30); turn('neck_01', 0, -this.i[0] * .35); turn('Head', 0, -this.i[0] * .35); turn('Head', 2, -this.i[1] * .55);
     if (b > .01) for (const l of ['l', 'r']) { turn('upperarm_' + l, 0, -x * .55 * b); turn('upperarm_' + l, 2, z * .30 * b); turn('lowerarm_' + l, 0, -Math.abs(x) * .45 * b); }
