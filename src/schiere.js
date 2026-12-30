@@ -8,7 +8,7 @@ export class Schiere {
   // campata: elenco di [nome, x, y, z] nel suo riferimento, fronte +Z
   campata(stanza, x, z, ry, pezzi, o = {}) {
     const q = new T.Quaternion().setFromAxisAngle(Y, ry), c = Math.cos(ry), s = Math.sin(ry), k = o.k ?? 1, L = [];
-    for (const [n, a, b, d] of pezzi) { if (!pezzo(n)) continue; const M = new T.Matrix4().compose(new T.Vector3(x + a * k * c + d * s, b, z - a * k * s + d * c), q, k == 1 && !o.kz ? U : new T.Vector3(k, 1, o.kz ?? 1)); L.push([n, M]); for (const t of [n, n + '_l']) if (pezzo(t)) (this.tipi[t] ??= { n: 0, m: null }).n++; }
+    for (const [n, a, b, d] of pezzi) { if (!pezzo(n)) continue; this.bag.accendi?.(n, x + a * k * c + d * s, b, z - a * k * s + d * c, ry); const M = new T.Matrix4().compose(new T.Vector3(x + a * k * c + d * s, b, z - a * k * s + d * c), q, k == 1 && !o.kz ? U : new T.Vector3(k, 1, o.kz ?? 1)); L.push([n, M]); for (const t of [n, n + '_l']) if (pezzo(t)) (this.tipi[t] ??= { n: 0, m: null }).n++; }
     const f = o.due ? 0 : .3; let h = 0; for (const [n, , b] of pezzi) for (const m of pezzo(n) ?? []) for (let i = 1; i < m.p.length; i += 3) h = Math.max(h, b + m.p[i]); this.B.push({ x, z, nx: s, nz: c, stanza, L, due: o.due, q: [x + s * f - .55, x + s * f + .55, z + c * f - .55, z + c * f + .55, h] });
   }
   crea() {

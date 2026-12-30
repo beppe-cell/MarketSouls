@@ -47,4 +47,4 @@ export const VARIANTI = {
   g_aria: [[128.5516, 9.0]],
   g_neon: [[137.7116, 3.0]] };
 export const DURATE = {"0": 4.53, "1": 4.82, "2": 3.76, "3": 4.94, "4": 4.87, "5": 3.15, "6": 5.39, "7": 5.35, "8": 3.84, "9": 5.04, "casse": 4.82, "cella": 5.26, "corsie": 3.87, "direzione": 4.09, "freschi": 5.12, "personale": 4.94};
-export const MUSICHE = [];
+export const MUSICHE = {"muzak": 89.85, "vuoto": 209.418, "boss1": 164.208, "boss2": 137.126, "fine": 0, "titolo": 54.692};

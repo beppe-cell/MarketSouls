@@ -1,16 +1,16 @@
 // Superfici fotografate degli ambienti (assets/sup, vedi tools/superfici.py) e pezzi modellati (assets/ambiente.bin, vedi tools/blender/ambiente.py).
 import { scarica, unaVolta, dove, TEL } from './scarica.js'; import { latoSuperficie } from './misure.js';
 import * as T from 'three';
-// lato in metri di una ripetizione, e carattere del materiale
+// lato in metri di una ripetizione, e carattere del materiale; ril = il colore porta il rilievo nella trasparenza. O e' metallo o non lo e' (0 o 1): quello che sta in mezzo lo fanno sporco, ruggine e usura nel programma
 export const SUP = {
-  piastrelle: { m: 3.0, nk: .8 }, cemento: { m: 4.2, nk: 1 }, moquette: { m: 2.4, nk: 1 }, moquette2: { m: 1.3, nk: 1 }, cella: { m: 5.2, nk: 1 }, mandorlata: { m: .9, nk: 1, metal: .6 },
-  intonaco: { m: 3.4, nk: .9 }, lamiera: { m: 3.2, nk: .8, metal: .15 }, solaio: { m: 4.6, nk: .8 }, maiolica: { m: 1.8, nk: .8 }, legnoscuro: { m: 1.9, nk: 1 }, pannello: { m: 2.6, nk: .8, metal: .1 }, controsoffitto: { m: 3.6, nk: 1 },
-  tessuto: { m: .34, nk: .9 }, vernice: { m: 1.15, nk: .7, us: 1 }, acciaio: { m: .7, nk: .6, metal: .85 }, zinco: { m: 1.3, nk: .7, metal: .55 }, legno: { m: .55, nk: 1 }, cartone: { m: .9, nk: 1 }, neve: { m: 1.2, nk: 1 }, ghiaccio: { m: 1.1, nk: .6 }, ruggine: { m: 1.0, nk: 1 },
+  piastrelle: { m: 3.0, nk: .8, ril: 1 }, cemento: { m: 4.2, nk: 1, ril: 1 }, moquette: { m: 2.4, nk: 1 }, moquette2: { m: 1.3, nk: 1 }, cella: { m: 5.2, nk: 1, ril: 1 }, mandorlata: { m: .9, nk: 1, metal: .95, ril: 1 },
+  intonaco: { m: 3.4, nk: .9, ril: 1 }, lamiera: { m: 3.2, nk: .8, ril: 1 }, solaio: { m: 4.6, nk: .8 }, maiolica: { m: 1.8, nk: .8, ril: 1 }, legnoscuro: { m: 1.9, nk: 1, ril: 1 }, pannello: { m: 2.6, nk: .8, ril: 1 }, controsoffitto: { m: 3.6, nk: 1 },
+  tessuto: { m: .34, nk: .9 }, vernice: { m: 1.15, nk: .7, us: 1, ril: 1 }, acciaio: { m: .7, nk: .6, metal: 1 }, zinco: { m: 1.3, nk: .7, metal: .95, ril: 1 }, legno: { m: .55, nk: 1 }, cartone: { m: .9, nk: 1 }, neve: { m: 1.2, nk: 1 }, ghiaccio: { m: 1.1, nk: .6 }, ruggine: { m: 1.0, nk: 1, ril: 1 },
 };
 const img = {};
 async function bitmap(f) { const b = await (await fetch(dove(`sup/${f}.webp`))).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(b, o); const maxPx = latoSuperficie(f, TEL); if (i.width > maxPx) i = await createImageBitmap(b, { ...o, resizeWidth: maxPx, resizeHeight: maxPx, resizeQuality: 'high' }); return i; }
 export async function carica(giro = x => x) { // scarica tutto una volta; sui telefoni le immagini si riducono subito
-  await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', 'ritratti'].map(async f => { const b = await bitmap(f), t = unaVolta(new T.Texture(b), b); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || f == 'ritratti') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; img[f] = t; giro(); }));
+  await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', 'ritratti'].map(async f => { const b = await bitmap(f), t = unaVolta(new T.Texture(b), b); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || f == 'ritratti') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; if (SUP[f.slice(0, -2)]?.ril && f.endsWith('_c')) t.userData.alfa = true; img[f] = t; giro(); }));
 }
 export const tex = f => img[f];
 // ---- pezzi: tutti in un file solo, un blocco di numeri per materiale

@@ -9,9 +9,13 @@
 
 Voci: Kokoro-82M (Apache 2.0). Registrazioni di base, tutte CC0, da opengameart.org: *37 hits/punches*, *8 wet squish/slurp impacts*, *35 wooden cracks/hits/destructions* (Independent.nu), *50 RPG sound effects* (Kenney), *100 CC0 SFX* 1 e 2, *100 CC0 metal and wood SFX*, *80 CC0 RPG SFX*, *80 CC0 creature SFX* (rubberduck), *Different steps* (TinyWorlds).
 
-## Musica: richieste per Suno
+## Musica
 
-Finche' manca il file, il gioco usa un tema sintetizzato. I file vanno in `assets/musica/` con questi nomi; poi si rilancia `tools/suoni.py`.
+I sei brani ci sono, in `assets/musica/`. Per cambiarne uno: `python tools/musica.py nome=file.mp3` taglia i silenzi, cerca i due punti piu' simili per il ciclo, lascia tre secondi di coda, porta il volume a -16 LUFS e aggiorna `MUSICHE` in `src/suoni.js`. Nel gioco il ciclo si chiude sovrapponendo la coda all'inizio (`gira` in `src/audio.js`). Controllo: `node tools/test/musica.cjs [inizio|muzak|vuoto|boss1|boss2|resto|rotti]`.
+
+## Richieste usate per Suno
+
+Se un file manca o non parte, il gioco usa un tema sintetizzato.
 Per tutti: modalita' Custom, **Instrumental acceso**, casella del testo vuota, scaricare MP3. La licenza d'uso commerciale va controllata nel piano Suno in uso.
 
 **muzak.mp3** (corsie, freschi, casse)

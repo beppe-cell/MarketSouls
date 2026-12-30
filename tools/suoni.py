@@ -3,7 +3,7 @@ uso: python tools/suoni.py <cartella dei pacchetti estratti> <cartella delle bat
 Scrive assets/suoni/suoni.mp3 (tutto in fila, una sola richiesta) e src/suoni.js (dove comincia e quanto dura ogni variante).
 Pacchetti, tutti CC0 da opengameart.org: 37-hitspunches, 8-wet-squish-slurp-impacts, 35-wooden-crackshitsdestructions (Independent.nu),
 50-rpg-sound-effects (Kenney), 100-cc0-sfx, 100-cc0-sfx-2, 100-cc0-metal-and-wood-sfx, 80-cc0-rpg-sfx, 80-cc0-creature-sfx (rubberduck), different-steps (TinyWorlds)."""
-import sys, os, glob, json, subprocess, numpy as np, soundfile as sf
+import sys, os, re, glob, json, subprocess, numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample
 SRC, BAT = sys.argv[1:3]; REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SR = 44100; G = np.random.default_rng(1978); FILE = {}
 for p in glob.glob(SRC + '/**/*', recursive=True):
@@ -103,7 +103,7 @@ for n, L in B.items():
         else: x = np.concatenate([x[-int(.05 * SR):], x, x[:int(.05 * SR)]]) # margine: i cicli si tagliano dentro, lontano dai bordi compressi
         d = len(x) / SR; IND[n].append([round(pos + (.05 if n.startswith('g_') else 0), 4), round(d - (.1 if n.startswith('g_') else 0), 4)]); R += [x, np.zeros(int(.06 * SR))]; pos += d + int(.06 * SR) / SR
 Y = np.concatenate(R).astype(np.float32); os.makedirs(REPO + '/assets/suoni', exist_ok=True); W = '/tmp/_suoni.wav' if len(sys.argv) < 4 else sys.argv[3]; sf.write(W, Y, SR); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W, '-c:a', 'libmp3lame', '-b:a', '96k', REPO + '/assets/suoni/suoni.mp3'], check=True)
-A = {os.path.basename(p)[2:-4]: round(sf.info(p).duration, 2) for p in sorted(glob.glob(REPO + '/assets/suoni/a_*.mp3'))}; M = sorted(os.path.basename(p)[:-4] for p in glob.glob(REPO + '/assets/musica/*.mp3'))
+A = {os.path.basename(p)[2:-4]: round(sf.info(p).duration, 2) for p in sorted(glob.glob(REPO + '/assets/suoni/a_*.mp3'))}; M = json.loads(re.search(r'MUSICHE = (.*);', open(REPO + '/src/suoni.js').read())[1]) # le musiche le scrive tools/musica.py
 open(REPO + '/src/suoni.js', 'w').write('// Generato da tools/suoni.py: [inizio, durata] in secondi di ogni variante dentro assets/suoni/suoni.mp3, durata degli annunci, musiche presenti.\nexport const VARIANTI = {\n' + ',\n'.join(f'  {n}: {json.dumps(L)}' for n, L in IND.items()) + ' };\n' + f'export const DURATE = {json.dumps(A)};\nexport const MUSICHE = {json.dumps(M)};\n')
 print(f'{len(B)} banchi, {sum(map(len, B.values()))} varianti, {pos:.0f} s, {os.path.getsize(REPO + "/assets/suoni/suoni.mp3") / 1024:.0f} KB'); 
 for n, L in B.items(): print(f'{n:18s} {len(L)}  picco {max(np.abs(x).max() for x in L):.2f}  durata {min(map(len, L)) / SR:.2f}-{max(map(len, L)) / SR:.2f}')

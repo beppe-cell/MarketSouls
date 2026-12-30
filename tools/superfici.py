@@ -1,5 +1,5 @@
 """Superfici fotografate (CC0) per gli ambienti: scarica, corregge e impacchetta in assets/sup/.
-Ogni superficie diventa due immagini: <nome>_c.webp (colore) e <nome>_n.webp (normale in R e G, ruvidita' in B).
+Ogni superficie diventa due immagini: <nome>_c.webp (colore, e rilievo nella trasparenza) e <nome>_n.webp (normale in R e G, ruvidita' in B).
 Uso: python tools/superfici.py [nomi...]   Gli originali restano in assets/hi/sup (fuori dal repository)."""
 import sys,os,io,zipfile,json,urllib.request,concurrent.futures as cf
 import numpy as np
@@ -57,9 +57,13 @@ def sporco():
     """Maschere in coordinate mondo, uguali per tutti i materiali: R macchie larghe, G colature dall'alto, B graffi e aloni fini, scritte in un'immagine sola."""
     s=1024; a,_,r=fonte('p:concrete_floor_02'); L=lum(arr(a,s)); L=gaussian_filter(L,2,mode='wrap'); L=(L-L.min())/(L.max()-L.min()); M=np.clip(rumore(s,7,1)*.5+rumore(s,22,2)*.3+(1-L)*.45-.12,0,1); M=(M-M.min())/(M.max()-M.min())
     col=rumore(s,1,3,(150,1.6))*.6+rumore(s,1,4,(70,4.5))*.4; col=gr(.50,.86,(col-col.min())/(col.max()-col.min())); _,_,q=fonte('a:Metal050C'); q=arr(q,s,'L'); q=(q-q.min())/(q.max()-q.min()); return np.stack([M,col,q],-1)
+def rilievo(nn):
+    """Altezza ricavata dalle normali (Frankot e Chellappa 1988, si ripete senza giunte), senza le onde larghe. Va nella trasparenza del colore: basso = conca, dove si ferma lo sporco e l'acqua; alto = cresta, dove si consuma."""
+    x,y=nn[...,0]*2-1,nn[...,1]*2-1; z=np.sqrt(np.clip(1-x*x-y*y,.05,1)); p,q=-x/z,y/z; n=len(x); f=np.fft.fftfreq(n)*2*np.pi; u,v=np.meshgrid(f,f); d=u*u+v*v; d[0,0]=1; H=(-1j*u*np.fft.fft2(p)-1j*v*np.fft.fft2(q))/d; H*=1-np.exp(-d*(n/26)**2); h=np.real(np.fft.ifft2(H)); a,b=np.percentile(h,[1.5,98.5]); h=gaussian_filter(np.clip((h-a)/max(1e-6,b-a),0,1),1,mode='wrap'); return .16+.84*np.round(h*8)/8 # la trasparenza WebP e' senza perdita: otto gradini pesano un quinto, e il filtro della scheda grafica li ricuce
+RIL='piastrelle maiolica cemento vernice zinco lamiera intonaco pannello mandorlata legnoscuro ruggine cella'.split()
 def salva(n):
     if n=='sporco': Image.fromarray((sporco()*255).astype(np.uint8)).save(f'{OUT}/sporco.webp',quality=82,method=6); return n,os.path.getsize(f'{OUT}/sporco.webp')
-    c,nn,r=S[n](); im=lambda a:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)); a,b=f'{OUT}/{n}_c.webp',f'{OUT}/{n}_n.webp'; im(c).save(a,quality=80,method=6); im(np.stack([nn[...,0],nn[...,1],r],-1)).save(b,quality=84,method=6,use_sharp_yuv=True); return n,os.path.getsize(a),os.path.getsize(b)
+    c,nn,r=S[n](); im=lambda a:Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)); a,b=f'{OUT}/{n}_c.webp',f'{OUT}/{n}_n.webp'; im(np.dstack([c,rilievo(nn)]) if n in RIL else c).save(a,quality=80,method=6); im(np.stack([nn[...,0],nn[...,1],r],-1)).save(b,quality=84,method=6,use_sharp_yuv=True); return n,os.path.getsize(a),os.path.getsize(b)
 if __name__=='__main__':
     L=sys.argv[1:] or list(S)+['sporco']; tot=0
     with cf.ThreadPoolExecutor(4) as ex:

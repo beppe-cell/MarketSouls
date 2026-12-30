@@ -1,5 +1,5 @@
 // Suoni registrati, a strati, con varianti a rotazione (assets/suoni, montati da tools/suoni.py). Ogni suono nasce in un punto della scena:
-// lato, distanza e muri si calcolano da chi ascolta; annunci e musichetta escono dagli altoparlanti del soffitto. I temi senza un file in assets/musica sono sintetizzati.
+// lato, distanza e muri si calcolano da chi ascolta; annunci e musichetta escono dagli altoparlanti del soffitto. I temi stanno in assets/musica (tools/musica.py); finche' uno manca o non parte, suona quello sintetizzato.
 import { VARIANTI, DURATE, MUSICHE } from './suoni.js';
 let C, finale, out, mus, sfx, fondo, voce, eco, noiseBuf, cur, timer, dati, scarto = 0, brano;
 export const vol = { master: .8, musica: 1 };
@@ -12,13 +12,13 @@ export function unlock() {
   const bus = g => { const n = C.createGain(); n.gain.value = g; n.connect(out); return n; }; sfx = bus(1); mus = bus(0); fondo = bus(1); voce = bus(1);
   eco = [0, 1].map(() => { const c = C.createConvolver(), g = C.createGain(); g.gain.value = 0; c.connect(g); g.connect(out); return { c, g }; }); eco.i = 0; eco.in = C.createGain(); for (const e of eco) eco.in.connect(e.c);
   noiseBuf = C.createBuffer(1, C.sampleRate, C.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  stanza(sala ?? 'corsie', true); carica(); if (cur) { const m = cur; cur = null; music(m); }
+  sblocca(); stanza(sala ?? 'corsie', true); carica(); if (cur) { const m = cur; cur = null; music(m); }
 }
 export function presa() { const d = C.createMediaStreamDestination(); finale.connect(d); return d.stream; } // per la prova: registra quello che esce davvero
 export const stato = () => ({ C, dati, scarto, sala, cur, voci, parla, trombe: trombe(O.x, O.z).slice(0, 3) });
 export function setVol(v) { vol.master = v; if (out) out.gain.value = v; }
 export function setMusica(v) { vol.musica = v; if (mus && cur) mus.gain.setTargetAtTime(livello(), C.currentTime, .05); }
-export function pause(p) { if (!C) return; (p ? C.suspend() : C.resume()).catch(() => {}); if (brano) p ? brano.el.pause() : brano.el.play().catch(() => {}); }
+export function pause(p) { if (!C) return; (p ? C.suspend() : C.resume()).catch(() => {}); if (brano) { p ? brano.el.pause() : brano.el.play().catch(() => {}); if (p) brano.poi?.el.pause(); } }
 const prendi = async u => C.decodeAudioData(await (await fetch(u)).arrayBuffer());
 async function carica() { if (dati || carica.via) return; carica.via = true; try { const b = await prendi('./suoni/suoni.mp3'), x = b.getChannelData(0), n = b.sampleRate * .3 | 0; let i = 0; while (i < n && Math.abs(x[i]) < .25) i++; scarto = i < n ? i / b.sampleRate - .1 : 0; dati = b; cicli(); } catch { carica.via = false; } } // lo scatto a 0,1 s dice quanto silenzio ha aggiunto il decodificatore
 
@@ -65,9 +65,18 @@ function cicli() { for (const l of vive.splice(0)) l.ferma(); vive.push(ciclo('g
 const LV = { muzak: .5, vuoto: .55, boss1: .62, boss2: .62, fine: .7, titolo: .6 }, livello = () => (LV[cur] ?? .5) * vol.musica * (brano ? 1.15 : 1);
 let filo; function altoparlante() { if (filo) return filo; const a = C.createBiquadFilter(), b = C.createBiquadFilter(), g = C.createGain(); a.type = 'highpass'; a.frequency.value = 240; b.type = 'lowpass'; b.frequency.value = 4300; a.connect(b); b.connect(g); g.connect(mus); const e = C.createGain(); e.gain.value = .5; g.connect(e); e.connect(eco.in); return filo = a; } // la musichetta del negozio passa dalle trombe, i temi dei boss no
 let uscita = null;
+// Brani veri: tre lettori creati e sbloccati al primo tocco (Safari lascia suonare fuori da un tocco solo quelli gia' partiti in un tocco), poi riusati. Il ciclo si chiude sovrapponendo la coda del brano al suo inizio: il secondo lettore parte dal principio, cosi' non serve mai saltare dentro il file.
+const lettori = [], MUTO = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='; const CODA = 2.6;
+function sblocca() { if (lettori.length) return; for (let i = 0; i < 3; i++) { const el = new Audio, g = C.createGain(); el.preload = 'auto'; el.src = MUTO; g.gain.value = 0; C.createMediaElementSource(el).connect(g); lettori.push({ el, g, n: 0 }); el.play().catch(() => {}); } }
+let ordine = 0;
+function lettore(m) { const l = lettori.filter(l => l != brano && l != brano?.poi).sort((a, b) => a.n - b.n)[0]; clearTimeout(l.via); l.n = ++ordine; l.m = m; l.poi = null; l.el.pause(); l.g.disconnect(); l.g.connect(m == 'muzak' ? altoparlante() : mus); l.g.gain.cancelScheduledValues(0); l.g.gain.value = 0; l.el.src = `./musica/${m}.mp3`; l.el.load(); return l; }
+function lascia(l, t) { l.g.gain.cancelScheduledValues(C.currentTime); l.g.gain.setTargetAtTime(0, C.currentTime, t); l.via = setTimeout(() => l.el.pause(), t * 6e3); }
+function parti(l, t) { l.g.gain.setTargetAtTime(1, C.currentTime, t); const n = l.n; l.el.play().catch(() => { if (brano == l && l.n == n) brano = null; }); } // se il brano non parte torna il tema sintetizzato; il numero esclude i rifiuti di un uso precedente dello stesso lettore
+function gira() { const l = brano, G = l && MUSICHE[l.m]; if (!G) return; const t = l.el.currentTime; if (!l.poi && t > G - 12) l.poi = lettore(l.m); if (l.poi && t >= G - .05) { const p = l.poi; l.poi = null; brano = p; parti(p, CODA / 9); lascia(l, CODA / 5); } }
+export const statoMusica = () => ({ tema: cur, brano: brano?.m ?? null, t: brano?.el.currentTime ?? 0, giro: MUSICHE[brano?.m] ?? 0, fermo: brano?.el.paused ?? true, lettori: lettori.map(l => [l.m ?? '', l.el.paused, +l.g.gain.value.toFixed(2)]), salta: s => brano && (brano.el.currentTime = s) });
 export function music(m) {
-  if (cur == m) return; cur = m; step = 0; next = 0; if (!C) return; if (!timer) timer = setInterval(sched, 90); if (brano) { const v = brano; brano = null; v.g.gain.setTargetAtTime(0, C.currentTime, .4); setTimeout(() => { v.el.pause(); v.el.src = ''; }, 2200); }
-  uscita = m == 'muzak' ? altoparlante() : mus; if (MUSICHE.includes(m)) { const el = new Audio(`./musica/${m}.mp3`), g = C.createGain(); el.loop = m != 'fine'; C.createMediaElementSource(el).connect(g); g.connect(uscita); g.gain.setTargetAtTime(1, C.currentTime, .5); brano = { el, g }; el.play().catch(() => {}); }
+  if (cur == m) return; cur = m; step = 0; next = 0; if (!C) return; if (!timer) timer = setInterval(sched, 90); if (brano) { const v = brano; brano = null; if (v.poi) v.poi.el.pause(); v.poi = null; lascia(v, .4); }
+  uscita = m == 'muzak' ? altoparlante() : mus; if (m in MUSICHE && lettori.length) { brano = lettore(m); parti(brano, .5); }
   mus.gain.cancelScheduledValues(C.currentTime); mus.gain.setValueAtTime(0, C.currentTime); mus.gain.linearRampToValueAtTime(livello() * (parla ? .22 : 1), C.currentTime + 1.6);
 }
 function tone(f, t0, d, g = .2, type = 'sine', f2, dst = sfx) { const o = C.createOscillator(), a = C.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); a.gain.setValueAtTime(0, t0); a.gain.linearRampToValueAtTime(g, t0 + .006); a.gain.exponentialRampToValueAtTime(.0008, t0 + d); o.connect(a); a.connect(dst); o.start(t0); o.stop(t0 + d + .05); }
@@ -81,6 +90,7 @@ const S = { bpm: { muzak: 92, vuoto: 50, boss1: 126, boss2: 104, fine: 66 } };
 const mt = n => 440 * 2 ** ((n - 69) / 12);
 let step = 0, next = 0;
 function sched() {
+  if (brano) gira();
   if (!C || !cur || brano || !S.bpm[cur] || C.state != 'running') return; if (next < C.currentTime) next = C.currentTime + .05; const d = 60 / S.bpm[cur] / 2;
   while (next < C.currentTime + .35) {
     const t = next, b = step % 16, bar = Math.floor(step / 16) % 4, det = 1 + .012 * Math.sin(step * .21), n = (m, l, g, w = 'triangle') => tone(mt(m) * det, t, l, g, w, 0, uscita);

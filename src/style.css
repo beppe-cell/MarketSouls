@@ -22,7 +22,7 @@ h1, h2, h3 { font-family: var(--t); font-weight: 700; letter-spacing: -.045em; l
 #c { display: block; touch-action: none; }
 #vig { pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(8, 5, 3, .62) 108%); }
 body.atm #vig { display: none; } /* i bordi scuri li fa gia' l'immagine */
-#hurt { pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(150, 18, 8, .75) 110%); }
+#hurt { pointer-events: none; opacity: 0; --da: 0deg; --f: 0; background: linear-gradient(var(--da), rgba(190, 12, 6, calc(.78 * var(--f))), transparent 46%), radial-gradient(ellipse at center, rgba(160, 10, 6, calc(.10 * var(--f))) 0%, transparent 42%, rgba(150, 14, 8, .78) 108%); }
 #pad { display: none; touch-action: none; } .touch.play #pad { display: block; }
 #bars { pointer-events: none; overflow: hidden; } .fermo #bars, .parla #bars { display: none; }
 

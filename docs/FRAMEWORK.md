@@ -108,6 +108,14 @@ Regole imparate:
 - Nelle prove i personaggi lontani non ci sono: `G.tutti()` li chiama tutti, `G.prova.chiama(chi)` ne porta uno.
 - Il pavimento bagnato sta in `BAGNATO` (`src/data.js`), stanza per stanza.
 
+### Materiali, luce propria, nebbia e colpi
+
+- `src/superfici.js`: il rilievo sta nell'alfa del colore (`tools/superfici.py`); sporco, ombra e acqua si raccolgono nelle fughe. I metalli sono metalli pieni o niente.
+- `src/sonde.js`: riflesso d'ambiente per stanza, proiettato sulla scatola della stanza. `ACCESI` e `TUBI` in `src/world.js` dicono che cosa e' acceso: insegne, frigo e schermi colorano la nebbia e il pavimento attorno.
+- `src/atmosfera.js`: la nebbia legge la mappa d'ombra (fasci), diffonde in avanti verso chi guarda la luce e tiene uno strato basso che il protagonista sposta camminando.
+- `CONTATTO` in `src/actors.js`: istante in cui la punta dell'arma passa davanti a chi colpisce. Una clip d'attacco nuova va misurata e aggiunta li', altrimenti il fermo congela l'arma dietro la spalla.
+- `src/fx.js`: scintille, gocce, macchie, scia e taglio. Scossa, lampi rossi e sangue si spengono dal menu di pausa.
+
 ## 3. Cancelli
 
 | Cosa | Limite | Oggi | Strumento |
@@ -119,6 +127,9 @@ Regole imparate:
 | Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | 3,8; eccezioni scritte nello strumento, guardate in foto: Direttore 6,4, scaffalisti 4,6, Wanda 4,5 | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
 | Personaggi veri in posa, a ogni distanza | da guardare | | `tools/test/pose.cjs` (`MIRA=osso,distanza,angolo` da vicino, `LIVELLI=1` solo la versione fitta) |
 | Luce, nebbia e colore prima e dopo | da guardare | | `tools/test/confronto.cjs` |
+| Colpi: fermo, scossa, ritorno in posa, macchie | il fermo dura al massimo 0,17 s e tutto torna a zero | passa | `tools/test/colpi.cjs` (colpo, pesante, subito, guardia, parata) |
+| Musica: avvio al primo tocco, ciclo, pausa, cambi | nessun silenzio al giro | passa | `tools/test/musica.cjs` |
+| Personaggio da vicino, immagini da telefono | da guardare | | `tools/test/vicino.cjs` |
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
