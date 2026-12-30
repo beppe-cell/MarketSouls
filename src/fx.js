@@ -62,7 +62,7 @@ const RINGF = LINEARE + `varying vec2 v; uniform vec3 c; uniform float k, w; voi
 
 export class FX {
   constructor(scene) {
-    this.scene = scene; this.pc = cloud(MAXP, scene); this.gc = cloud(MAXG, scene); this.ps = Array.from({ length: MAXP }, () => ({ life: 0 })); this.i = 0; this.gn = 0; this.rings = []; this.shots = []; this.pools = []; this.trails = []; this.wisps = []; this.mac = macchie(scene); this.ver = versati(scene); this.opt = {};
+    this.scene = scene; this.pc = cloud(MAXP, scene); this.gc = cloud(MAXG, scene); this.ps = Array.from({ length: MAXP }, () => ({ life: 0 })); this.i = 0; this.gn = 0; this.rings = []; this.shots = []; this.pools = []; this.trails = []; this.wisps = []; this.mac = macchie(scene); this.ver = versati(scene); this.lp = { p: new T.Vector3, c: new T.Color, w: 0, t: 0, d: 1 }; this.opt = {};
     this.tmp = new T.Vector3; this.col = new T.Color; const G = this.geo = {};
     const mat = (o, k) => lit(new T.MeshStandardMaterial(o));
     G.moneta = [new T.CylinderGeometry(.075, .075, .016, 18).rotateX(Math.PI / 2), mat({ color: '#d8b45a', metalness: .9, roughness: .3, emissive: '#6a4a10' })];
@@ -93,7 +93,11 @@ export class FX {
   // Segno del taglio: una lama di luce sul punto colpito, lungo il movimento dell'arma
   taglio(p, v, k = 0, c = '#ff8a5c') { const l = Math.hypot(v.x, v.y, v.z) || 1, q = this.ps[this.i = (this.i + 1) % MAXP]; this.col.set(c); Object.assign(q, { x: p.x, y: p.y, z: p.z, vx: v.x / l, vy: v.y / l, vz: v.z / l, g: 0, drag: 0, life: .11, max: .11, size: 1.0 + .35 * k, grow: .25, k: 6, r: this.col.r, gg: this.col.g, b: this.col.b, a: 1, rot: 0, sp: 0, fr: true }); }
   // Metallo contro metallo: lampo, strisce che rimbalzano a terra
-  sparks(p, n = 10, c = '#ffb14e', dx = 0, dz = 0) { this.burst(p, n, { k: 3, c: [c, '#ffd48a', '#ff8a30'], v: 2.6, up: 3.2, dx: dx * 3.4, dz: dz * 3.4, size: .030, g: 9.8, drag: .6, life: .62, spread: .03 }); const q = this.ps[this.i = (this.i + 1) % MAXP]; this.col.set(c); Object.assign(q, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, life: .09, max: .09, size: .35 + Math.min(.8, n * .03), grow: .4, k: 4, r: this.col.r, gg: this.col.g, b: this.col.b, a: .9, rot: 0, sp: 0, fr: true }); }
+  sparks(p, n = 10, c = '#ffb14e', dx = 0, dz = 0) { this.lampo(p, c, Math.min(4.4, 1.8 + n * .10), .13 + n * .004); if (n > 9) this.burst(p, n * .45 | 0, { k: 3, c: ['#ffe2a8', c], v: 3.4, up: 4.2, dx: dx * 7, dz: dz * 7, size: .022, g: 9.8, drag: .25, life: 1.05, spread: .02 }); /* poche, lunghe, che attraversano lo schermo e rimbalzano */ this.burst(p, n, { k: 3, c: [c, '#ffd48a', '#ff8a30'], v: 2.6, up: 3.2, dx: dx * 3.4, dz: dz * 3.4, size: .030, g: 9.8, drag: .6, life: .62, spread: .03 }); const q = this.ps[this.i = (this.i + 1) % MAXP]; this.col.set(c); Object.assign(q, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, life: .09, max: .09, size: .35 + Math.min(.8, n * .03), grow: .4, k: 4, r: this.col.r, gg: this.col.g, b: this.col.b, a: .9, rot: 0, sp: 0, fr: true }); }
+  // Luce vera dell'urto: una lampada di pochi istanti che accende corpi, pavimento e scaffali vicini (usa la lampada della timbratrice, nessun conto in piu')
+  lampo(p, c = '#ffb060', w = 5, d = .16) { if (this.opt.lampi === false) w *= .35; const l = this.lp; if (l.t > 0 && l.w * (l.t / l.d) > w) return; l.p.set(p.x, p.y, p.z); l.c.set(c); l.w = w; l.t = l.d = d; }
+  // Polvere che resta: si alza bassa, si allarga e cala in un secondo e mezzo, spinta dalla parte del colpo
+  polvere(p, dx = 0, dz = 0, n = 6, s = 1) { this.burst({ x: p.x, y: .10, z: p.z }, n, { k: 0, c: ['#8d8574', '#a39a86'], v: 1.1 * s, up: .38, dx: dx * 1.4, dz: dz * 1.4, size: .30 * s, grow: .85, g: -.05, drag: 2.6, life: 1.7, a: .17, spread: .22 }); }
   dust(p, n = 5, s = 1) { this.burst({ x: p.x, y: .08, z: p.z }, n, { k: 0, c: '#8d8574', v: .9 * s, up: .5, size: .34 * s, grow: .9, g: -.1, drag: 2, life: .7, a: .24, spread: .16 }); }
   glow(p, c, size, a = 1) { const n = this.gn; if (n >= MAXG) return; this.gn++; const g = this.gc; this.col.set(c); g.p.set([p.x, p.y, p.z], n * 3); g.c.set([this.col.r, this.col.g, this.col.b, a], n * 4); g.d.set([size, 4, 0, 0], n * 4); }
   soul(p, ore) { const n = Math.min(12, 3 + ore / 40 | 0); for (let i = 0; i < n; i++) this.wisps.push({ p: new T.Vector3(p.x + rnd(-.3, .3), 1 + rnd(-.5, .6), p.z + rnd(-.3, .3)), v: new T.Vector3(rnd(-2, 2), rnd(.6, 3), rnd(-2, 2)), t: -rnd(.3, .8) }); }
@@ -112,7 +116,7 @@ export class FX {
   campioni() { const L = Object.values(this.geo).map(([g, m]) => { const e = new T.Mesh(g, m); e.castShadow = true; return e; }), t = this.trail('#fff'); this.trails = this.trails.filter(x => x !== t); t.m.visible = true; const da = this.shots.length; this.ring({ x: 0, z: 0 }, 1, 'timbro', 0); this.pool(0, 0); for (const q of [this.rings.pop().m, this.pools.pop().m, t.m]) { this.scene.remove(q); L.push(q); } return L; }
   clear() { for (const s of this.shots) this.scene.remove(s.e); for (const r of this.rings) this.scene.remove(r.m); for (const p of this.pools) this.scene.remove(p.m); this.shots = []; this.rings = []; this.pools = []; this.wisps = []; for (let i = 0; i < MACCHIE; i++) this.mac.B.setY(i, -999); this.mac.B.needsUpdate = true; }
   // vd: tempo delle particelle. Nel fermo del colpo i corpi si bloccano, sangue e scintille continuano a volare piano
-  update(dt, G, vd = dt) {
+  update(dt, G, vd = dt) { this.lp.t = Math.max(0, this.lp.t - Math.max(vd, dt));
     this.mac.m.uniforms.t.value += dt; this.ver.m.uniforms.t.value += dt;
     const pl = G.player, S = G.pxScale; this.pc.m.uniforms.uS.value = this.gc.m.uniforms.uS.value = S;
     for (let i = this.rings.length; i--;) { const r = this.rings[i]; r.r += r.v * dt; r.m.material.uniforms.k.value = r.r / r.R; r.m.material.uniforms.w.value = Math.min(.5, .9 / r.R); const d = Math.hypot(pl.pos.x - r.m.position.x, pl.pos.z - r.m.position.z); if (!r.hit && r.dmg && Math.abs(d - r.r) < .5) { r.hit = true; pl.damage(r.dmg, r.m.position, { by: r.from, wave: true }); } if (r.r >= r.R) { this.scene.remove(r.m); r.m.material.dispose(); this.rings.splice(i, 1); } }

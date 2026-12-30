@@ -116,6 +116,14 @@ Regole imparate:
 - `CONTATTO` in `src/actors.js`: istante in cui la punta dell'arma passa davanti a chi colpisce. Una clip d'attacco nuova va misurata e aggiunta li', altrimenti il fermo congela l'arma dietro la spalla.
 - `src/fx.js`: scintille, gocce, macchie, scia e taglio. Scossa, lampi rossi e sangue si spengono dal menu di pausa.
 
+### Impatti, merce e arene
+
+- Ogni colpo accende la scena per pochi istanti (`FX.lampo`): usa la lampada della timbratrice, quindi non costa altre luci. Con l'opzione dei lampi ridotti vale un terzo.
+- Durante un colpo critico la luce attorno cala (`G.buio` in `tone()`), così restano leggibili i due corpi.
+- Merce che cade: `src/merce.js`. I prodotti sciolti `s_<famiglia>_<i>` si fanno in `tools/blender/merce.py`; cosa contengono (colore, larghezza della pozza, vetro, plastica o polvere) sta nella tabella `DENTRO`. Al massimo 64 pezzi e 26 pozze insieme, i più vecchi si riusano.
+- Un'arena nuova: stanza in `ROOMS`, porta con lo stesso nome, boss in `ARENA` (`src/main.js`), arredo solo ai bordi in `src/arene.js`. Poi `node tools/test/arene.cjs`.
+- Dopo aver toccato le corsie o la merce: `node tools/test/corsie.cjs`.
+
 ## 3. Cancelli
 
 | Cosa | Limite | Oggi | Strumento |
@@ -168,7 +176,8 @@ Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e
 
 ### Fase 2. Alfa: tutto dentro
 - [ ] Cassiera, Ivo, Ornella, Righetti, Direttore, Samira, Gino.
-- [ ] Baia di carico, fossa del compattatore, mensa, tetto, parcheggio ([mappa](MAPPA.md)).
+- [x] Arene per i sei scontri principali: laboratorio, baia di carico, serra, casse, personale, direzione.
+- [ ] Fossa del compattatore, mensa, tetto, parcheggio ([mappa](MAPPA.md)).
 - [ ] Viaggio rapido solo dopo il badge di Ornella.
 - [ ] `CONTROFIGURE` vuoto, vecchi modelli eliminati.
 - [x] Animazioni proprie per colpo alle spalle e contrattacco dopo la parata perfetta: clip in `tools/clip_critiche.py` (rilanciarlo dopo `clip_stanche.py`), regole e tempi in `src/critici.js`, distanze di contatto in `src/contatti.js`, misurate e fotografate da `tools/test/critici.cjs`. Un nemico nuovo va misurato: `misura <nome> scrivi`.

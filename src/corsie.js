@@ -9,16 +9,19 @@
 import * as T from 'three';
 import { ROOMS, SCALE } from './data.js';
 import { ostruisci, blocked, accesi, penombre } from './world.js';
-import * as A from './audio.js';
+import * as A from './audio.js'; import { ombraLieve } from './lod.js';
 const PI = Math.PI, H = PI / 2, V = new T.Vector3, V2 = new T.Vector3, Q = new T.Quaternion, Q2 = new T.Quaternion, S1 = new T.Vector3(1, 1, 1), M0 = new T.Matrix4;
 export const FILA = [[-3.5, 14.6], [-3.45, 16.0], [-3.6, 17.5], [-3.4, 19.0], [-3.55, 20.5]]; // dal primo all'ultimo
 export function corsie(w) {
-  const { root, bag, put, pz, block, fix, q, sg, sign, rnd, rr, bx, moti, campata, ombre, lampada, gondola, adesivo } = w, k = 'corsie';
+  const { root, bag, put, pz: pz_, block, fix, q, sg, sign, rnd, rr, bx, moti, campata, ombre, lampada, gondola, adesivo } = w, k = 'corsie';
+  // ogni angolo chiuso ha le sue maglie: chi non lo vede non lo disegna
+  const angolo = (x, z) => x < -21.3 && z > 11 ? 'zero' : x > 14.3 && z > 11.5 ? 'bivacco' : x < -14 && z < -8 ? 'lumi' : null, pz = (n, x, y, z, ry, o) => { const a = angolo(x, z); return pz_(n, x, y, z, ry, a ? { ...o, k: a } : o); };
   // ---- roba che crolla: tante copie dello stesso pezzo, ognuna con la sua caduta
   class Mucchio {
     constructor(nome, posti, r, h, ing) { // posti: [x, y, z, ry]; r raggio, h altezza del pezzo; ing: scatola in cui si puo' vedere anche dopo la caduta
-      const B = new bag.constructor, R = new T.Group; B.pezzo(nome, 0, 0, 0); B.fondi(R, bag.M, () => true); this.r = r; this.h = h; this.O = posti.map(([x, y, z, ry]) => ({ x, y, z, ry })); this.I = []; const b = new T.Box3(new T.Vector3(ing[0], 0, ing[2]), new T.Vector3(ing[1], 2.6, ing[3]));
-      R.traverse(m => { if (!m.isMesh) return; const i = new T.InstancedMesh(m.geometry, m.material, posti.length); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.boundingBox = b; i.boundingSphere = b.getBoundingSphere(new T.Sphere); i.userData.stanza = k; root.add(i); this.I.push(i); }); this.L = this.O.map(o => ({ p: new T.Vector3, q: new T.Quaternion, v: new T.Vector3, w: new T.Vector3 })); this.intero();
+      const B = new bag.constructor, R = new T.Group; B.pezzo(nome, 0, 0, 0); B.fondi(R, bag.M, () => true); this.r = r; this.h = h; this.O = posti.map(([x, y, z, ry]) => ({ x, y, z, ry })); this.I = []; if (posti.length > 60) R.traverse(m => { if (!m.isMesh) return; /* tanti pezzi: l'ombra la fa un cilindro a dieci lati, in coda agli indici */ const g = m.geometry, c = new T.CylinderGeometry(r * .98, r * .98, h, 10, 1).translate(0, h / 2, 0), n = g.attributes.position.count, t = g.index.count, N = c.attributes.position.count; for (const a in g.attributes) { const A0 = g.attributes[a], F = new A0.array.constructor(A0.array.length + N * A0.itemSize); F.set(A0.array); if (a == 'position') F.set(c.attributes.position.array, A0.array.length); g.setAttribute(a, new T.BufferAttribute(F, A0.itemSize, A0.normalized)); } g.setIndex([...g.index.array, ...[...c.index.array].map(i => i + n)]); g.setDrawRange(0, t); g.userData.ombra = [t, c.index.count]; });
+      const b = new T.Box3(new T.Vector3(ing[0], 0, ing[2]), new T.Vector3(ing[1], 2.6, ing[3]));
+      R.traverse(m => { if (!m.isMesh) return; const i = new T.InstancedMesh(m.geometry, m.material, posti.length); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; if (m.geometry.userData.ombra) ombraLieve(i); i.boundingBox = b; i.boundingSphere = b.getBoundingSphere(new T.Sphere); i.userData.stanza = k; root.add(i); this.I.push(i); }); this.L = this.O.map(o => ({ p: new T.Vector3, q: new T.Quaternion, v: new T.Vector3, w: new T.Vector3 })); this.intero();
     }
     intero() { this.vivo = false; this.rotto = false; this.L.forEach((l, i) => { const o = this.O[i]; l.p.set(o.x, o.y + this.h / 2, o.z); l.q.setFromAxisAngle(V.set(0, 1, 0), o.ry); l.fermo = false; }); this.scrivi(); }
     scrivi() { this.L.forEach((l, i) => { V.set(0, -this.h / 2, 0).applyQuaternion(l.q).add(l.p); M0.compose(V, l.q, S1); for (const m of this.I) m.setMatrixAt(i, M0); }); for (const m of this.I) m.instanceMatrix.needsUpdate = true; }
@@ -110,7 +113,7 @@ export function corsie(w) {
   const api = { muri: muri_, fila, sveglia, abbatti,
     azzera(G) { fila.sveglia = false; fila.numero = false; if (!st.piramide) { st.piramide = true; ostruisci([-1.1, 1.1, 7.4, 9.6], 1); piramide.intero(); } const S = G.S; for (const f of finti) { const a = !!S.doors[f.id]; ostruisci(f.chiuso, a ? 0 : 2); ostruisci(f.giu.r, a ? 0 : 2); if (a) ostruisci(f.aperto, 2); f.t = a ? 1 : 0; } st.barr = S.doors.barricata ? 1 : 0; ostruisci([16.8, 18.2, 11.65, 12.15], st.barr ? 0 : 2); for (const m of muri) if (S.doors[m.id]) { if (!m.m.rotto) m.m.subito(); ostruisci(m.r, 0); } else if (m.m.rotto) { m.m.via = false; for (const i of m.m.I) i.visible = true; m.m.intero(); ostruisci(m.r, 2); } },
     finti, attraversa: (G, i, giu) => attraversa(G, finti[i], giu), // per le prove
-    usi(add, G) { const S = G.S, p = G.player.pos; if (!fila.numero && !fila.sveglia && inFila(G)) add(-5.7, 23, 1.5, 'Prendi il numero', () => { fila.numero = true; A.play('bip', { x: -5.7, z: 23 }); G.ui.say_('Numero 52. Davanti a te cinque persone, dal 1998. Con il numero in mano nessuno protesta.', 5200); });
+    usi(add, G) { const S = G.S, p = G.player.pos; if (!fila.numero && !fila.sveglia && inFila(G)) add(-5.7, 23, 1.5, 'Prendi il numero', () => { fila.numero = true; A.play('dindon', { x: -5.7, z: 23 }); G.ui.say_('Numero 52. Davanti a te cinque persone, dal 1998. Con il numero in mano nessuno protesta.', 5200); });
       if (!S.doors.barricata) add(17.5, 11.9, 1.6, p.z > 11.9 ? 'Sposta la barricata' : 'Barricata', () => { if (p.z < 11.9) { A.play('no'); return G.ui.flash('Si apre dall’altro lato'); } S.doors.barricata = 1; ostruisci([16.8, 18.2, 11.65, 12.15], 0); A.play('serranda', { x: 17.5, z: 11.9 }); G.ui.flash('Scorciatoia aperta'); const q_ = G.player; q_.useT = .6; q_.set('use', 'Interact', { r: 1.6 }); G.save(); });
       if (st.piramide) add(0, 8.5, 2.1, 'Prendi una lattina', () => { G.ui.flash('Una sola. Quella sbagliata.'); abbatti(G, { x: p.x * 2 - 0, z: p.z * 2 - 8.5 }); }); } };
   ostruisci([-1.1, 1.1, 7.4, 9.6], 1); block(-1.1, 1.1, 7.4, 9.6, 1); for (const m of muri) block(...m.r, 2); block(16.8, 18.2, 11.65, 12.15, 2); for (const f of finti) block(...f.chiuso, 2);

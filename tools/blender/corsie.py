@@ -28,7 +28,7 @@ def base_piramide():
 def abete(): 
     g=np.random.RandomState(78); P=[]
     for i in range(11):
-        y=.42+i*.165; R=.70*(1-i/11.6); n=15-i//2
+        y=.42+i*.165; R=.70*(1-i/11.6); n=13-i//2
         for j in range(n): a=6.283*(j+.5*(i%2))/n+g.normal(0,.05); P.append((a,y+g.normal(0,.012),R*g.uniform(.90,1.06)))
     return P
 @pezzo
@@ -39,7 +39,7 @@ def albero_natale():
         c,s=math.cos(a),math.sin(a); Q=[(R*t*c,y-.30*R*t*t+.02*math.sin(t*5),R*t*s) for t in(0,.35,.7,1.)]; A(fil(Q,[.006,.006,.005,.003],4),'vernice','#2f4029',1.5)
         for w in(-1,1):
             def foglia(u,v,w=w): t=.10+.90*u; b=np.array([R*t*c,y-.30*R*t*t,R*t*s]); l=(.125*(1-.45*t))*v; return tuple(b+np.array([-s*w*l,.30*l*(1 if v<1 else .2)-.25*l*l*8,c*w*l])+np.array([c,0,s])*l*.55)
-            F[g.randint(2)].append(fog(foglia,7,2,0,80)); 
+            F[g.randint(2)].append(fog(foglia,4,2,0,80)); 
     A([m for m in F[0]]+[Me(m.v,m.t[:,[0,2,1]],None,m.uv[:,[0,2,1]] if m.uv is not None else None,80) for m in F[0]],'vernice','#3c5a36',1.5,0); A([m for m in F[1]]+[Me(m.v,m.t[:,[0,2,1]],None,m.uv[:,[0,2,1]] if m.uv is not None else None,80) for m in F[1]],'vernice','#4d6b40',1.5,0)
     B=[[],[],[]]
     for i,(a,y,R) in enumerate(abete()):
