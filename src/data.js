@@ -52,6 +52,9 @@ export const NOTES = {
   n5: ['Contratto di Bonifazi, pag. 41', '«…e l’esercizio non chiuderà finché un Direttore lo dirige. In caso di vacanza della carica, il primo che firma subentra.» La penna è legata al foglio con una catenella.'],
   n7: ['Fascicolo 0417', '«{nome}. Carotaggio motivazionale: negativo. Ferie richieste: 1. Ferie concesse: vedi allegato. L’allegato non esiste. Si consiglia di far sorridere il soggetto.» — Dott. F. Righetti'],
   n8: ['Registro della cella', '«−18,0. −18,4. −19,1. Ore 19:55: −19,55. Il pulsante UOMO IN CELLA suona in Direzione. In Direzione hanno abbassato il volume. Ho contato le mezzene: sono sempre una in più.» — turno del 17/4/98'],
+  n9: ['Quaderno di Renato', '«Giorno 212. Nessuno cerca dove c’è cartone. Ho messo le ruote alla barricata: da dentro si sposta con un dito, da fuori neanche in quattro. Giorno 213. Mi hanno chiamato all’altoparlante. Per nome. Giorno 214. Era la mia voce.» — R., n. 0398'],
+  n11: ['Cartello sulla serranda', '«Chiuso per ferie. Dal 12 al 26 agosto 1979.» Sotto, un foglio della Direzione: «Errore irripetibile. Il piano va murato. Costruire il nuovo negozio sopra, senza interrompere le vendite.»'],
+  n10: ['Volantino di Natale 1978', '«Chi compra oggi ritrova tutto domani.» Sotto, a penna: «La corsia non si smonta. Il Direttore dice che finché è Natale non è ancora finito l’anno, e se non finisce l’anno non si paga la tredicesima.»'],
   n6: ['Tessera fedeltà di Gino', 'Bollini raccolti: 11.204. Bollini necessari: 11.205.'],
 };
 export const TALK = {
@@ -142,7 +145,8 @@ export const ROOMS = {
   // Arene dei mini boss: una stanza ciascuna, vuota al centro, con la sagoma piu' alta ai bordi e una luce sola che comanda (sole = da dove viene, forza = quanto)
   laboratorio: { r: [27, 46, -29, -11], tinta: { ombre: '#8a8c9c', luci: '#ffeedd', sat: .98, con: .52, aria: 1.3 }, name: 'Laboratorio Carni', sub: 'Lavarsi le mani. Prima e dopo.', fog: '#23181a', sky: '#c9cfd6', hi: 1.05, gnd: '#7a5a56', key: '#ffe9d6', floor: 'piastrelle', wall: 'maiolica', nebbia: .034, sole: [-5.5, 8, -5], forza: 1.6, faro: { p: [36.5, 3.2, -28.4], c: '#ff2412', w: 7 } },
   baia: { r: [-41, -15, 42, 62], tinta: { ombre: '#7f90a8', luci: '#ffe2b4', sat: .92, con: .54, aria: 1.5 }, name: 'Baia di Carico', sub: 'Le consegne arrivano. Gli autisti no.', fog: '#141b24', sky: '#8fa3ba', hi: .95, gnd: '#5a5148', key: '#ffc98c', floor: 'cemento', wall: 'lamiera', nebbia: .032, sole: [4.5, 7.5, 7], forza: 1.6, faro: { p: [-28, 3.6, 61], c: '#ff8a1c', w: 7 } },
-  serra: { r: [47, 67, 6, 26], tinta: { ombre: '#7894b8', luci: '#eaf6ff', sat: .90, con: .52, aria: 1.5 }, name: 'Serra Stagionale', sub: 'Tutto a metà prezzo. Tutto morto.', fog: '#101c26', sky: '#86a6c4', hi: .80, gnd: '#3f5148', key: '#bcd8ff', floor: 'cemento', wall: 'fuori', ceil: 'fuori', nebbia: .030, sole: [7, 8, -4.5], forza: 1.9 },
+  serra: { r: [47, 67, 6, 26], tinta: { ombre: '#7894b8', luci: '#eaf6ff', sat: .90, con: .52, aria: 1.5 }, name: 'Serra Stagionale', sub: 'Tutto a metà prezzo. Tutto morto.', fog: '#101c26', sky: '#86a6c4', hi: 1.15, gnd: '#4d6456', key: '#bcd8ff', floor: 'cemento', wall: 'fuori', ceil: 'fuori', nebbia: .030, sole: [7, 8, -4.5], forza: 2.3 },
+  sotto: { r: [19, 63, 48.5, 62], quota: 3.1, tinta: { ombre: '#7d8a80', luci: '#ffe6bc', sat: .92, con: .54, aria: 1.6 }, name: 'Sottocosto', sub: 'Piano meno uno. Quello che c’era prima.', fog: '#1a1c16', sky: '#b9b48e', hi: .95, gnd: '#5a5442', key: '#ffcf94', floor: 'cemento', wall: 'maiolica', nebbia: .046, sole: [3.2, 10, 4.2], forza: .9 },
 };
 // varchi: rettangolo scavato e, se serve, cosa lo chiude
 export const DOORS = [
@@ -165,18 +169,28 @@ export const BAGNATO = [
   [-30.5, 31, 3.4], [-30.8, 14, 2.6, .9], [-29.6, -6, 3], [-31, -24, 2.6, .9], [-21, 39, 3], // corridoio: tubi che perdono
   [36.5, 9, 4.2, .85], [30, 21, 3, .8], [40, -4, 3.4, .85], // freschi: condensa dei banchi
   [5, 45, 3, .85], [-8, 38, 3.4], [10, 34, 2.4, .8], [22, 38, 4], [30, 41, 4.5], // magazzino e cella
-  [-31, 58.5, 4.2], [-22, 57.5, 3.2], [-27, 49, 2.6, .85], [53, 11, 3.4], [60, 19.5, 3.8, .9], [36.5, -20, 3.2, .85], // arene: pioggia dai portoni, irrigazione che perde, pavimento lavato
+  [-31, 58.5, 4.2], [-22, 57.5, 3.2], [-27, 49, 2.6, .85], [27, 53, 2.6], [36, 59, 3.4], [46, 60.5, 2.8], [57.5, 57, 3.6], [53, 11, 3.4], [60, 19.5, 3.8, .9], [36.5, -20, 3.2, .85], // arene: pioggia dai portoni, irrigazione che perde, pavimento lavato
   [-7, 9, 2.4, .8], [12, 24, 2.8, .85], [21, -6, 2.4, .8], [-16, -24, 3, .75], // corsie e casse
 ];
 export const CLOCKS = [
   { id: 'c1', p: [0, 52.6], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [44.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-32.2, 4], ry: Math.PI / 2, room: 'Corridoio di Servizio' },
 ];
+// Scaffali finti e scale: giu = vano dietro lo scaffale, su = la stessa scala vista dal piano interrato. d = verso in cui si entra nel vano.
+export const SCALE = [
+  { id: 'fintow', giu: { stanza: 'corsie', r: [-27.5, -26, -5, -3.5], d: [-1, 0], vicini: [-1.38, -2.63, -3.88, 1.38, 2.63] }, su: { r: [17.5, 19, 54.5, 56], d: [-1, 0] } },
+  { id: 'finton', giu: { stanza: 'corsie', r: [-20.75, -19.25, 29, 30.5], d: [0, 1], vicini: [-1.38, -2.63, -3.88, 1.38, 2.63] }, su: { r: [35, 36.5, 47, 48.5], d: [0, -1] } },
+  { id: 'fintoz', giu: { stanza: 'corsie', r: [-27.5, -26, 20.75, 22.25], d: [-1, 0], vicini: [] }, su: { r: [46, 47.5, 62, 63.5], d: [0, 1] } },
+  { id: 'fintom', giu: { stanza: 'magazzino', r: [14, 15.5, 50.25, 51.75], d: [1, 0], vicini: [] }, su: { r: [63, 64.5, 54.5, 56], d: [1, 0] } },
+];
+for (const s of SCALE) for (const [v, su] of [[s.giu, false], [s.su, true]]) DOORS.push({ id: s.id + (su ? '_su' : '_giu'), r: v.r, axis: v.d[0] ? 'z' : 'x', kind: 'scala', wall: 'maiolica' });
+const PIG = Math.PI; // la fila guarda il banco
 export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['pensionato', 6.5, 39, 2], ['vedova', -7, 34, 1],
-  ['pensionato', -3.5, 21, 0], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 17.5, 20, 2], ['scaffalista', 17.5, 6, 0], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3], ['pensionata', -3.6, 16, 0],
+  ['pensionato', -3.5, 14.6, PIG, { fila: 0 }], ['pensionata', -3.45, 16.0, PIG, { fila: 1 }], ['pensionato', -3.6, 17.5, PIG, { fila: 2 }], ['bigodini', -3.4, 19.0, PIG, { fila: 3 }], ['pensionata', -3.55, 20.5, PIG, { fila: 4 }], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 23.6, 17, 2], ['scaffalista', 12.8, 4.6, 3.6], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3],
   ['wanda', 61, 16, -1.57, { mini: true, drop: { pin: 'sciopero', nastro: 1 } }],
   ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
   ['pensionato', 24.4, 34.8, 1.2], ['bigodini', 21.6, 42.3, .5], ['reclamo', 35.2, 42.4, 3.7], ['pensionata', 34.6, 34.8, 2.4], ['scaffalista', 18.8, 33.2, 1.6],
+  ['vedova', 25, 57.5, 1.2], ['cassiera', 35.4, 56.8, 3.1], ['umarell', 46.9, 52.4, 0], ['scaffalista', 44, 60.2, 1.6], ['gattara', 57.4, 54, 3.1], ['pensionato', 59.4, 59, 3.6],
   ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
   ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
   ['ivo', -28, 55, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
@@ -187,6 +201,8 @@ export const LOOT = [
   { id: 'l7', p: [44.5, -8.6], it: { nastro: 1 } }, { id: 'l8', p: [28.4, -8.5], it: { pin: 'pausa' } }, { id: 'l9', p: [28.6, 24.4], it: { nastro: 1 } }, { id: 'l10', p: [24, -29], it: { nastro: 2 } }, { id: 'l11', p: [24.4, -17], it: { caffe: 1 } }, { id: 'l12', p: [-29.2, -29.6], it: { pin: 'tredici' } }, { id: 'l13', p: [-31.8, 39.6], it: { nastro: 2 } }, { id: 'l14', p: [-17, 40], it: { ore: 600 } }, { id: 'l15', p: [-13, 44], it: { pin: 'bollino' }, }, { id: 'l16', p: [-29, 20], it: { caffe: 1 } },
   { id: 'n1', p: [3.2, 47.5], note: 'n1' }, { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [10.6, -12.6], note: 'n3' }, { id: 'n4', p: [12, -29.3], note: 'n4' }, { id: 'n5', p: [-32, -26], note: 'n5' }, { id: 'l17', p: [-56.6, 28.6], it: { nastro: 2 } }, { id: 'l18', p: [-36, 9.4], it: { caffe: 1 } },
   { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'l20', p: [17.2, 43.2], it: { nastro: 2 } }, { id: 'l21', p: [36.4, 32.2], it: { ore: 500 } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
+  { id: 'n11', p: [59.6, 50.6], note: 'n11' }, { id: 'l27', p: [55.2, 49.9], it: { caffe: 1 } }, { id: 'l28', p: [24.6, 60.6], it: { ore: 1200 } }, { id: 'l29', p: [50.8, 50], it: { nastro: 2 } },
+  { id: 'n9', p: [18.4, 20.2], note: 'n9' }, { id: 'l25', p: [15.4, 13.4], it: { nastro: 2 } }, { id: 'n10', p: [-24.4, 16.6], note: 'n10' }, { id: 'l26', p: [-22.4, 21.6], it: { ore: 1000 } },
   { id: 'l22', p: [29, -27.4], it: { ore: 350 } }, { id: 'l23', p: [-38.6, 60.2], it: { nastro: 2 } }, { id: 'l24', p: [64.8, 8.2], it: { ore: 400 } },
   { id: 'n7', p: [-56.8, 10], note: 'n7' }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
 ];

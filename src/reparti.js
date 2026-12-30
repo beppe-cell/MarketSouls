@@ -1,4 +1,5 @@
 // Allestimento dei reparti di vendita e di servizio. Tutto e' montato con i pezzi di tools/blender (ambiente, negozio, deposito, uffici).
+import { corsie as scene } from './corsie.js';
 import * as T from 'three';
 import { ROOMS, DOORS } from './data.js';
 import { Schiere } from './schiere.js';
@@ -22,9 +23,11 @@ export function reparti(w) {
 
   function corsie() {
     const k = 'corsie', [x0, x1, z0, z1] = ROOMS[k].r, C = ['pasta', 'conserve', 'biscotti', 'casa', 'colazione', 'olio', 'latte', 'misto'], X = [-21, -14, -7, 0, 7, 14, 21], N = ['PASTA · RISO · RIMPIANTI', 'CONSERVE E COLLEGHI', 'BISCOTTI SCADUTI NEL ’98', 'CASA · PULIZIA · COSCIENZA', 'COLAZIONE (NON PAUSA)', 'OLIO · ACETO · STRAORDINARI', 'LATTE A LUNGA ATTESA'];
-    X.forEach((x, i) => { gondola(k, x, -9, 6, [C[i], C[i + 1]]); gondola(k, x, 11, 24, [C[i], C[i + 1]], { vuoto: .42 }); const t = sign([[String(i + 1), .42, 190], [N[i], .82, 52, '#e3c98a', 600]], { h: 384 }), cx = i ? x - 3.5 : x - 2.8; for (const z of [8.5, -10.4]) { sg(t, 2.6, .97, cx, 3.45, z, PI, { two: true }); pz('telaio_insegna', cx, 3.45, z); } });
+    // La griglia si rompe dove succede qualcosa: piazza al centro, scaffali crollati, un varco murato di cartoni.
+    const TAGLI = { 0: [[-9, 2.5], [14.5, 24, { vuoto: .42 }]], 14: [[-9, -1.6, { senza: [0] }], [3.1, 6, { senza: [PI] }], [11, 24, { vuoto: .42 }]], 7: [[-9, -6.7, { senza: [0] }], [-2.1, 6, { senza: [PI] }], [11, 24, { vuoto: .42 }]], [-21]: [[-9, 6], [11, 16, { senza: [0], vuoto: .5 }], [18.5, 24, { senza: [PI], vuoto: .5 }]] };
+    X.forEach((x, i) => { for (const [a, b, o] of TAGLI[x] ?? [[-9, 6], [11, 24, { vuoto: .42 }]]) gondola(k, x, a, b, [C[i], C[i + 1]], o); const t = sign([[String(i + 1), .42, 190], [N[i], .82, 52, '#e3c98a', 600]], { h: 384 }), cx = i ? x - 3.5 : x - 2.8; for (const z of [8.5, -10.4]) { sg(t, 2.6, .97, cx, 3.45, z, PI, { two: true }); pz('telaio_insegna', cx, 3.45, z); } });
     // soffitto: travi, luci sopra le corsie, condotti sopra gli scaffali, antincendio, cavi
-    for (let z = z0 + 3; z < z1; z += 6) fila('trave_ret', 2.4, x0, z, x1, z, HGT, 0); for (const cx of [-23.8, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 23.8]) for (let z = z0 + 2.4; z < z1; z += 4.4) lampada(cx, z, 4.05, 0, '#e6ffe9', { k: 1.05, guaste: .2 });
+    for (let z = z0 + 3; z < z1; z += 6) fila('trave_ret', 2.4, x0, z, x1, z, HGT, 0); for (const cx of [-23.8, -17.5, -10.5, -3.5, 3.5, 10.5, 17.5, 23.8]) for (let z = z0 + 2.4; z < z1; z += 4.4) { const buio = cx == -17.5 && z < 7 || cx == -23.8 && z > 11 && z < 24, biv = cx == 17.5 && z > 11 && z < 24; lampada(cx, z, 4.05, 0, '#e6ffe9', { k: biv ? .45 : 1.05, guaste: .2, ...(buio ? { on: false } : {}) }); }
     for (const x of [-14, 14]) { fila('condotto', 2.4, x, z0, x, z1, 4.42, H); for (let z = z0 + 4.5; z < z1 - 2; z += 7) pz('bocchetta', x, 4.42, z, H); } for (const x of [-22.6, -6.2, 8.2, 22.6]) fila('tubo_acqua', 2.4, x, z0, x, z1, 4.62, H); cond('x') ?? fila('canalina', 2.4, x0, 8.5, x1, 8.5, 4.5, 0); fila('canalina', 2.4, x0, -12.2, x1, -12.2, 4.5, 0);
     // pilastri in linea con gli scaffali
     for (const x of [-21, -7, 7, 21]) { pz('colonna', x, 0, 8.5, [0, H, PI, -H][rnd() * 4 | 0], { lieve: 1 }); block(x - .25, x + .25, 8.25, 8.75, 2); ombre.push([.45, 3, .45, x, 8.5]); }
@@ -32,9 +35,9 @@ export function reparti(w) {
     muro(k, 'battiscopa', 2.4, 0); fascia(k, 3.62); for (const [x, z, r] of [[x0, 2, H], [x1, 12, -H], [9, z1, PI], [-20, z0, 0]]) pz('estintore', x + Math.sin(r) * .02, 0, z + Math.cos(r) * .02, r); pz('quadro_elettrico', -13, 0, z1 - .02, PI); pz('specchio', x0 + .1, 3.0, z0 + .1, PI / 4); pz('specchio', x1 - .1, 3.0, z1 - .1, -PI * .75);
     for (const [x, z, r] of [[-3.5, 8.6, .6], [17.5, 8.6, -2.2], [-17.5, 27, 2.4], [10.5, -11.8, 0]]) pz('telecamera', x, 4.75, z, r); for (const [x, z, r] of [[x0, -6, H], [x1, 4, -H], [x0, 20, H], [-6, z1, PI]]) pz('altoparlante', x + Math.sin(r) * .02, 3.1, z + Math.cos(r) * .02, r);
     // a terra: promozioni, cestini, espositori, roba caduta
-    for (const [x, z, r] of [[-3.5, -11.6, .05], [14, 8.5, .12], [-14, 8.5, 1.6], [20.6, -11.9, 0], [-18, 26.9, .2], [7, 27, 1.5]]) { pz('isola', x, 0, z, r); const a = Math.abs(Math.sin(r)) > .7; block(x - (a ? .42 : .62), x + (a ? .42 : .62), z - (a ? .62 : .42), z + (a ? .62 : .42), 1); }
-    for (const [x, z, r] of [[-25.6, -2, H], [-25.6, 15.5, H], [25.6, -9, -H], [3, 28.65, PI], [-11, -13.6, 0]]) { pz('espositore', x, 0, z, r); block(x - .3, x + .3, z - .3, z + .3, 1); } for (const [x, z] of [[4.6, -13.2], [5.2, -13.25], [-25.4, 8.6], [24.9, 26.9]]) { pz('cestini', x, 0, z, rr(-.3, .3)); block(x - .26, x + .26, z - .2, z + .2, 1); }
-    for (const [x, z] of [[-9.6, 7.5], [3.4, 13], [18, 2], [-23.4, -4], [-3.2, 20], [11, -3]]) pz('rovesciati', x, 0, z, rr(0, 6)); for (const [x, z] of [[-3, -12.6], [10, 9.6], [-17.2, 3], [16.4, 20], [2.6, 26.2], [-10.8, 25.4], [24, 9]]) pz('cartacce', x, 0, z, rr(0, 6)); for (const [n, x, z, r] of [['scatola_aperta', -16.4, 12.6, .5], ['scatola_a', 4.7, 1.6, .2], ['scatola_c', 12.2, 22.8, -.3], ['scatola_b', 12.4, 23.4, 1], ['casse_e2', 24.9, 1, 0]]) pz(n, x, 0, z, r);
+    for (const [x, z, r] of [[-3.5, -11.6, .05], [-14, 8.5, 1.6], [20.6, -11.9, 0], [-18, 26.9, .2], [7, 27, 1.5]]) { pz('isola', x, 0, z, r); const a = Math.abs(Math.sin(r)) > .7; block(x - (a ? .42 : .62), x + (a ? .42 : .62), z - (a ? .62 : .42), z + (a ? .62 : .42), 1); }
+    for (const [x, z, r] of [[25.6, -9, -H], [3, 28.65, PI], [-11, -13.6, 0]]) { pz('espositore', x, 0, z, r); block(x - .3, x + .3, z - .3, z + .3, 1); } for (const [x, z] of [[4.6, -13.2], [5.2, -13.25], [-25.4, 8.6], [24.9, 26.9]]) { pz('cestini', x, 0, z, rr(-.3, .3)); block(x - .26, x + .26, z - .2, z + .2, 1); }
+    for (const [x, z] of [[-9.6, 7.5], [3.4, 13], [-23.4, -4], [-3.2, 20], [11, -3]]) pz('rovesciati', x, 0, z, rr(0, 6)); for (const [x, z] of [[-3, -12.6], [10, 9.6], [-17.2, 3], [16.4, 20], [2.6, 26.2], [-10.8, 25.4], [24, 9]]) pz('cartacce', x, 0, z, rr(0, 6)); for (const [n, x, z, r] of [['scatola_aperta', -16.4, 12.6, .5], ['scatola_a', 4.7, 1.6, .2], ['scatola_c', 9.2, 22.8, -.3], ['scatola_b', 9.4, 23.4, 1], ['casse_e2', 24.9, 1, 0]]) pz(n, x, 0, z, r);
     bancale(-12.6, 27.7, .1, 'bancale_scatole'); bancale(-25.2, 25.4, 1.62, 'bancale_scatole'); bancale(24.4, -11.2, .05, 'pallet');
   }
   const bancale = (x, z, r, n) => { pz(n, x, 0, z, r); const a = Math.abs(Math.sin(r)) > .7; block(x - (a ? .45 : .65), x + (a ? .45 : .65), z - (a ? .65 : .45), z + (a ? .65 : .45), n == 'pallet' ? 1 : 2); };
@@ -124,8 +127,8 @@ export function reparti(w) {
     for (const x of [-57, -48, -39]) for (const z of [-22, -12]) { pz('lampadario', x, HGT - .30, z, rr(0, 1)); for (const [a, b, q_] of [[0, 0, 1.1], [2.6, 0, .6], [-2.6, 0, .6], [0, 2.6, .6], [0, -2.6, .6]]) fix.push({ x: x + a, z: z + b, lx: 0, on: true, col: '#ffbe7a', k: q_, muta: a || b ? 1 : 0, fl: !a && !b && rnd() < .2 }); }
     pz('estintore', x1 - .06, 0, -9.4, -H);
   }
-  corsie(); casse(); freschi(); magazzino(); corridoio(); personale(); direzione();
+  corsie(); S.scene = scene({ ...w, moti: w.moti, campata, ombre, lampada, gondola }); casse(); freschi(); magazzino(); corridoio(); personale(); direzione();
   S.crea();
   { const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), I = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), m, ombre.length), M = new T.Matrix4; ombre.forEach(([a, b, c, x, z], i) => I.setMatrixAt(i, M.compose(new T.Vector3(x, b / 2, z), new T.Quaternion(), new T.Vector3(a, b, c)))); I.castShadow = true; I.frustumCulled = false; I.userData.stanza = ''; root.add(I); }
-  S.pannelli = ombre.filter(o => o[1] == 2.1).map(([w, , d, x, z]) => [w, 2.12, d, x, z]); /* gli schienali degli scaffali: gli unici abbastanza alti e pieni da coprire */ return S;
+  S.pannelli = ombre.filter(o => o[1] == 2.1).map(([w, , d, x, z]) => [w, 2.12, d, x, z]); /* gli schienali degli scaffali: gli unici abbastanza alti e pieni da coprire */ S.pannelli.push(...S.scene.muri); return S;
 }

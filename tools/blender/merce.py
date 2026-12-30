@@ -148,7 +148,19 @@ def scatole(lontano,seed=3):
         if not lontano: A(st(['eterna_v','codice','fragile','alto'][g.randint(4)],.13,.09,(x+w/2,h*.45,-.006)),'stampe')
         x+=w+g.uniform(.005,.05)
     return A
+def sciolto(fo,n,w,h,d):
+    """Un prodotto solo, chiuso da ogni lato, con l'origine nel centro: e' quello che cade quando si colpisce lo scaffale."""
+    A=Pezzo(False,fit=9); o=Q(); SCOPERTO[0]=True; L=FORME[fo](n,w,h,d,0,np.random.RandomState(7)); SCOPERTO[0]=False
+    for m,t in L: o.add(m.mv((0,-h/2,0)),t)
+    if fo in('conf','tetra','pacco'):                                             # dietro si ripete la faccia davanti, sotto si chiude
+        x,z=w/2,d/2-(.022 if fo=='pacco' else 0); o.add(faccia([(x,h/2,-d/2),(-x,h/2,-d/2),(-x,-h/2,-d/2),(x,-h/2,-d/2)],n),'#ffffff'); o.add(faccia([(-x,-h/2,z),(x,-h/2,z),(x,-h/2,-d/2),(-x,-h/2,-d/2)]),scura(COL[n][1],.8))
+    elif fo!='busta':
+        r=(w if fo in LARGO else w/2)*.97; c='#8e918f' if fo=='lattina' else VETRO[n][0] if n in VETRO else COL[n][0]; N=12; k=1 if fo in LARGO else d/w
+        if fo!='fardello': o.add(griglia_uv([(0,-h/2,0)]*N+[(r*math.sin(a),-h/2,r*k*math.cos(a)) for a in np.linspace(0,2*np.pi,N)],N,2,None,fuori=(0,0,0)),c)
+    o.metti(A); return A
 def registra(D):
+    for f,T in FILE.items():
+        for j,(fo,n,w,h,d,_) in enumerate(T): D[f's_{f}_{j}']=(lambda q=(fo,n,w,h,d):sciolto(*q))
     i=100
     for n in FILE:
         for v,(vu,re_a) in enumerate(((.10,1.),(.42,2.4))):                       # a: pieno, b: mezzo saccheggiato

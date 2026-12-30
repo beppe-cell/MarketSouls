@@ -15,7 +15,7 @@ export function arene(w) {
   { // ---- laboratorio carni: piastrelle, carne appesa tutt'intorno, scoli che portano al centro
     const k = 'laboratorio', [x0, x1, z0, z1] = ROOMS[k].r, xm = 36.5, zm = -20;
     muro(k, 'battiscopa', 2.4); fila('scolo', 1.2, 30, zm, 43, zm, 0, 0); fila('scolo', 1.2, xm, -26, xm, -14, .001, H); pz('tombino', xm, .004, zm);
-    const file = [[-27.6, 29, 34.6], [-27.6, 38.4, 44.4], [-26.5, 28.6, 33.4], [-26.5, 39.6, 44.6], [-12.4, 28.4, 40]]; for (const [z, a, b] of file) fila('rotaia', 2.4, a, z, b, z, 3.75, 0); mezzene(file);
+    const file = [[-27.6, 29, 34.6], [-27.6, 38.4, 44.4], [-26.5, 28.6, 33.4], [-26.5, 39.6, 44.6], [-12.4, 28.4, 40]]; for (const [z, a, b] of file) fila('rotaia', 2.4, a, z, b, z, 3.75, 0); mezzene(file, k);
     for (const [x, z, r] of [[28, -22.8, H], [28, -18.6, H], [45, -23.4, -H], [45, -17.6, -H]]) posa('banco_taglio', x, z, r, .92, .42, 1);
     posa('segaossa', 28, -15.4, H, .5, .55, 2); posa('ceppo', 45.2, -20.5, 0, .4, .4, 1); posa('carrello_ganci', 45.1, -14.6, H + .1, .55, .45, 2); for (const [x, z] of [[28.1, -25.3], [45.2, -25.6], [45.2, -26.3], [28, -20.7]]) posa('bidone_ossa', x, z, rr(0, 6), .3, .3, 1);
     pz('lavandino', 41, 0, z1 - .01, PI); block(40.6, 41.4, z1 - .5, z1, 1); posa('casse_e2', 27.5, -13.3, H, .3, .4, 2); posa('casse_e2', 27.5, -12.4, H + .1, .3, .4, 1); pz('cassa_e2', 29, 0, -25.6, .7); pz('cassa_e2', 43.8, 0, -12, 1.9);
@@ -46,7 +46,8 @@ export function arene(w) {
   }
 
   { // ---- serra: vetri sulla notte, la luna disegna le capriate per terra, piante morte in piedi
-    const k = 'serra', [x0, x1, z0, z1] = ROOMS[k].r, xm = 57, zm = 16;
+    const k = 'serra', [x0, x1, z0, z1] = ROOMS[k].r, xm = 57, zm = 16; for (const x of [53, 57, 61]) fix.push({ x, z: zm, lx: 0, on: true, col: '#bcd8ff', k: 1.0, muta: 1 }); // il chiarore che entra dai vetri: senza, chi combatte e' una sagoma nera
+
     muro(k, 'serra_parete', 2, 'NSE'); for (const [a, b] of [[z0, 14.5], [17.5, z1]]) lastra('cemento', x0 + .012, HGT / 2, (a + b) / 2, H, b - a, HGT); lastra('cemento', x0 + .012, (HGT + 3.2) / 2, zm, H, 3, HGT - 3.2); fila('tubi_muro', 2.4, x0 + .02, z0, x0 + .02, 14.3, 3.86, H);
     for (let z = z0 + 2; z < z1; z += 2.67) fila('serra_trave', 4, x0, z, x1, z, HGT - .02, 0, { ombra: true }); for (let x = x0 + 1; x < x1; x += 1) put('verde', bx(.045, .05, z1 - z0, x, HGT - .04, zm), { ombra: true, tinta: '#5d6f64' });
     for (const [x, z, r] of [[48.3, 7.4, 0], [65.6, 7.5, 2], [65.6, 24.5, 4], [48.3, 24.6, 1], [65.8, 13, 5], [65.8, 19, 3]]) posa('albero_secco', x, z, r, .44, .44, 1);

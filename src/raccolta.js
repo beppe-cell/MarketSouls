@@ -1,7 +1,7 @@
 // Oggetti da raccogliere: i modelli di tools/blender/raccolta.py appoggiati nel mondo, il luccichio che li fa notare e il gesto con cui si prendono.
 // Da lontano si vede l'alone, da vicino l'oggetto: l'alone si spegne sotto i tre metri. Tutto nasce insieme al mondo, cosi' i programmi si compilano prima del titolo.
 import * as T from 'three'; import { LOOT } from './data.js'; import { light, LINEARE, blocked, collide, ostacoli } from './world.js';
-const FOGLI = { n1: 'appunto', n2: 'volantino', n3: 'dattilo', n4: 'appunto', n5: 'dattilo', n6: 'tessera', n7: 'dattilo', n8: 'dattilo' };
+const FOGLI = { n1: 'appunto', n2: 'volantino', n3: 'dattilo', n4: 'appunto', n5: 'dattilo', n6: 'tessera', n7: 'dattilo', n8: 'dattilo', n9: 'appunto', n10: 'volantino', n11: 'volantino' };
 const TINTE = { ore: '#ffd08a', arma: '#ffd9a4', pin: '#ff9f7c', nastro: '#f2d29c', caffe: '#ffbd84', note: '#efe6cf', drop: '#ff5030' }, VIA = .62, a1 = new T.Vector3, a2 = new T.Vector3, LONTANO = 24;
 const PUNTO = `varying vec3 vN, vV, vW2; void main() { vec4 w = modelMatrix * vec4(position, 1.); vW2 = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // un filo di luce sui contorni e una lama che passa di traverso ogni tre secondi e mezzo

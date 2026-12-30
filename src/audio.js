@@ -41,13 +41,19 @@ const mazzi = {};
 export function pesca(n, tot) { const m = mazzi[n] ??= { L: [], u: -1 }; if (!m.L.length) { m.L = [...Array(tot).keys()]; for (let i = tot; --i > 0;) { const j = Math.random() * (i + 1) | 0; [m.L[i], m.L[j]] = [m.L[j], m.L[i]]; } if (tot > 1 && m.L[tot - 1] == m.u) m.L.unshift(m.L.pop()); } return m.u = m.L.pop(); }
 const FERMI = new Set(['dindon', 'orologio', 'serranda', 'prendi', 'ui', 'no']); let voci = 0; export const sentiti = [];
 export function play(n, p, { g = 1, r = 1, t = 0 } = {}) { // p: punto della scena, niente = addosso al protagonista
-  if (!C || C.state != 'running') return 0; if (NOTE[n]) { NOTE[n](C.currentTime + .001); return 1; } const L = VARIANTI[n]; if (!L || !dati) return 0; if (p && Math.hypot(p.x - O.x, p.z - O.z) > 26 || voci > 26) return 0;
+  if (!C || C.state != 'running') return 0; if (SINTESI[n]) { if (p && Math.hypot(p.x - O.x, p.z - O.z) > 20 || voci > 26) return 0; const L = campione(n), i = pesca(n, L.length), s = C.createBufferSource(), a = C.createGain(), w = posto(p ?? O, sfx, 1); s.buffer = L[i]; s.playbackRate.value = r * (.92 + Math.random() * .16); a.gain.value = g; s.connect(a); a.connect(w.in); voci++; s.onended = () => { voci--; a.disconnect(); w.via(); }; s.start(C.currentTime + t); sentiti.push([n, i]); return s.buffer.duration; } if (NOTE[n]) { NOTE[n](C.currentTime + .001); return 1; } const L = VARIANTI[n]; if (!L || !dati) return 0; if (p && Math.hypot(p.x - O.x, p.z - O.z) > 26 || voci > 26) return 0;
   const i = pesca(n, L.length), [da, d] = L[i], s = C.createBufferSource(), a = C.createGain(), fisso = FERMI.has(n), k = r * (fisso ? 1 : .955 + Math.random() * .09); if (sentiti.push([n, i]) > 200) sentiti.shift(); s.buffer = dati; s.playbackRate.value = k; a.gain.value = g * (fisso ? 1 : .86 + Math.random() * .22); s.connect(a);
   const w = posto(p ?? O, sfx, n == 'ui' ? 0 : 1); a.connect(w.in); voci++; s.onended = () => { voci--; a.disconnect(); w.via(); }; s.start(C.currentTime + t, da + scarto, d + .02); return d / k;
 }
 
 // ---- impianto del soffitto: annunci e musichetta escono dalle tre trombe piu' vicine, ognuna col suo ritardo
 let trombe = () => []; export const impianto = f => { trombe = f; };
+// Vetro che si rompe e liquido che esce: calcolati, non registrati. Vetro = schiocco e una pioggia di parziali acute non armoniche, ognuna un coccio che rimbalza; liquido = rumore filtrato che si chiude piu' qualche bolla.
+const SINTESI = {
+  vetro(x, r) { for (let i = 0; i < r * .05; i++) x[i] += (Math.random() * 2 - 1) * Math.exp(-i / r * 120) * .55; for (let j = 0; j < 46; j++) { const o = Math.random() ** 2.2 * .42 * r | 0, f = 2100 + Math.random() ** 1.5 * 7200, g = (.05 + .16 * Math.random()) * Math.exp(-o / r * 4), k = 28 + Math.random() * 90; for (let i = 0; i < r * .16 && o + i < x.length; i++) x[o + i] += Math.sin(i / r * f * 6.283) * Math.exp(-i / r * k) * g; } },
+  sciabordio(x, r) { let l = 0, h = 0; for (let i = 0; i < x.length; i++) { const t = i / r, w = Math.random() * 2 - 1; l += (w - l) * (.05 + .30 * Math.exp(-t * 9)); h += (l - h) * .02; x[i] = (l - h) * 1.5 * Math.min(1, t * 120) * Math.exp(-t * 6.5); } for (let j = 0; j < 14; j++) { const o = (.04 + Math.random() * .4) * r | 0, f = 320 + Math.random() * 900; for (let i = 0; i < r * .05 && o + i < x.length; i++) x[o + i] += Math.sin(i / r * f * (1 + i / r * 7) * 6.283) * Math.exp(-i / r * 70) * .13; } },
+}, calcolati = {};
+const campione = n => calcolati[n] ??= [0, 1, 2].map(() => { const b = C.createBuffer(1, C.sampleRate * .62 | 0, C.sampleRate); SINTESI[n](b.getChannelData(0), C.sampleRate); return b; });
 let parla = 0; const attesa = s => new Promise(r => setTimeout(r, s * 1000));
 export function annuncia(n) { // rende la durata, o 0 se non puo' suonare
   if (!C || C.state != 'running' || !DURATE[n] || parla) return 0; const T = DURATE[n]; parla = 1; (async () => {
@@ -57,7 +63,7 @@ export function annuncia(n) { // rende la durata, o 0 se non puo' suonare
 }
 
 // ---- fondi: frigoriferi e tubi al neon dove stanno, l'aria dell'impianto ovunque
-const vive = [], ARIA = { magazzino: .8, corsie: .7, freschi: .6, cella: 1.2, casse: .7, corridoio: 1.1, raccordo: 1.1, personale: .45, direzione: .3, laboratorio: .8, baia: 1.2, serra: .9 }; let punti = {}; export const sorgenti = o => { punti = o; if (dati) cicli(); };
+const vive = [], ARIA = { magazzino: .8, corsie: .7, freschi: .6, cella: 1.2, casse: .7, corridoio: 1.1, raccordo: 1.1, personale: .45, direzione: .3, laboratorio: .8, baia: 1.2, serra: .9, sotto: 1.0 }; let punti = {}; export const sorgenti = o => { punti = o; if (dati) cicli(); };
 // La pioggia sulla lamiera non e' in un file: rumore filtrato piu' gocce singole, quattro secondi in ciclo.
 let acqua; function pioggia() { if (acqua) return acqua; const r = C.sampleRate, n = r * 4 | 0, b = acqua = C.createBuffer(1, n, r), x = b.getChannelData(0); let l = 0, h = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l += (w - l) * .28; h += (l - h) * .03; x[i] = (l - h) * .16; } for (let j = 0; j < 260; j++) { const o = Math.random() * n | 0, f = 700 + Math.random() * 2600, g = .03 + Math.random() ** 3 * .16; for (let i = 0; i < r * .03; i++) x[(o + i) % n] += Math.sin(i / r * f * 6.283) * Math.exp(-i / r * 160) * g; } return b; }
 function ciclo(n, p, k) { const [da, d] = n == 'g_pioggia' ? [-scarto, 4] : VARIANTI[n][0], s = C.createBufferSource(), a = C.createGain(); s.buffer = n == 'g_pioggia' ? pioggia() : dati; s.loop = true; s.loopStart = da + scarto; s.loopEnd = da + scarto + d; a.gain.value = 0; a.gain.setTargetAtTime(k, C.currentTime, .6); s.connect(a); let w; if (p) { w = posto(p, fondo, .25); a.connect(w.in); } else a.connect(fondo); s.start(0, da + scarto + Math.random() * d); return { segui() { w?.metti(p, true); }, ferma() { a.gain.setTargetAtTime(0, C.currentTime, .4); setTimeout(() => { s.stop(); a.disconnect(); w?.via(); }, 2500); } }; }
