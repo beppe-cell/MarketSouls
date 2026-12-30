@@ -138,16 +138,18 @@ Regole imparate:
 | Colpi: fermo, scossa, ritorno in posa, macchie | il fermo dura al massimo 0,17 s e tutto torna a zero | passa | `tools/test/colpi.cjs` (colpo, pesante, subito, guardia, parata) |
 | Musica: avvio al primo tocco, ciclo, pausa, cambi | nessun silenzio al giro | passa | `tools/test/musica.cjs` |
 | Personaggio da vicino, immagini da telefono | da guardare | | `tools/test/vicino.cjs` |
+| Teste da vicino: capelli, attaccatura, occhi, pelle | da guardare | | `tools/test/teste.cjs cartella nomi viste` (`TELEFONO=1`, `MODELLO=cartella`). Disegna senza il passaggio finale: puntini scuri fra i capelli chiari qui possono essere trasparenza della tela |
+| Fluidita' camminando: tempi per fotogramma, spazzatura | nessun fotogramma oltre 16,7 ms per colpa del codice | corsie 6,7-6,9 ms (mediana), 1-2 oltre | `tools/test/fluido.cjs` |
 | Giunti: triangoli rovinati, media per giunto | 3,5% | **8,0%** (ginocchio sotto le gonne) | `tools/blender/giunti.py` |
 | File di un personaggio | 3,5 MB | 3,47 MB | `ls -la assets` |
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
 | Oggetti da raccogliere su pavimento libero | tutti | tutti | `tools/test/appoggio.cjs` |
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
 | Triangoli per fotogramma | 800 mila | 604 mila (cella) | come sopra |
-| Scaricato prima del titolo, telefono | 20 MB | 15,8 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Scaricato prima del titolo, telefono | 20 MB | 18,8 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
-| Memoria delle immagini in gioco, telefono | 150 MB | 117 MB, picco all'avvio 219 | `tools/test/tempi.cjs [x z]` |
+| Memoria delle immagini in gioco, telefono | 150 MB | 129 MB, picco all'avvio 256 | `tools/test/tempi.cjs [x z]` |
 | Triangoli disegnati ma del tutto coperti | da guardare | 16-35% (prima 33-65) | `tools/test/coperti.cjs` |
 | Pezzi in vista scartati per errore | macchie sotto i 15 punti su 145 mila | 11 | `tools/test/ciechi.cjs [punti] [seme]` |
 | Interfaccia: testi tagliati, bersagli sotto i 44 punti, scorrimenti | 0 | 0 | `CONTROLLI=1 tools/test/vetrina.cjs`; regole in `docs/INTERFACCIA.md` |
@@ -205,3 +207,11 @@ Prima chi riusa di più ciò che esiste.
 6. Scaffalista: prima divisa rossa su un nemico, taglierino.
 7. Wanda: spazzolone, prima collega deformata.
 8. Nando: chiude la fetta.
+
+## Teste
+
+- `tools/blender/teste.py` lavora sul modello fitto prima di `optimize` (passo gia' dentro `tools/personaggio.sh`). Parte sempre dall'originale in `assets/hi/base`.
+- Occhi: iride e pupilla sono calcolate nel materiale, non dipinte. Lo sguardo e' uno solo per i due occhi e parte dal centro dell'apertura delle palpebre: cosi' non c'e' strabismo.
+- Orbite: l'ombra non va contata piu' volte (dipinta, cotta e di nuovo nel materiale). La zona e' marcata in `_cloth.y` = 25.
+- Pelle: pori in una trama a parte che svanisce di taglio e da lontano, due riflessi, fronte naso e labbra piu' lucidi.
+- Lobi delle orecchie legati solo a testa e collo, altrimenti restano indietro quando la testa si piega.
