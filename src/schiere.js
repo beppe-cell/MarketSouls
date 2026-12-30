@@ -4,6 +4,7 @@ import { ipo } from './mate.js';
 import * as T from 'three';
 import { copia, ombraDi } from './lod.js';
 import { pezzo } from './superfici.js';
+const dito = matchMedia('(pointer: coarse)').matches; // sul telefono meno triangoli per la merce fitta: le campate piu' vicine passano per prime
 const Y = new T.Vector3(0, 1, 0), U = new T.Vector3(1, 1, 1), A = new T.Vector3;
 export class Schiere {
   constructor(root, bag, low) { Object.assign(this, { root, bag, low, B: [], tipi: {}, px: 1e9, pz: 0, py: 0, ph: 0, st: '' }); }
@@ -31,7 +32,7 @@ export class Schiere {
     if (ipo(P.x - this.px, P.z - this.pz) < .15 && Math.abs(P.y - this.ph) < .03 && Math.abs(Math.atan2(Math.sin(yaw - this.py), Math.cos(yaw - this.py))) < .05 && Math.abs(ox - this.ox) < .03 && st == this.st) return; this.ox = ox; this.px = P.x; this.ph = P.y; this.pz = P.z; this.py = yaw; this.st = st;
     const vicino = this.low ? 4.6 : 7, mezzo = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect * (1 + Math.abs(ox))) + .10, cm = Math.cos(Math.min(1.5, mezzo)), vedi = (L, v) => { for (const [q, k] of L) q.setVisibleAt(k, v); };
     const fitte = []; for (const b of this.B) { let s = 0; const q = stanze[b.stanza]; if (q && (q === true || q(b.x, b.z, 1.7))) { const dx = b.x - P.x, dz = b.z - P.z, d = ipo(dx, dz); if (d < 40 && (b.due || dx * b.nx + dz * b.nz < .1) && !(d > 2.2 && dx * fx + dz * fz < d * cm - 1.6) && (!this.occhio || d < 2.5 || this.occhio.vede(...b.q))) { s = 2; if (d <= vicino && (!this.occhio || d < 2.5 || this.occhio.vede(b.q[0], b.q[1], b.q[2], b.q[3], Math.min(1.3, b.q[4])))) fitte.push([d, b]); /* di chi spunta solo la cima basta la leggera */ } } b.sn = s; } // 0 nascosta, 1 fitta, 2 leggera
-    let resto = this.low ? 60e3 : 110e3; fitte.sort((a, b) => a[0] - b[0]); for (const [d, b] of fitte) if (d < 2.6 || (resto -= b.t) > 0) b.sn = 1; // la versione fitta va alle piu' vicine, finche' c'e' margine
+    let resto = this.low ? 40e3 : dito ? 70e3 : 110e3; fitte.sort((a, b) => a[0] - b[0]); for (const [d, b] of fitte) if (d < 2.6 || (resto -= b.t) > 0) b.sn = 1; // la versione fitta va alle piu' vicine, finche' c'e' margine
     this.spese = [fitte.length, fitte.filter(q => q[1].sn == 1).length, resto];
     for (const b of this.B) { const s = b.sn; if (s != b.st) { if (!s != !b.st) vedi(b.S, !!s); if (b.st == 1 || s == 1) vedi(b.V, s == 1); if (b.st == 2 || s == 2) vedi(b.F, s == 2); b.st = s; } }
   }

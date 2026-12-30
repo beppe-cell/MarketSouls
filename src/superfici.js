@@ -14,12 +14,13 @@ export async function carica(giro = x => x) { // scarica tutto una volta; sui te
 }
 export const tex = f => img[f];
 // ---- pezzi: tutti in un file solo, un blocco di numeri per materiale
-const pezzi = {};
+// Ogni pezzo ha tre elenchi di triangoli sugli stessi vertici (tools/gradini.mjs): i da vicino, l1 scarto 2,5 mm, l2 scarto 12 mm. Sul telefono la prima e' gia' l1: a quella risoluzione la differenza sta sotto il punto.
+const pezzi = {}, dito = matchMedia('(pointer: coarse)').matches;
 export async function caricaPezzi() {
   const b = await scarica('ambiente.bin'), n = new DataView(b).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n + (4 - n % 4) % 4;
-  for (const k in J) pezzi[k] = J[k].map(q => { const nv = q.v, P = new Uint16Array(b, o + q.p, nv * 3), N = new Int8Array(b, o + q.n, nv * 3), U = new Int16Array(b, o + q.u, nv * 2), A = new Uint8Array(b, o + q.a, nv * 4), K = new Uint8Array(b, o + q.k, nv * 3), I = q.big ? new Uint32Array(b, o + q.i, q.t * 3) : new Uint16Array(b, o + q.i, q.t * 3);
+  for (const k in J) pezzi[k] = J[k].map(q => { const nv = q.v, P = new Uint16Array(b, o + q.p, nv * 3), N = new Int8Array(b, o + q.n, nv * 3), U = new Int16Array(b, o + q.u, nv * 2), A = new Uint8Array(b, o + q.a, nv * 4), K = new Uint8Array(b, o + q.k, nv * 3), ix = (da, t) => q.big ? new Uint32Array(b, o + da, t * 3) : new Uint16Array(b, o + da, t * 3), l1 = q.l1 ? ix(...q.l1) : ix(q.i, q.t), l2 = q.l2 ? ix(...q.l2) : l1, I = dito ? l1 : ix(q.i, q.t);
     for (let i = 2; i < nv * 4; i += 4) if (A[i] > 250) A[i] = 250; const p = new Float32Array(nv * 3), u = new Float32Array(nv * 2), c = new Uint8Array(nv * 4); for (let i = 0; i < nv; i++) { for (let a = 0; a < 3; a++) { p[i * 3 + a] = q.o[a] + P[i * 3 + a] / 65535 * q.s[a]; c[i * 4 + a] = K[i * 3 + a]; } c[i * 4 + 3] = 255; u[i * 2] = U[i * 2] / 32767 * q.us; u[i * 2 + 1] = U[i * 2 + 1] / 32767 * q.us; }
-    return { m: q.m, p, n: N, u, c, a: A, i: I }; });
+    return { m: q.m, p, n: N, u, c, a: A, i: I, l1, l2 }; });
 }
 export const pezzo = k => pezzi[k];
 // ---- scatola smussata: 24 vertici di faccia piu' gli smussi, con l'usura sugli spigoli. UV in metri.

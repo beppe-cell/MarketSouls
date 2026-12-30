@@ -101,9 +101,9 @@ export const FOES = {
   gattara: { ...vacuo, gonna: .58, name: 'La Gattara', hp: 82, ore: 80, speed: 1.45, see: 11, poise: 30, walker: true, hunch: .46, scale: .98, atk: [poi(D.spinta, 1, .4), { ...D.sbarra, wu: .7 }] },
   assaggi: { ...vacuo, name: 'L’Assaggiatore', hp: 125, ore: 95, speed: 1.1, walk: 'Stanco_Passo_Loop', poise: 40, scale: 1.05, hunch: .28, atk: [D.graffio, poi(D.pugno, 2, .5), solo(D.schiaffo)] },
   // ---- dipendenti
-  scaffalista: { model: ['scaffalista', 'scaffalista2'], name: 'Scaffalista Responsabile', glow: '#9ad4ff', hp: 115, ore: 120, speed: 3.0, walk: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 11, poise: 26, weapon: 'taglierino', scale: 1, strafe: true,
+  scaffalista: { model: ['scaffalista', 'scaffalista2'], name: 'Scaffalista Responsabile', glow: '#9ad4ff', hp: 115, ore: 120, speed: 3.4, walk: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 11, poise: 26, weapon: 'taglierino', scale: 1, strafe: true,
     atk: [{ clip: 'Sword_Regular_A', r: .72, hit: [.18, .30], end: .43, reach: 1.7, arc: .8, dmg: 16, push: 1, rm: 1, min: 0, max: 2.1, next: 1 }, { clip: 'Sword_Regular_B', wu: .34, r: .85, hit: [.20, .33], end: .53, reach: 1.7, arc: .9, dmg: 16, rm: 1, push: .5, min: 99, max: 99, next: 2, chance: .7 }, { clip: 'Sword_Regular_C', r: .95, hit: [.58, .72], end: 1.9, reach: 1.9, arc: .7, dmg: 27, rm: .8, min: 99, max: 99 }, { clip: 'Sword_Dash_RM', r: .78, hit: [.20, .40], end: 1.5, reach: 1.7, arc: .5, dmg: 22, rm: .9, min: 3, max: 5 }] },
-  cassiera: { model: ['cassiera'], name: 'Cassiera Sorridente', glow: '#ff5a3a', hp: 70, ore: 95, speed: 2.4, walk: 'Jog_Fwd_Loop', idle: 'Idle_No_Loop', see: 15, poise: 14, scale: .97, ranged: true,
+  cassiera: { model: ['cassiera'], name: 'Cassiera Sorridente', glow: '#ff5a3a', hp: 70, ore: 95, speed: 2.7, walk: 'Jog_Fwd_Loop', idle: 'Idle_No_Loop', see: 15, poise: 14, scale: .97, ranged: true,
     atk: [lancio('moneta', 14, {}), { clip: 'Melee_Hook', r: .62, hit: [.22, .34], end: .46, reach: 1.5, arc: .8, dmg: 14, push: .4, min: 0, max: 1.8 }] },
   // ---- mini boss: tre colleghi
   nando: { name: 'Nando, Banco Salumi', glow: '#ff7a4a', mini: true, hp: 430, ore: 650, speed: 1.9, walk: 'Walk_Loop', idle: 'Zombie_Idle_Loop', see: 12, poise: 85, scale: 1.24, spin: true, passo: 1, // legato e col grembiule: niente affondi da atleta (src/stance.js)

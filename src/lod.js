@@ -8,7 +8,7 @@ export function lods(root) {
   return root;
 }
 export const ombraLieve = m => { m.onBeforeShadow = () => { const o = m.geometry.userData.ombra; if (o) m.geometry.setDrawRange(o[0], o[1]); }; m.onAfterShadow = () => { const o = m.geometry.userData.ombra; if (o) m.geometry.setDrawRange(0, o[0]); }; };
-const EDGE = [240, 85]; // altezza in pixel sotto cui si passa alla versione dopo
+const EDGE = [240, matchMedia('(pointer: coarse)').matches ? 115 : 85]; // altezza in pixel sotto cui si passa alla versione dopo
 export function level(px, now) { let l = 0; for (let i = 0; i < EDGE.length; i++) if (px < EDGE[i] * (now > i ? 1.12 : 1)) l = i + 1; return l; }
 export function detail(meshes, l) { for (const m of meshes) { const L = m.geometry.userData.lod; if (L) m.geometry = L[Math.max(0, Math.min(l, L.length - 1))]; } }
 // Un materiale usato sia da maglie singole sia da gruppi (BatchedMesh, InstancedMesh) fa rifare a three.js il conto del programma a ogni passaggio dall'una all'altro. Una copia per i gruppi, e una per la loro ombra.

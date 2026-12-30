@@ -284,3 +284,4 @@ if __name__=='__main__':
             if p is None: print('ERRORE',n,t,flush=True); continue
             pickle.dump(p,open(f'{C}/{n}.pkl','wb')); (len(L)<60 or n[:2]!='f_') and print(f"{n}: {sum(len(q[5]) for q in p.values())} triangoli, {sum(len(q[0]) for q in p.values())} vertici, {t:.1f} s",flush=True)
     T={n:pickle.load(open(f'{C}/{n}.pkl','rb')) for n in D if os.path.exists(f'{C}/{n}.pkl')}; scrivi(T,f'{R}/assets/ambiente.bin'); print(len(T),'pezzi',os.path.getsize(f'{R}/assets/ambiente.bin')//1024,'KB')
+    import subprocess; subprocess.run(['node','tools/gradini.mjs'],cwd=R,check=True)   # versioni leggere: da lontano e per le ombre

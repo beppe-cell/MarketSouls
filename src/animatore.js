@@ -55,7 +55,7 @@ export class Piedi {
     const ry = g.rotation.y, pv = this.rig.bones.pelvis; g.updateWorldMatrix(true, false); pv.updateWorldMatrix(true, false); P.setFromMatrixPosition(pv.matrixWorld);
     for (const l of this.L) { // posa della clip, prima dell'inclinazione
       l.t.updateWorldMatrix(true, false); l.c.updateWorldMatrix(false, false); l.f.updateWorldMatrix(false, false); l.p.updateWorldMatrix(false, false); l.K.setFromMatrixPosition(l.c.matrixWorld); l.F.setFromMatrixPosition(l.f.matrixWorld); l.f.getWorldQuaternion(l.Q); const y = l.p.matrixWorld.elements[13], sale = (y - l.y) / dt; l.y = y;
-      if (passo != 1) { const d = ((l.F.x - P.x) * dx + (l.F.z - P.z) * dz) * (passo - 1); l.F.x += dx * d; l.F.z += dz * d; } l.tocca = y < .045 * sc && (l.giu ? sale < 1.1 : sale < .35); l.dist = l.off.length();
+      if (passo != 1) { const d = ((l.F.x - P.x) * dx + (l.F.z - P.z) * dz) * (passo - 1); l.F.x += dx * d; l.F.z += dz * d; } if (y < -.012 * sc) l.F.y -= y + .012 * sc; /* la punta non entra nel pavimento quando due pose si mescolano */ l.tocca = y < .045 * sc && (l.giu ? sale < 1.1 : sale < .35); l.dist = l.off.length();
     }
     this.L.forEach((l, i) => {
       const altro = this.L[1 - i]; if (l.tocca && !l.giu && !l.su && l.libero <= 0) { l.giu = true; l.L.copy(l.F).add(l.off); l.ly = ry + l.yaw; } l.libero -= dt;

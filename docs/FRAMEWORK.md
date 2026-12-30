@@ -145,7 +145,8 @@ Regole imparate:
 | Nemici, bottino, personaggi, orologi e porte liberi e raggiungibili | tutti | tutti | `tools/test/posti.cjs` |
 | Oggetti da raccogliere su pavimento libero | tutti | tutti | `tools/test/appoggio.cjs` |
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
-| Triangoli per fotogramma | 800 mila | 604 mila (cella) | come sopra |
+| Triangoli per fotogramma, telefono: scena | 300 mila | 288 mila (prima 616) | `tools/test/costo.cjs` |
+| Triangoli per fotogramma, telefono: ombre | 40 mila | 25 mila (prima 102) | `tools/test/costo.cjs` |
 | Scaricato prima del titolo, telefono | 20 MB | 18,8 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
@@ -215,3 +216,12 @@ Prima chi riusa di più ciò che esiste.
 - Orbite: l'ombra non va contata piu' volte (dipinta, cotta e di nuovo nel materiale). La zona e' marcata in `_cloth.y` = 25.
 - Pelle: pori in una trama a parte che svanisce di taglio e da lontano, due riflessi, fronte naso e labbra piu' lucidi.
 - Lobi delle orecchie legati solo a testa e collo, altrimenti restano indietro quando la testa si piega.
+
+## Carico grafico, nebbia, ombre, corsa
+
+- Un pezzo nuovo in `ambiente.bin` passa da `tools/gradini.mjs`: aggiunge due elenchi di triangoli leggeri sugli stessi vertici. Sulla merce le cuciture dell'etichetta non si toccano, altrimenti l'etichetta sparisce.
+- I quadrati di mondo scelgono la versione dalla distanza (`gradua` in `src/world.js`); le ombre usano sempre la piu' leggera.
+- Nebbia: ogni gradino automatico la tiene. Gli effetti tolti non tornano nella stessa partita, perche' l'accendersi e spegnersi si nota piu' della mancanza.
+- Ombre vere solo entro 7 m dal giocatore (telefono), rifatte un fotogramma si' e uno no. Oltre, ombra calcolata (`src/ombre.js`), con dissolvenza fra le due.
+- Corsa: comanda il ritmo. Protagonista 165 passi al minuto a 4,7 m/s, circa 200 a 6,9 m/s; la falcata si accorcia di conseguenza e il piede d'appoggio resta fermo. Prove: `passi`, `colleghi`.
+- Contatore dei fotogrammi in Pausa: fps, fotogramma piu' lungo, processore, gradino (`g`), livello effetti (`L`), punti, triangoli, chiamate.
