@@ -583,7 +583,9 @@ def dread(L,bv,n,y_fine,r=.0050,col='#969087',seme=0,passo=.0135):
             if e<w: p=p+no*(w-e)
             P.append(p)
             if p[1]<yf: break
-        P=np.array(P); P=gaussian_filter(P,(1.0,0),mode='nearest'); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; f=lambda t:np.stack([np.interp(t*l[-1],l,P[:,i]) for i in range(3)],1); nh=max(8,int(l[-1]/.0055)); t=np.linspace(0,1,nh); fa=rs.uniform(0,9); rad=rr*(1+.17*np.sin(t*l[-1]*620+fa)+.12*np.sin(t*l[-1]*1430+fa*2))*ss(1.03,.90,t)**.5*(.75+.25*ss(0,.10,t)); H.append(tube(f(t),np.maximum(rad,.0008),n=8)); nl=max(4,int(l[-1]/.032)); u=np.linspace(0,1,nl); LO.append(tube(f(u),np.maximum(rr*1.03*ss(1.05,.88,u)**.5,.0010),n=4))
+        P=np.array(P); P=gaussian_filter(P,(1.0,0),mode='nearest'); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; f=lambda t:np.stack([np.interp(t*l[-1],l,P[:,i]) for i in range(3)],1); nh=max(8,int(l[-1]/.0055)); t=np.linspace(0,1,nh); fa=rs.uniform(0,9); rad=rr*(1+.17*np.sin(t*l[-1]*620+fa)+.12*np.sin(t*l[-1]*1430+fa*2))*ss(1.03,.90,t)**.5*(.75+.25*ss(0,.10,t)); H.append(tube(f(t),np.maximum(rad,.0008),n=8)); u=[0.]   # anelli fitti dove la ciocca gira attorno al cranio, radi dove cade dritta: con passo unico le curve diventavano spezzate
+        while u[-1]<l[-1]-.016: u.append(u[-1]+.012+.020*float(ss(.05,.13,u[-1])))
+        u=np.r_[np.array(u)/l[-1],1.]; LO.append(tube(f(u),np.maximum(rr*1.03*ss(1.05,.88,u)**.5,.0010),n=5))
     a=lin(col); cf=lambda P,N:np.tile(a,(len(P),1))*(1+.60*nz(P*V3(1,.5,1),330)+.45*nz(P*V3(1,.10,1),95)+.15*nz(P,30))[:,None]*(.62+.38*ss(L.ey-.16,L.ey+.06,P[:,1]))[:,None]*V3(1.,.985,.95)
     ih,ik=BN.index('Head'),BN.index('neck_01')
     def w(P): W=np.zeros((len(P),len(BN))); b=.45*ss(ey-.05,y_fine,P[:,1]); W[:,ih]=1-b; W[:,ik]=b; return W
