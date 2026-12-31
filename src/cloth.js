@@ -5,6 +5,7 @@ import { ShaderChunk } from 'three';
 import { LEGS_VERT, LEGS_MOVE } from './legs.js';
 import { SKIN_VERT, SKIN_NORMAL, SKIN_MOVE } from './skin.js';
 import { STOFFA_VERT, STOFFA_NORMALE, STOFFA_MUOVE } from './stoffa.js';
+import { VESTE_VERT, VESTE_MUOVE, VESTE_COLORE } from './veste.js';
 const N = 128;
 function weave() { // quattro altezze: jersey fine, saia, feltro o spugna, maglia grossa -> normali in un DataArrayTexture
   const punto = (c, k, p) => (x, y) => { const u = (x * c) % 1, l = u < .5 ? -1 : 1, w = (u * 2) % 1, v = (y * c * 1.25 + (w - .5) * l * k + 9) % 1; return Math.sin(w * Math.PI) ** p * (.32 + .68 * Math.sin(v * Math.PI) ** .6); };
@@ -18,8 +19,8 @@ function weave() { // quattro altezze: jersey fine, saia, feltro o spugna, magli
   const t = new T.DataArrayTexture(d, N, N, H.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 let W; export const shared = { time: { value: 0 } };
-const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime, uArr; varying float vFab;` + LEGS_VERT + STOFFA_VERT;
-const MOVE = STOFFA_MUOVE + `
+const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime, uArr; varying float vFab;` + LEGS_VERT + STOFFA_VERT + VESTE_VERT;
+const MOVE = STOFFA_MUOVE + VESTE_MUOVE + `
 #if defined(USE_SKINNING) && !defined(STOFFA)
 { float a = _cloth.x * .25; if (a > .0) { vec3 q = transformed; vec3 s = uPull + cross(uSpin, vec3(q.x, 0., q.z)); float f = sin(uTime * 1.7 + q.x * 7. + q.y * 5.) + .5 * sin(uTime * 3.1 + q.z * 9.); vec3 o = s * a + vec3(f * .05, 0., cos(uTime * 1.3 + q.y * 6.) * .05) * a; float in_ = dot(o, objectNormal); o -= objectNormal * in_ * (in_ < 0. ? .85 : _cloth.w > .0 && _cloth.w < .5 ? .7 : 0.); // il capo esterno non rientra, quello interno non sporge
  float m = length(o); transformed += o * min(1., a * 1.15 / max(m, 1e-4)) + vec3(0., .35 * m * min(1., m * 4.), 0.); } }
@@ -67,14 +68,14 @@ export function shade(mat) {
   d.customProgramCacheKey = () => 'msd'; return d;
 }
 export function dress(mat, o = {}) {
-  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uArr: { value: 0 }, uWeave: { value: W }, uGone: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uArr: { value: 0 }, uWeave: { value: W }, uGone: { value: 0 }, uVeste: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
   const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; mat.roughness = .74; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
   const eye = mat.name == 'eyes'; mat.normalScale?.set(1.15, 1.15 * Math.sign(mat.normalScale.y || 1)); // GLTFLoader inverte il verde quando mancano le tangenti: il segno va tenuto
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = body ? moves(s.vertexShader) : s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (hair ? '\nvarying vec3 vFilo; varying float vRadice;' : eye ? '\nvarying vec4 vOcc;' : '')).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = 0.;' + (hair ? FILO : '') + (eye ? ' vOcc = _cloth;' : MOVE));
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform highp sampler2DArray uWeave; uniform float uGone, uHit; uniform vec3 uRim; varying float vFab; ${body ? "\n#ifdef STOFFA\n varying float vPiega;\n#endif\n varying vec3 vRest, vRestN, vTx, vTy; float gPelle = 0., gOrb = 0., gPoro = 1.; vec3 gLiscia = vec3(0., 0., 1.);" : hair ? "vec3 gFilo; varying vec3 vFilo; varying float vRadice;" : eye ? "varying vec4 vOcc;" : ""} float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform highp sampler2DArray uWeave; uniform float uGone, uHit; uniform vec3 uRim; varying float vFab; ${body ? "\n#ifdef STOFFA\n varying float vPiega; uniform float uVeste; varying vec4 vVe;\n#endif\n varying vec3 vRest, vRestN, vTx, vTy; float gPelle = 0., gOrb = 0., gPoro = 1.; vec3 gLiscia = vec3(0., 0., 1.);" : hair ? "vec3 gFilo; varying vec3 vFilo; varying float vRadice;" : eye ? "varying vec4 vOcc;" : ""} float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n float gn = 1.; if (uGone > 0.) { gn = h21(floor(vMapUv * 210.)) * .55 + h21(floor(vMapUv * 60.)) * .45; if (gn < uGone) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${eye ? `if (vOcc.w > .5) { normal = nonPerturbedNormal; roughnessFactor = .22; metalnessFactor = 0.; }` : hair ? `gFilo = normalize(vFilo); diffuseColor.rgb *= vRadice;` : !body ? '' : `float fb = floor(vFab * 255. / 60. + .5); if (fb > .5) { float mt = fb < 1.5 ? 78. : fb < 2.5 ? 66. : fb < 3.5 ? 34. : 58.; vec3 q = vRest * mt, b = pow(abs(normalize(vRestN)), vec3(5.)); b /= b.x + b.y + b.z;
@@ -84,6 +85,7 @@ export function dress(mat, o = {}) {
         #ifdef STOFFA
           if (fb > .5) normal = normalize(mix(nonPerturbedNormal, normal, clamp(1. + vPiega * 3.2, .55, 1.9))); // dove la stoffa si raccoglie le pieghe si incidono, dove tira si spianano (Oat 2007)
         #endif
+        ${VESTE_COLORE}
         if (fb < .5 && vFab > .05) { gPelle = 1.; gOrb = saturate((vFab * 255. - 20.) / 5.); normal = normalize(mix(normal, nonPerturbedNormal, gOrb * .45)); gLiscia = nonPerturbedNormal; vec3 q = vRest * 105., b = pow(abs(normalize(vRestN)), vec3(4.)); b /= b.x + b.y + b.z; vec4 px = texture(uWeave, vec3(q.zy, 4.)), py = texture(uWeave, vec3(q.xz, 4.)), pz = texture(uWeave, vec3(q.xy, 4.)); vec2 g = (px.xy * 2. - 1.) * b.x + (py.xy * 2. - 1.) * b.y + (pz.xy * 2. - 1.) * b.z; float al = px.a * b.x + py.a * b.y + pz.a * b.z, di = saturate(length(fwidth(vRest)) * 700.), ra = smoothstep(.05, .6, dot(normal, normalize(vViewPosition))); // i pori sfumano di taglio e da lontano, dove diventano ruvidezza
           normal = normalize(normal + (normalize(vTx) * g.x + normalize(vTy) * g.y) * .34 * ra * (1. - di)); gPoro = mix(1., smoothstep(.42, .70, al), .75 * (1. - di));
           float ma = (texture(uWeave, vec3(vRest.xy * 7. + vRest.z * 4., 2.)).a - .588) * 2.2 + (texture(uWeave, vec3(vRest.yx * 19. + vRest.z * 11., 2.)).a - .588) * 1.3; // sangue e melanina: chiazze larghe e fini, mai tinta unita

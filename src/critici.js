@@ -7,9 +7,11 @@ export const COLPI = {
   spalle: { punta: { clip: 'Critico_Spalle_Punta', a: .46, via: 1.02 }, taglio: { clip: 'Critico_Spalle_Taglio', a: .58, via: 1.14 } },
   fronte: { punta: { clip: 'Risposta_Punta', a: .42, via: .93 }, taglio: { clip: 'Risposta_Taglio', a: .50, via: 1.07 } } };
 const ARMI = ['spazzolone', 'mannaia', 'baguette'], wrap = a => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math.PI : a - Math.PI; };
-export const colpo = (tipo, arma) => COLPI[tipo][arma == 'mannaia' ? 'taglio' : 'punta'];
+export const colpo = (tipo, arma) => COLPI[tipo][arma == 'mannaia' || arma == 'timbro' ? 'taglio' : 'punta'];
 // distanza fra i due bacini perche' la punta si fermi sul vestito e non dentro: misurata corpo per corpo da tools/test/critici.cjs
-export const distanza = (key, tipo, arma) => CONTATTI[key]?.[tipo]?.[ARMI.indexOf(arma)] ?? 1.2;
+// le altre armi: stessa coreografia, spostata di quanto la punta e' piu' lunga o piu' corta di quella misurata (con le lame corte i corpi si accostano, ma non si toccano)
+const PUNTE = { taglierino: .148 - .62, penna: 1.42 - .62, timbro: .895 - .319 };
+export const distanza = (key, tipo, arma) => { const C = CONTATTI[key]?.[tipo]; return C ? C[ARMI.indexOf(arma)] ?? Math.max(1.12, C[arma == 'timbro' ? 1 : 2] + PUNTE[arma]) : 1.2; };
 // chi si puo' prendere adesso: { f, tipo } oppure niente
 export function bersaglio(p, foes, verso) {
   let best = null, bs = 1e9; for (const f of foes) {

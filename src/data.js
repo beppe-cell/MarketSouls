@@ -26,10 +26,29 @@ export const LORE = {
   ],
 };
 
+// Armi. dmg: danno di base; for e fur: quanto rendono Forza e Furbizia (LETTERE); sta: fiato; reach e arc: portata e ampiezza; poise: quanto sbilancia; crit: moltiplica colpi alle spalle e contrattacchi; una: non si tiene a due mani
 export const WEAPONS = {
   spazzolone: { name: 'Spazzolone', dmg: 30, for: 1.0, fur: .35, sta: 17, reach: 2.25, arc: 1.25, speed: 1.0, poise: 26, desc: 'Lungo, onesto, sottopagato. Tiene i clienti alla distanza prevista dal regolamento.' },
-  mannaia: { name: 'Mannaia del banco salumi', dmg: 42, for: 1.45, fur: .2, sta: 23, reach: 1.7, arc: 1.05, speed: .88, poise: 38, desc: 'Ha affettato mortadella per ventotto anni. Vorrebbe cambiare reparto.' },
   baguette: { name: 'Baguette rafferma', dmg: 23, for: .3, fur: 1.4, sta: 12, reach: 1.75, arc: 1.15, speed: 1.24, poise: 16, desc: 'Sfornata nel 1998. Più dura dell’acciaio, e ha una crosta migliore.' },
+  mannaia: { name: 'Mannaia del banco salumi', dmg: 42, for: 1.45, fur: .2, sta: 23, reach: 1.7, arc: 1.05, speed: .88, poise: 38, desc: 'Ha affettato mortadella per ventotto anni. Vorrebbe cambiare reparto.' },
+  taglierino: { name: 'Taglierino di Wanda', dmg: 18, for: .1, fur: 1.9, sta: 9, reach: 1.45, arc: .95, speed: 1.38, poise: 9, crit: 1.5, una: 1, desc: 'Apriva seicento scatole a turno. Alle spalle e dopo una parata perfetta fa il 50% di danni in più.' },
+  penna: { name: 'Penna di Righetti', dmg: 33, for: .55, fur: 1.45, sta: 18, reach: 2.6, arc: .9, speed: 1.02, poise: 22, firma: 1.2, desc: 'Ogni licenziamento firmato con questa rende il 20% di ore in più.' },
+  timbro: { name: 'Timbro del Direttore', dmg: 60, for: 1.9, fur: 0, sta: 33, reach: 2.3, arc: 1.2, speed: .72, poise: 64, desc: 'APPROVATO. Lentissimo, e quando arriva non si discute.' },
+};
+export const LETTERE = x => x >= 1.8 ? 'S' : x >= 1.3 ? 'A' : x >= .9 ? 'B' : x >= .5 ? 'C' : x >= .2 ? 'D' : x > 0 ? 'E' : '–';
+// Scudi. sta: fiato speso per punto di danno parato; passa: quota che ferisce lo stesso; tempo: finestra della parata perfetta. Senza scudo l'arma si tiene a due mani e si para con quella.
+export const SHIELDS = {
+  cestino: { name: 'Cestino della spesa', sta: .95, passa: .12, tempo: .22, desc: 'Plastica rossa, manico di ferro. Leggero: la parata perfetta riesce più facilmente.' },
+  cartello: { name: 'Cartello di Ornella', sta: .68, passa: .04, tempo: .15, desc: 'Assorbe quasi tutto e stanca poco. È ingombrante: per respingere serve più tempismo.' },
+  mani: { name: 'Nessuno scudo', sta: 1.15, passa: .34, tempo: .17, desc: 'Arma a due mani: colpi più forti, che sbilanciano. Parare con l’arma ferma meno.' },
+};
+export const DUE = { danno: 1.25, urto: 1.35 };
+// Armature: si portano sopra la felpa. difesa: quota di danno tolta; peso: fiato della schivata
+export const ARMORS = {
+  divisa: { name: 'Divisa Eterna', difesa: 0, peso: 1, desc: 'Felpa rossa, taglia unica. Protegge dal freddo e dalle ambizioni.' },
+  gilet: { name: 'Gilet alta visibilità', difesa: .08, peso: 1, desc: 'Ti vedono tutti, tranne chi decide i turni. Non pesa niente.' },
+  giubbotto: { name: 'Smanicato da cella', difesa: .16, peso: 1.12, desc: 'Imbottito per meno venti. Attutisce i colpi e un po’ anche te.' },
+  maglia: { name: 'Corpetto in maglia d’acciaio', difesa: .27, peso: 1.35, desc: 'Tagliato per il banco macelleria. Ferma le lame. Schivare costa caro.' },
 };
 export const PINS = {
   tredici: { name: 'Tredicesima', desc: '+25% ore non pagate da ogni avversario.' },
@@ -45,7 +64,7 @@ export const STATS = {
   tempra: ['Tempra', 'Salute massima'], fiato: ['Fiato', 'Riserva di fiato'], forza: ['Forza', 'Armi pesanti'], furbizia: ['Furbizia', 'Armi rapide'],
 };
 export const NOTES = {
-  n1: ['Biglietto sul bancale', '«Se leggi questo sei in turno. Leggero: J, tasto sinistro o il pulsante grande. Schiva: Spazio. Se ti siedi alla timbratrice, si rialzano tutti. Compresi loro.» — S.'],
+  n1: ['Biglietto sul bancale', '«Se leggi questo sei in turno. Un tocco colpisce, tenere premuto colpisce più forte. Le spille che trovi vanno appuntate a mano, nell’Equipaggiamento. Se ti siedi alla timbratrice, si rialzano tutti. Compresi loro.» — S.'],
   n2: ['Volantino del 1998', 'SOTTOCOSTO! Solo per oggi! La data è stata corretta a penna. Poi ricorretta. Poi qualcuno ha scritto: «oggi».'],
   n3: ['Regolamento interno, art. 9', '«Il collaboratore che si ferma è un collaboratore che si domanda. Il collaboratore che si domanda è un ex collaboratore.»'],
   n4: ['Lettera di Ornella', '«Gentile Direttore, sono Dipendente del Mese da trecentotrentasei mesi. Mi chiedevo se fosse previsto un premio.» Risposta, timbrata in rosso: «IL PREMIO È IL MESE.»'],
@@ -59,7 +78,7 @@ export const NOTES = {
 };
 export const TALK = {
   samira: {
-    first: ['{nome}. Sei in piedi. Allora le ferie te le hanno negate davvero.', 'Io sono il sindacato. Tutto il sindacato: gli altri li hanno promossi.', 'Bonifazi sta in Direzione, oltre il corridoio di servizio. Ci vuole il Nulla Osta di Righetti, Risorse Umane. E al corridoio si arriva solo col badge di Ornella, alle Casse. Sorride. Tu non fidarti.', 'Per le Casse serve la chiave dei Freschi. Ce l’ha Nando, del Banco Salumi. Un tempo dava via gli assaggi. Adesso affetta e basta.', 'Portami nastro da pacchi e ti rinforzo gli attrezzi. Non si vince da soli, ma ben attrezzati si perde più tardi.'],
+    first: ['{nome}. Sei in piedi. Allora le ferie te le hanno negate davvero.', 'Io sono il sindacato. Tutto il sindacato: gli altri li hanno promossi.', 'Bonifazi sta in Direzione, oltre il corridoio di servizio. Ci vuole il Nulla Osta di Righetti, Risorse Umane. E al corridoio si arriva solo col badge di Ornella, alle Casse. Sorride. Tu non fidarti.', 'Per le Casse serve la chiave dei Freschi. Ce l’ha Nando, del Banco Salumi. Un tempo dava via gli assaggi. Adesso affetta e basta.', 'Portami nastro da pacchi e ti rinforzo gli attrezzi. Non si vince da soli, ma ben attrezzati si perde più tardi.', 'E tieni il mio gilet. Non te lo infilo io: sei adulto, apri l’Equipaggiamento e scegli cosa metterti.'],
     after: ['Hai battuto Ornella? Vent’anni che le tenevo il posto in mensa.', 'Ora il Nulla Osta: Righetti archivia le persone. Letteralmente. Poi la Direzione. Ascolta: quando Bonifazi cade, non firmare niente. Niente.'],
     idle: ['Nastro da pacchi. Tanto nastro. È così che si tiene insieme questo posto.'],
   },
@@ -195,17 +214,17 @@ const PIG = Math.PI; // la fila guarda il banco
 export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['pensionato', 6.5, 39, 2], ['vedova', -7, 34, 1],
   ['pensionato', -3.5, 14.6, PIG, { fila: 0 }], ['pensionata', -3.45, 16.0, PIG, { fila: 1 }], ['pensionato', -3.6, 17.5, PIG, { fila: 2 }], ['bigodini', -3.4, 19.0, PIG, { fila: 3 }], ['pensionata', -3.55, 20.5, PIG, { fila: 4 }], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 23.6, 17, 2], ['scaffalista', 12.8, 4.6, 3.6], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3],
-  ['wanda', 61, 16, -1.57, { mini: true, drop: { pin: 'sciopero', nastro: 1 } }],
+  ['wanda', 61, 16, -1.57, { mini: true, drop: { pin: 'sciopero', arma: 'taglierino', nastro: 1 } }],
   ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
   ['pensionato', 24.4, 34.8, 1.2], ['bigodini', 21.6, 42.3, .5], ['reclamo', 35.2, 42.4, 3.7], ['pensionata', 34.6, 34.8, 2.4], ['scaffalista', 18.8, 33.2, 1.6],
   ['vedova', 25, 57.5, 1.2], ['cassiera', 35.4, 56.8, 3.1], ['umarell', 46.9, 52.4, 0], ['scaffalista', 44, 60.2, 1.6], ['gattara', 57.4, 54, 3.1], ['pensionato', 59.4, 59, 3.6],
-  ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia' } }],
+  ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia', corazza: 'maglia' } }],
   ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
-  ['ivo', -28, 55, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
-  ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1 } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1 } }], ['direttore', -55, -17, 1.57, { boss: true }],
+  ['ivo', -28, 55, 3.14, { mini: true, drop: { pin: 'mese', nastro: 4 } }],
+  ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1, scudo: 'cartello' } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1, arma: 'penna' } }], ['direttore', -55, -17, 1.57, { boss: true, drop: { arma: 'timbro', nastro: 3 } }],
 ];
 // Ogni cosa sta dove qualcuno l'ha lasciata. su = [altezza del ripiano, verso]; senza su e' a terra. Regola del ritmo: nel primo reparto niente che potenzi gli attrezzi;
-// il nastro comincia dalle corsie (1 rotolo per volta sulla via, 2 dietro un segreto o un rischio). Totale 12 rotoli piu' 3 dai colleghi: un attrezzo al massimo (9) e un secondo a +4.
+// il nastro comincia dalle corsie (1 rotolo per volta sulla via, 2 dietro un segreto o un rischio). Totale 10 rotoli piu' 5 dai colleghi: un attrezzo al massimo (9) e un secondo a +4.
 export const LOOT = [
   // magazzino: si impara a leggere, a raccogliere e a spendere le ore
   { id: 'n1', p: [6.9, 47.6], su: [1.228, -.7], note: 'n1' }, { id: 'l2', p: [8.7, 41.6], su: [.146, -.8], it: { ore: 200 } },
@@ -216,7 +235,7 @@ export const LOOT = [
   { id: 'n10', p: [-24.4, 16.6], note: 'n10' }, { id: 'l26', p: [-23.0, 14.3], it: { ore: 1000 } }, // sotto l'albero
   // freschi e cella
   { id: 'l8', p: [31, -9.45], su: [.901, 0], it: { pin: 'pausa' } }, { id: 'l7', p: [43.9, 24.6], su: [1.347, 3.14], it: { nastro: 1 } }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
-  { id: 'l20', p: [17.9, 30.62], su: [.906, 0], it: { nastro: 2 } }, { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
+  { id: 'l20', p: [17.9, 30.62], su: [.906, 0], it: { corazza: 'giubbotto' } }, { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
   // casse
   { id: 'l15', p: [-12.7, -18.6], su: [.915, 0], it: { pin: 'bollino' } }, { id: 'n4', p: [6.2, -18.6], su: [.915, 0], note: 'n4' },
   // corridoio, baia, personale

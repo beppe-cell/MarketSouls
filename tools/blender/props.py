@@ -20,7 +20,7 @@ def mannaia():
     b=loft([np.array([(-.0022*k,y,z) for y,z,k in((.052,.115,1),(.056,.20,1),(.055,.315,1),(-.060,.322,.1),(-.066,.215,.1),(-.062,.112,.1))][::1]+[(.0022*k,y,z) for y,z,k in((-.062,.112,.1),(-.066,.215,.1),(-.060,.322,.1),(.055,.315,1),(.056,.20,1),(.052,.115,1))])[None].repeat(1,0)[0]*V3(s,1,1) for s in(.98,1.0)],(1,1)) if 0 else rbox((0,-.004,.215),(.0026,.060,.104),.0012)
     sub(b,4); push(b,(0,-.064,.215),(.02,.020,.3),(0,0,0),False); Q=pts(b); Q[:,0]*=np.clip((Q[:,1]+.0645)/.022,.10,1); Q[:,1]+=-.006*np.cos((Q[:,2]-.215)*14); setpts(b,Q)
     def c(P,N): C=steel('#a3a7a8')(P,N); C=mixc(C,lin('#dadedc'),ss(-.040,-.052,P[:,1])*.8); return mixc(C,lin('#4a0d0a'),.9*ss(.05,.32,nz(P,20)+.6*ss(-.01,-.07,P[:,1])-.15))
-    hd=sub(loft([ring(0,.0125*w,.020*w,.020*w,z0=0,n=14,e=2.6)[:,[0,2,1]]+V3(0,0,z) for z,w in((-.075,1.05),(-.068,1.15),(-.03,.95),(.02,.95),(.07,1.0),(.112,.9))]),1); rv=join([ell((0,0,z),(.0128,.0048,.0048),lev=3) for z in(-.045,.01,.065)])
+    hd=sub(loft([ring(0,.0125*w,.020*w,.020*w,z0=0,n=14,e=2.6)[:,[0,2,1]]+V3(0,0,z) for z,w in((-.138,1.05),(-.131,1.18),(-.095,1.0),(-.03,.95),(.02,.95),(.07,1.0),(.112,.9))]),1); rv=join([ell((0,0,z),(.0128,.0048,.0048),lev=3) for z in(-.10,-.03,.045)])
     return [P_(b,700,c,.3,.85,gloss=lambda P,N:.30+.35*ss(.0,.4,nz(P,24)),dens=1.6),P_(hd,900,wood('#3a2417'),.6),P_(rv,240,steel('#c0b080'),.3,.9)]
 def baguette():
     """Crosta tirata, cinque tagli a mandorla lungo l'asse: un labbro si alza e brucia (l'orecchio), dentro la mollica resta chiara."""
@@ -78,13 +78,6 @@ def cartello():
     sp=Image.fromarray((np.clip(M,0,1)*255).astype(np.uint8)).resize((1024,2048),3); M=np.asarray(sp)/255.
     def c(P,N): C=worn('#d9a514',edge='#f1dfa0',s=9,k=.45)(P,N); u=np.clip((P[:,0]/.40+.5)*1023,0,1023).astype(int); v=np.clip((.35-P[:,1])/.77*2047,0,2047).astype(int); return mixc(C,lin('#17130c'),M[v,u]*(P[:,2]>0)*(1-.55*ss(.25,.50,nz(P,30)+.4*nz(P,140))))
     return [P_(o,160,c,.55,dens=1.3,lo=q),P_(tube([(0,-.086,-.004),(0,-.084,-.056),(0,-.068,-.074),(0,.068,-.074),(0,.084,-.056),(0,.086,-.004)],.0125,n=12,smooth=20),160,flat('#1a1a1a'),.8)]   # maniglia verticale al centro: il dorso della mano sta contro il cartello
-def timbratrice():
-    """Timbracartellini a muro su colonnina: il falo'. Fronte +Z."""
-    col=rbox((0,.55,-.03),(.09,.55,.05),.012); ba=rbox((0,.02,0),(.22,.022,.18),.010); bd=rbox((0,1.27,.0),(.19,.235,.105),.022); sub(bd,2); cl=tube([(0,1.375,.098),(0,1.375,.116)],.098,n=36,up=(0,1,0)); fc=tube([(0,1.375,.112),(0,1.375,.1175)],.086,n=36,up=(0,1,0)); sub(fc,1); hs=[bar((0,1.375,.120),(.030*math.cos(.95*np.pi),1.375+.045,.120),.0038,6),bar((0,1.375,.120),(-.066,1.375-.018,.120),.0026,6),ell((0,1.375,.121),(.007,.007,.004),lev=2)]; sl=rbox((0,1.175,.103),(.070,.008,.012),.003); cd=rbox((0,1.215,.112),(.050,.075,.0015),.001,(-8,0,0)); rk=[rbox((.31,1.22+i*.066,.03),(.07,.030,.030),.005) for i in range(-3,4)]; cards=[rbox((.31,1.245+i*.066,.036),(.050,.030,.002),.001,(-10,0,0)) for i in range(-3,4)]
-    def dial(P,N):
-        C=np.tile(lin('#e8e2cf'),(len(P),1)); x,y=P[:,0],P[:,1]-1.375; r=np.hypot(x,y); a=(np.arctan2(y,x)/(np.pi/6)); t=np.abs(a-np.round(a))*(np.pi/6)*r; return mixc(C,lin('#191714'),((t<.0035)&(r>.066)&(r<.082))*1.)
-    fc2=copy(fc); sub(fc,4); hh=lambda P,N:mixc(np.tile(lin('#e9e2cd'),(len(P),1)),lin('#8b8270'),((np.sin(P[:,1]*620)>.86)|(np.abs(P[:,0])<.0012))*.8)
-    sub(cd,5); return [P_(join([col,ba]),420,worn('#3b4246'),.5,.5),P_(bd,420,worn('#5d6a63',s=14),.42,.35,bump=(300,.05)),P_(cl,150,steel('#b08d44'),.28,.9),P_(fc,110,dial,.35,lo=fc2,dens=1.5),P_(join(hs),110,flat('#120f0d'),.4),P_(sl,40,flat('#0c0c0c'),.6),P_(cd,30,hh,.8,dens=1.4),P_(join(rk),380,worn('#4a5256'),.5,.4),P_(join(cards),200,flat('#d8cfb4'),.85)]
 def macchinetta():
     """Distributore di caffe'. Fronte +Z."""
     bd=rbox((0,.90,0),(.34,.90,.30),.02); sub(bd,2); p=rbox((0,1.18,.303),(.30,.50,.008),.008); sub(p,5); nk=rbox((.0,.62,.300),(.17,.13,.012),.01); sl=rbox((.23,1.05,.316),(.04,.10,.008),.004); bt=[rbox((.23,1.50-i*.052,.314),(.045,.017,.007),.004) for i in range(7)]; cup=tube([(0,.515,.33),(0,.60,.33)],[.026,.036],n=16,up=(0,0,1)); tr=rbox((0,.505,.33),(.10,.008,.04),.003)
@@ -154,7 +147,7 @@ def mezzena(garza=False):
     def g(P,N): n=len(P); s=ss(.05,.45,nz(P*V3(1,.3,1),16)+.4*nz(P,40)); s=np.maximum(s,.85*ss(-1.7,-2.4,P[:,1])*ss(-.2,.3,nz(P,18))); k=ss(-.2,.2,np.sin(P[:,1]*900)*np.sin(P[:,2]*900)); C=mixc(np.tile(lin('#cfc8b4'),(n,1)),lin('#b3a88e'),ss(-.3,.4,nz(P*V3(1,.4,1),10))); C=mixc(C,lin('#7a2a22'),s*.62); return mixc(C,C*.72,k*.5)
     return [P_(o,3200,g if garza else c,.90 if garza else .46,bump=(700,.35) if garza else (240,.10),gloss=None if garza else (lambda P,N:np.clip(.40+.30*ss(-.2,.4,nz(P*V3(1,.4,1),20)),0,1)))]
 def mezzena_garza(): return mezzena(True)
-PROPS={k:v for k,v in dict(spazzolone=spazzolone,mannaia=mannaia,baguette=baguette,cestino=cestino,bastone=bastone,taglierino=taglierino,carrello=carrello,timbro=timbro,cartello=cartello,timbratrice=timbratrice,macchinetta=macchinetta,bancale=bancale,deambulatore=deambulatore,penna=penna,mezzena=mezzena,mezzena_garza=mezzena_garza).items()}
+PROPS={k:v for k,v in dict(spazzolone=spazzolone,mannaia=mannaia,baguette=baguette,cestino=cestino,bastone=bastone,taglierino=taglierino,carrello=carrello,timbro=timbro,cartello=cartello,macchinetta=macchinetta,bancale=bancale,deambulatore=deambulatore,penna=penna,mezzena=mezzena,mezzena_garza=mezzena_garza).items()}
 if __name__=='__main__':
     a=sys.argv[1:]; pv=None
     if '--preview' in a: i=a.index('--preview'); pv=a[i+1]; a=a[:i]+a[i+2:]

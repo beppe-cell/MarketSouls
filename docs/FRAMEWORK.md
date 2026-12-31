@@ -84,7 +84,16 @@ Regole imparate:
 - Modelli in `tools/blender/raccolta.py`, stampe in `src/cose.js` (posizioni in `src/cose.json`), posa, luccichio e gesto in `src/raccolta.js`.
 - Ogni oggetto si riconosce dalla sagoma: nastro col tendinastro, ore con sveglia e cartellini, caffè in cialde, spilla sulla felpa piegata, fogli sul portablocco. Le ore perse sono cartellini sparsi con la luce rossa.
 - Da lontano si vede l'alone, sotto i tre metri solo l'oggetto. Ci si gira attorno (`ostacoli` in `src/world.js`). Niente sporco né brina: `modello()` li spegne.
+- Pochi e motivati: ogni oggetto sta dove qualcuno l'avrebbe lasciato (`su` in `LOOT`, `src/data.js`), e nel magazzino iniziale non ci sono potenziamenti. Nastro in tutto il gioco: 10 a terra, 5 dai colleghi, 3 dal Direttore.
 - Dopo ogni spostamento: `tools/test/appoggio.cjs` (niente sotto o dentro), `raccolta.cjs` (foto da vicino), `presa.cjs` (il gesto). Le figure dell'interfaccia si rifanno con `figurine.cjs`.
+
+### Armi, scudi e armature
+
+- Tutto in `src/data.js`: `WEAPONS` (danno, portata, fiato, quanto contano forza e furbizia), `SHIELDS`, `ARMORS`, `DUE` (vantaggi a due mani). Le lettere da S a E sono `LETTERE(x)`, non si scrivono a mano.
+- Premi dei boss nel campo `drop`: Nando mannaia e corpetto di maglia, Wanda taglierino, Ornella cartello, Righetti penna, Direttore timbro. Passano nella partita successiva.
+- Arma nuova: modello, presa (`tools/blender/prese.py`), punta in `src/critici.js`, distanza fra le mani in `ARMI` di `src/duemani.js`. Poi `node tools/test/duemani.cjs arma [scudo] [corazza]` (la mano sinistra non si stacca mai dal manico) e `critici.cjs foto`.
+- Due mani: senza scudo, tranne le armi con `una: 1`. La sinistra usa la presa della destra allo specchio; se non arriva, è l'arma ad avvicinarsi al corpo.
+- Armature: `src/veste.js` gonfia la felpa stessa lungo le normali dentro una sagoma. Nessun triangolo in più, nessuno strato che possa bucare quello sotto.
 
 ## 2 ter. Catena di un fotogramma
 
