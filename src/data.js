@@ -42,7 +42,7 @@ export const PINS = {
   sciopero: { name: 'Spilla dello Sciopero', desc: '+30% danni sotto metà salute.' },
 };
 export const STATS = {
-  tempra: ['Tempra', 'Salute massima'], fiato: ['Fiato', 'Riserva di fiato'], forza: ['Forza', 'Danno con armi pesanti'], furbizia: ['Furbizia', 'Danno con armi rapide'],
+  tempra: ['Tempra', 'Salute massima'], fiato: ['Fiato', 'Riserva di fiato'], forza: ['Forza', 'Armi pesanti'], furbizia: ['Furbizia', 'Armi rapide'],
 };
 export const NOTES = {
   n1: ['Biglietto sul bancale', '«Se leggi questo sei in turno. Leggero: J, tasto sinistro o il pulsante grande. Schiva: Spazio. Se ti siedi alla timbratrice, si rialzano tutti. Compresi loro.» — S.'],
@@ -181,7 +181,7 @@ export const BAGNATO = [
   [-7, 9, 2.4, .8], [12, 24, 2.8, .85], [21, -6, 2.4, .8], [-16, -24, 3, .75], // corsie e casse
 ];
 export const CLOCKS = [
-  { id: 'c1', p: [0, 52.6], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [44.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-32.2, 4], ry: Math.PI / 2, room: 'Corridoio di Servizio' },
+  { id: 'c1', p: [0, 53.8], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [45.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-32.8, 4], ry: Math.PI / 2, room: 'Corridoio di Servizio' },
 ];
 // Scaffali finti e scale: giu = vano dietro lo scaffale, su = la stessa scala vista dal piano interrato. d = verso in cui si entra nel vano.
 export const SCALE = [
@@ -204,15 +204,26 @@ export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['ivo', -28, 55, 3.14, { mini: true, drop: { pin: 'mese', nastro: 2 } }],
   ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1 } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1 } }], ['direttore', -55, -17, 1.57, { boss: true }],
 ];
+// Ogni cosa sta dove qualcuno l'ha lasciata. su = [altezza del ripiano, verso]; senza su e' a terra. Regola del ritmo: nel primo reparto niente che potenzi gli attrezzi;
+// il nastro comincia dalle corsie (1 rotolo per volta sulla via, 2 dietro un segreto o un rischio). Totale 12 rotoli piu' 3 dai colleghi: un attrezzo al massimo (9) e un secondo a +4.
 export const LOOT = [
-  { id: 'l1', p: [11.5, 50.5], it: { nastro: 1 } }, { id: 'l2', p: [-11.8, 32], it: { ore: 200 } }, { id: 'l3', p: [-24.5, 27], it: { arma: 'baguette' } }, { id: 'l4', p: [24.4, -12.4], it: { nastro: 1 } }, { id: 'l5', p: [-24.6, -12], it: { pin: 'carrello' } }, { id: 'l6', p: [24.5, 26.5], it: { caffe: 1 } },
-  { id: 'l7', p: [44.5, -8.6], it: { nastro: 1 } }, { id: 'l8', p: [28.4, -8.5], it: { pin: 'pausa' } }, { id: 'l9', p: [28.6, 24.4], it: { nastro: 1 } }, { id: 'l10', p: [24, -29], it: { nastro: 2 } }, { id: 'l11', p: [24.4, -17], it: { caffe: 1 } }, { id: 'l12', p: [-29.2, -29.6], it: { pin: 'tredici' } }, { id: 'l13', p: [-31.8, 39.6], it: { nastro: 2 } }, { id: 'l14', p: [-17, 40], it: { ore: 600 } }, { id: 'l15', p: [-13, 44], it: { pin: 'bollino' }, }, { id: 'l16', p: [-29, 20], it: { caffe: 1 } },
-  { id: 'n1', p: [3.2, 47.5], note: 'n1' }, { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [10.6, -12.6], note: 'n3' }, { id: 'n4', p: [12, -29.3], note: 'n4' }, { id: 'n5', p: [-32, -26], note: 'n5' }, { id: 'l17', p: [-56.6, 28.6], it: { nastro: 2 } }, { id: 'l18', p: [-36, 9.4], it: { caffe: 1 } },
-  { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'l20', p: [17.2, 43.2], it: { nastro: 2 } }, { id: 'l21', p: [36.4, 32.2], it: { ore: 500 } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
-  { id: 'n11', p: [59.6, 50.6], note: 'n11' }, { id: 'l27', p: [55.2, 49.9], it: { caffe: 1 } }, { id: 'l28', p: [24.6, 60.6], it: { ore: 1200 } }, { id: 'l29', p: [50.8, 50], it: { nastro: 2 } },
-  { id: 'n9', p: [18.4, 20.2], note: 'n9' }, { id: 'l25', p: [15.4, 13.4], it: { nastro: 2 } }, { id: 'n10', p: [-24.4, 16.6], note: 'n10' }, { id: 'l26', p: [-22.4, 21.6], it: { ore: 1000 } },
-  { id: 'l22', p: [29, -27.4], it: { ore: 350 } }, { id: 'l23', p: [-38.6, 60.2], it: { nastro: 2 } }, { id: 'l24', p: [64.8, 8.2], it: { ore: 400 } },
-  { id: 'n7', p: [-56.8, 10], note: 'n7' }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
+  // magazzino: si impara a leggere, a raccogliere e a spendere le ore
+  { id: 'n1', p: [6.9, 47.6], su: [1.228, -.7], note: 'n1' }, { id: 'l2', p: [8.7, 41.6], su: [.146, -.8], it: { ore: 200 } },
+  // corsie: il primo nastro sul bancale ancora da fasciare; la divisa accanto ai carrelli; le cialde vicino alla macchinetta
+  { id: 'l4', p: [24.4, -11.3], su: [.146, -1.57], it: { nastro: 1 } }, { id: 'l5', p: [24.93, 1.0], su: [.946, -1.57], it: { pin: 'carrello' } }, { id: 'l6', p: [23.6, 28.2], it: { caffe: 1 } }, { id: 'l3', p: [-25.2, 25.15], su: [1.228, 3.14], it: { arma: 'baguette' } },
+  { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [20.86, -11.95], su: [.795, 0], note: 'n3' },
+  { id: 'n9', p: [18.4, 20.2], note: 'n9' }, { id: 'l25', p: [15.4, 13.4], it: { nastro: 2 } }, // il nastro con cui Renato ha chiuso la barricata
+  { id: 'n10', p: [-24.4, 16.6], note: 'n10' }, { id: 'l26', p: [-23.0, 14.3], it: { ore: 1000 } }, // sotto l'albero
+  // freschi e cella
+  { id: 'l8', p: [31, -9.45], su: [.901, 0], it: { pin: 'pausa' } }, { id: 'l7', p: [43.9, 24.6], su: [1.347, 3.14], it: { nastro: 1 } }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
+  { id: 'l20', p: [17.9, 30.62], su: [.906, 0], it: { nastro: 2 } }, { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
+  // casse
+  { id: 'l15', p: [-12.7, -18.6], su: [.915, 0], it: { pin: 'bollino' } }, { id: 'n4', p: [6.2, -18.6], su: [.915, 0], note: 'n4' },
+  // corridoio, baia, personale
+  { id: 'l12', p: [-31.85, 11.4], su: [.459, 1.57], it: { pin: 'tredici' } }, { id: 'n5', p: [-28.8, -9.6], su: [1.228, -1.57], note: 'n5' }, { id: 'l23', p: [-22.4, 42.8], su: [1.166, 0], it: { nastro: 2 } },
+  { id: 'l17', p: [-57.6, 27.6], su: [1.03, 1.57], it: { nastro: 2 } }, { id: 'l18', p: [-34.52, 14.4], su: [.457, -1.57], it: { caffe: 1 } }, { id: 'n7', p: [-46.9, 26.86], su: [.762, 3.14], note: 'n7' },
+  // il negozio sepolto
+  { id: 'n11', p: [59.6, 50.6], note: 'n11' }, { id: 'l27', p: [55.2, 49.9], it: { caffe: 1 } }, { id: 'l29', p: [37.4, 54.8], su: [.915, 0], it: { nastro: 2 } },
 ];
 export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
 export const levelCost = l => Math.round(90 + 45 * l + 7 * l * l);
