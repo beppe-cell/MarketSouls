@@ -9,7 +9,7 @@
   --anelli: radial-gradient(circle at 100% 100%, var(--c1) calc(38 * var(--vh)), var(--c2) calc(38 * var(--vh) + 1px) calc(46 * var(--vh)), var(--c3) calc(46 * var(--vh) + 1px) calc(54 * var(--vh)), var(--c4) calc(54 * var(--vh) + 1px) calc(62 * var(--vh)), transparent calc(62 * var(--vh) + 1px));
   --t: 'Unbounded Variable', 'Instrument Sans Variable', sans-serif; --a: min(var(--vh), calc(.47 * var(--vw)));
   --f: 'Instrument Sans Variable', 'Helvetica Neue', Arial, sans-serif;
-  --u: clamp(.82px, calc(.245 * var(--vh)), 1.15px); --p: clamp(1px, min(.2 * var(--vh), .115 * var(--vw)), 1.7px); --e: clamp(14.5px, min(4.1 * var(--vh), 1.95 * var(--vw)), 25px); --via: cubic-bezier(.2, .8, .2, 1);
+  --u: clamp(.7px, calc(.205 * var(--vh)), .98px); --p: clamp(1px, min(.2 * var(--vh), .115 * var(--vw)), 1.7px); --e: clamp(14.5px, min(4.1 * var(--vh), 1.95 * var(--vw)), 25px); --via: cubic-bezier(.2, .8, .2, 1);
   --om: 0 1px 2px rgba(0, 0, 0, .55), 0 0 12px rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -55,10 +55,10 @@ body.atm #vig { display: none; } /* i bordi scuri li fa gia' l'immagine */
 #nub { position: absolute; left: 50%; top: 50%; width: 38%; height: 38%; margin: -19%; border-radius: 50%; background: rgba(243, 227, 199, .55); } #stick.run #nub { background: var(--b); }
 #btns button { position: absolute; border-radius: 50%; color: var(--c1); --bg: var(--n); background: var(--bg); box-shadow: inset 0 0 0 calc(2.5 * var(--u)) var(--c1), inset 0 0 0 calc(5 * var(--u)) var(--bg), inset 0 0 0 calc(6.5 * var(--u)) var(--rim, var(--c2)), 0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(10, 3, 2, .45); display: grid; place-items: center; touch-action: none; transition: transform .12s var(--via), background .12s, opacity .2s; }
 #btns svg { width: 57%; height: 57%; margin-top: -8%; }
-#btns s { position: absolute; left: 50%; bottom: calc(-5 * var(--u)); transform: translateX(-50%); padding: .28em .62em .3em; border-radius: 99px; background: var(--c1); color: var(--n); text-decoration: none; font: 800 max(10.5px, calc(12 * var(--u)))/1 var(--f); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--bg); }
+#btns s { position: absolute; left: 50%; bottom: calc(-5 * var(--u)); transform: translateX(-50%); padding: .24em .5em .26em; border-radius: 99px; background: var(--c1); color: var(--n); text-decoration: none; font: 800 max(10.5px, calc(12 * var(--u)))/1 var(--f); box-shadow: 0 0 0 calc(1.5 * var(--u)) var(--bg); }
 .b-light { width: calc(98 * var(--u)); height: calc(98 * var(--u)); right: calc(24 * var(--u) + var(--sr)); bottom: calc(102 * var(--u) + var(--sb)); }
 #btns .b-light { --bg: var(--c3); box-shadow: inset 0 0 0 calc(3 * var(--u)) var(--c4), 0 0 0 calc(4 * var(--u)) var(--c2), 0 0 0 calc(8 * var(--u)) var(--c1), 0 calc(4 * var(--u)) calc(14 * var(--u)) calc(6 * var(--u)) rgba(10, 3, 2, .4); }
-#btns .b-light svg { width: 66%; height: 66%; } #btns .b-light s { bottom: calc(-6 * var(--u)); font-size: calc(13.5 * var(--u)); }
+#btns .b-light svg { width: 66%; height: 66%; } #btns .b-light s { bottom: calc(-6 * var(--u)); font-size: max(11.5px, calc(13.5 * var(--u))); }
 #btns img { width: 70%; margin-top: -6%; filter: brightness(0) invert(.95) sepia(.22) drop-shadow(calc(2.5 * var(--u)) calc(2.5 * var(--u)) 0 var(--c4)); }
 .b-roll { width: calc(80 * var(--u)); height: calc(80 * var(--u)); right: calc(12 * var(--u) + var(--sr)); bottom: calc(10 * var(--u) + var(--sb)); }
 .b-block { width: calc(82 * var(--u)); height: calc(82 * var(--u)); right: calc(108 * var(--u) + var(--sr)); bottom: calc(16 * var(--u) + var(--sb)); }
