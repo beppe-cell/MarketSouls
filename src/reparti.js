@@ -68,7 +68,7 @@ export function reparti(w) {
     const isola = (x, za, n) => { for (let i = 0; i < n; i++) { pz('isola_gelo', x, 0, za + 1 + i * 2, i % 2 ? PI : 0, { lieve: 1 }); S.campata(k, x, za + 1 + i * 2, i % 2 ? PI : 0, [['isola_merce', 0, 0, 0]], { due: true }); } pz('isola_testa', x, 0, za + n * 2, 0, { lieve: 1 }); pz('isola_testa', x, 0, za, PI, { lieve: 1 }); block(x - .84, x + .84, za - .06, za + n * 2 + .06, 1); ombre.push([1.6, .9, n * 2, x, za + n]); }; isola(33.5, 9, 4); isola(39.4, 9, 4); isola(33.4, -4.6, 3); isola(40.4, -2, 2);
     // murali lungo i muri: schiena al muro
     const murali = (x, za, n, ry) => { const s = Math.sin(ry); for (let i = 0; i < n; i++) S.campata(k, x, za + (i + .5) * 1.25, ry, [['murale', 0, 0, 0], ...RM.map((y, l) => { const m = merce(l && rnd() < .8 ? 'freddo' : 'freddo', y, l, .34); return m && [m[0], 0, y, PM[l]]; }).filter(Boolean)]); for (const z of [za - .02, za + n * 1.25 + .02]) pz('murale_spalla', x, 0, z, ry, { lieve: 1 }); block(Math.min(x, x + s * .95), Math.max(x, x + s * .95), za - .05, za + n * 1.25 + .05, 2); ombre.push([.9, 1.0, n * 1.25, x + s * .45, za + n * .625]); };
-    murali(x1 - .02, -6.6, 16, -H); murali(x0 + .02, 2.4, 8, H); sg(sign([['LATTICINI', .5, 190]], {}), 4, 1, x1 - .05, 2.95, 5, -H, { em: .35 }); sg(sign([['UOVA E ALTRE FRAGILITÀ', .5, 150]], {}), 4, .8, x0 + .05, 2.95, 7.4, H, { em: .35 });
+    murali(x1 - .02, -6.6, 16, -H); murali(x0 + .02, 2.4, 8, H); murali(x0 + .02, 14, 4, H); sg(sign([['LATTICINI', .5, 190]], {}), 4, 1, x1 - .05, 2.95, 5, -H, { em: .35 }); sg(sign([['UOVA E ALTRE FRAGILITÀ', .5, 150]], {}), 4, .8, x0 + .05, 2.95, 7.4, H, { em: .35 });
     for (const z of [-7.6, -5.2, -2.8]) { pz('ortofrutta', x0 + .5, 0, z, H, { lieve: 1 }); ombre.push([.94, .82, 1.84, x0 + .5, z]); block(x0, x0 + 1, z - .92, z + .92, 1); } pz('cassetta_vuota', 28.6, 0, -.9, .5); pz('cassetta_vuota', 28.5, .0, 20.8, 2.1); sg(sign([['FRUTTA DI STAGIONE', .4, 150], ['(NON DICIAMO QUALE)', .8, 60, '#e3c98a', 600]], { h: 300 }), 3.6, 1.05, x0 + .05, 3.0, -5.2, H, { em: .35 });
     // banco salumi
     for (let i = 0; i < 6; i++) pz('banco_salumi', 32.75 + i * 1.5, 0, -8.5, 0, { lieve: 1 }); ombre.push([9.04, 1.2, .9, 36.5, -8.48]); for (const s of [0, 9]) put('rosso', w.bx(.04, 1.26, .92, 32 + s, .63, -8.48)); block(31.9, 41.1, -9, -8, 1); for (let i = 0; i < 6; i++) pz('salumi_appesi', 32.75 + i * 1.5, 2.55, -9.45, 0, { s: [i % 2 ? -1 : 1, 1, 1] });
@@ -103,6 +103,31 @@ export function reparti(w) {
     const [a, b, c, d] = ROOMS.raccordo.r; fila('tubi_muro', 2.4, a + 2, c + .01, b, c + .01, 3.86, 0); fila('canalina', 2.4, a, 39.6, b, 39.6, 4.62, 0); for (const x of [-25, -20.4, -16.4]) lampada(x, 39, 4.3, 1, '#ffcf90', { guaste: .2, k: 1.4 }); bancale(-19.8, 37.7, .04, 'bancale_scatole'); for (const [x, z, r] of [[-22.4, 40.5, PI], [-23.3, 40.5, PI + .1]]) posa('roll', x, z, r, .42, .38, 2); posa('balla', -25.6, 37.6, .05, .62, .42, 1); muro('raccordo', 'paracolpi', 2.4, 0, { lati: 'NS' }); pz('cartacce', -21, 0, 39, 2); pz('estintore', -17.4, 0, d - .02, PI);
   }
 
+  // Il risveglio. Dall'armadietto si vede in fondo l'arma sotto la luce; dopo le docce, il corridoio degli armadi: riparo a sinistra con lo scudo, porta in fondo a destra.
+  function spogliatoi() {
+    const Q = 3, L_ = .80, fondo = .27, neon = (x, z, on, k, r = 0, fl) => { pz(on ? 'plafone' : 'plafone_spento', x, Q - .012, z, r); fix.push({ x, z, lx: r ? 0 : 1, on: !!on, col: '#e6f2e0', k, fl }); };
+    // una fila di armadi contro un muro: da x0 in poi, n posti; 'a' aperto, '.' vuoto
+    const filari = (x0, z, r, disegno) => { const s = Math.abs(Math.sin(r)) > .7, d = Math.sin(r) || Math.cos(r); let da = null; [...disegno, '.'].forEach((c, i) => { const u = x0 + (i + .5) * L_, x = s ? z + d * fondo : u, y = s ? u : z + d * fondo; if (c != '.') { pz(c == 'a' ? 'armadi_aperti' : 'armadi', x, 0, y, r + rr(-.006, .006)); da ??= u - L_ / 2; } else if (da != null) { const a = u - L_ / 2, [m, n] = [Math.min(z, z + d * .54), Math.max(z, z + d * .54)]; s ? block(m, n, da, a, 2) : block(da, a, m, n, 2); ombre.push(s ? [.5, 1.9, a - da, z + d * .27, (da + a) / 2] : [a - da, 1.9, .5, (da + a) / 2, z + d * .27]); da = null; } }); };
+    { // ---- armadietti
+      const [x0, x1, z0, z1] = ROOMS.spogliatoi.r; filari(3.0, z1, PI, 'xxax.xxxxax'); filari(4.2, z0, 0, 'xxxaxx.xxx'); // il muro est e' del risveglio
+      block(x1 - .56, x1, 60.8, 61.7, 2); ombre.push([.5, 1.9, .8, x1 - .28, 61.25]); pz('armadio', x1 - .27, 0, 61.25, -H); for (const z of [60.42, 62.08]) pz('armadi', x1 - .27, 0, z, -H); block(x1 - .56, x1, 60, 60.8, 2); block(x1 - .56, x1, 61.7, 62.5, 2);
+      posa('panca', 5.2, 62.2, .02, .75, .17, 1); posa('panca', 8.9, 62.24, PI - .03, .75, .17, 1); pz('scatola_aperta', 8.5, .456, 62.24, .3, { s: [.6, .6, .6] }); pz('secchio', 1.42, 0, 59.75, H); block(1.1, 1.7, 59.5, 60.0, 1); pz('cartacce', 7.2, 0, 60.4, 1.1); pz('cartacce', 3.1, 0, 60.7, 4); pz('scatola_c', 12.55, 0, 63.1, .2); block(12.3, 12.9, 62.8, 63.4, 1);
+      pz('bacheca_turni', 2.0, 1.72, z1 - .01, PI); pz('felpe', x0 + .01, 1.85, 63.0, H); adesivo('attenti', 2.9, 2.45, z0 + .02, 0, 2.0, .26); adesivo('locandina1', 3.55, 1.7, z0 + .02, 0, .46, .69, -.03); pz('tombino', 6.4, 0, 61.4);
+      neon(1.9, 60.2, 1, 1.5); neon(5.6, 61.3, 1, .7, 0, true); neon(8.6, 61.3, 0, 1); neon(11.4, 61.3, 1, 1.0); pz('buco_soffitto', 7.1, Q - .012, 62.3, H); pz('lastra_caduta', 7.15, 0, 62.75, .5); muro('spogliatoi', 'battiscopa', 2.4, 0);
+      sg(sign([['CAMBIARSI IN SILENZIO', .36, 86], ['IL TEMPO DI VESTIZIONE NON È RETRIBUITO', .76, 46, '#e3c98a', 600]], { bg: '#28423c', h: 240 }), 1.9, .45, x0 + .03, 2.66, 61.25, H, { em: .35 });
+    }
+    { // ---- docce: quattro posti sul muro di fondo, lavabi di fronte
+      const [x0, x1, z0, z1] = ROOMS.docce.r; for (let i = 0; i < 4; i++) { const x = -8.42 + i * 1.12; pz('doccia', x, 0, z1 - .005, PI); block(x + .44, x + .58, z1 - 1.04, z1, 2); if (i != 2) pz('tenda_doccia', x, .02, z1 - 1.0, i == 1 ? 0 : PI); pz('tombino', x, .002, z1 - .5, 0, { s: [.4, 1, .4] }); } ombre.push([.09, 1.9, 1, -4.56, z1 - .5]); block(-9, -8.92, z1 - 1.04, z1, 2);
+      pz('lavabi', -2.5, 0, z0 + .005, 0); block(-3.42, -1.58, z0, z0 + .5, 1); pz('lavabi', -4.62, 0, z0 + .005, 0); block(-5.54, -3.70, z0, z0 + .5, 1); posa('panca', -2.4, 62.9, PI, .75, .17, 1); pz('felpe', -2.4, 1.85, z1 - .01, PI); pz('cartacce', -3.4, 0, 60.4, 2); pz('carrello_pulizie', -.62, 0, 62.75, PI + .3); block(-1.0, 0, 62.4, 63.2, 1);
+      neon(-2.2, 61.2, 1, .9); neon(-5.2, 61.2, 0, 1); neon(-7.6, 60.6, 1, 1.0, H, true); muro('docce', 'battiscopa', 2.4, 0, { lati: 'E' }); adesivo('mani', x0 + .02, 1.8, 60.2, H, .4, .4); pz('estintore', x1 - .02, 0, 59.5, -H);
+    }
+    { // ---- corridoio degli armadi
+      const [x0, x1, z0, z1] = ROOMS.armadi.r; filari(-8.4, z0, 0, 'xxaxxx.xxxxaxx.xx'); filari(-2.6, z1, PI, 'xxxxx.xaxxxx.x'); // a sud si ferma prima della porta
+      for (const z of [56.8, 57.6]) { pz('armadi', -3.0, 0, z, H); } block(-3.27, -2.73, 56.4, 58, 2); ombre.push([.5, 1.9, 1.6, -3, 57.2]); posa('panca', -3.75, 57.2, H, .75, .17, 1); adesivo('locandina3', -4.9, 1.75, z1 - .02, PI, .5, .75, .03);
+      pz('cartacce', -5.2, 0, 56.5, 3); pz('cartacce', 3.4, 0, 56.6, .7); pz('scatola_a', 9.5, 0, 57.4, .4); pz('scatola_b', 9.55, .0, 55.5, 1.2); block(9.2, 9.9, 57.1, 57.8, 1); neon(-6.7, 56.5, 1, 1.0); neon(-1.0, 56.5, 0, 1); neon(3.2, 56.5, 1, .8, 0, true); neon(7.6, 56.5, 1, 1.3); pz('telecamera', 9.6, Q - .02, 57.6, -2.4, { s: [1, .7, 1] }); muro('armadi', 'battiscopa', 2.4, 0, { lati: 'OE' });
+      sg(sign([['TIMBRARE', .40, 150], ['PRIMA DI RESPIRARE', .80, 60, '#dff0e6', 600]], { bg: '#1c6b48', h: 300 }), 1.3, .39, 7.37, 2.5, z0 + .03, 0, { em: 1.0 }); // la porta e' la cosa piu' accesa del corridoio
+    }
+  }
   function personale() {
     const k = 'personale', [x0, x1, z0, z1] = ROOMS[k].r, Q = ROOMS[k].quota;
     // pareti di pratiche
@@ -129,7 +154,7 @@ export function reparti(w) {
     for (const x of [-57, -48, -39]) for (const z of [-22, -12]) { pz('lampadario', x, HGT - .30, z, rr(0, 1)); for (const [a, b, q_] of [[0, 0, 1.1], [2.6, 0, .6], [-2.6, 0, .6], [0, 2.6, .6], [0, -2.6, .6]]) fix.push({ x: x + a, z: z + b, lx: 0, on: true, col: '#ffbe7a', k: q_, muta: a || b ? 1 : 0, fl: !a && !b && rnd() < .2 }); }
     pz('estintore', x1 - .06, 0, -9.4, -H);
   }
-  corsie(); S.scene = scene({ ...w, moti: w.moti, campata, ombre, lampada, gondola }); casse(); freschi(); magazzino(); corridoio(); personale(); direzione();
+  corsie(); S.scene = scene({ ...w, moti: w.moti, campata, ombre, lampada, gondola }); casse(); freschi(); magazzino(); corridoio(); personale(); direzione(); spogliatoi();
   S.crea();
   { const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), I = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), m, ombre.length), M = new T.Matrix4; ombre.forEach(([a, b, c, x, z], i) => I.setMatrixAt(i, M.compose(new T.Vector3(x, b / 2, z), new T.Quaternion(), new T.Vector3(a, b, c)))); I.castShadow = true; ombraDi(I); I.frustumCulled = false; I.userData.stanza = ''; root.add(I); }
   S.pannelli = ombre.filter(o => o[1] == 2.1).map(([w, , d, x, z]) => [w, 2.12, d, x, z]); /* gli schienali degli scaffali: gli unici abbastanza alti e pieni da coprire */ S.pannelli.push(...S.scene.muri); return S;

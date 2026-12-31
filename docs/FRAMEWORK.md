@@ -20,7 +20,7 @@ Valgono per ogni modello, stanza e meccanica.
 - Mani curate. Ogni oggetto ha la sua presa, con tutte le dita avvolte, mignolo compreso.
 
 **Gioco**
-- Combattimento alla Dark Souls classico, mappa unica con scorciatoie, tono tragicomico e cupo, due finali.
+- Combattimento alla Dark Souls classico, mappa unica percorsa una zona dopo l'altra, con scorciatoie nascoste ([mappa](MAPPA.md)), tono tragicomico e cupo, due finali.
 - Prima di tutto il telefono: tocco, orizzontale.
 
 **Metodo**

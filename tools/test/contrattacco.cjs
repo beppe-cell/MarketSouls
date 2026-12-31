@@ -1,7 +1,7 @@
 // Regole del colpo alle spalle e del contrattacco, giocate coi comandi veri a passi fissi: node tools/test/contrattacco.cjs
 const { chromium } = require('playwright'); (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 320, height: 200 } })).newPage(); let ko = 0; p.on('pageerror', e => { ko++; console.log('ERRORE', e.message.slice(0, 300)); });
-  await p.addInitScript(() => localStorage.setItem('marketsouls.opt', JSON.stringify({ vol: 0, sens: 1, q: 'alta' }))); await p.goto(process.env.URL ?? 'http://127.0.0.1:5199/'); await p.waitForFunction(() => window.G?.ready, null, { timeout: 90000 });
+  await p.addInitScript(() => localStorage.setItem('marketsouls.opt', JSON.stringify({ vol: 0, sens: 1, q: 'alta' }))); await p.goto(process.env.URL ?? 'http://127.0.0.1:5199/'); await p.waitForFunction(() => window.G?.ready && (G.prova.salta = 1), null, { timeout: 90000 });
   const L = await p.evaluate(async () => {
     const { press } = await import('/src/input.js'), W = await import('/src/world.js'), out = [], P = G.player, vero = requestAnimationFrame.bind(window), coda = []; let fermo = false; window.requestAnimationFrame = f => vero(t => fermo ? coda.push(f) : f(t)); const ferma = v => { fermo = v; if (!v) for (const f of coda.splice(0)) requestAnimationFrame(f); };
     G.mode = 'play'; for (const f of [...G.foes]) { f.rig.g.visible = false; f.update = () => {}; f.live = false; } const flash = []; const fl = G.ui.flash.bind(G.ui); G.ui.flash = t => { flash.push(t); fl(t); };

@@ -269,8 +269,8 @@ def blocco():
 # ------------------------------------------------------------------ altri reparti
 import merce,negozio,vendita,deposito,uffici,arene,corsie
 sys.modules.setdefault('ambiente',sys.modules[__name__])   # raccolta.py usa scatolone()
-import raccolta,timbra
-for _m in(merce,negozio,vendita,deposito,uffici,arene,corsie,raccolta,timbra): _m.registra(D)
+import raccolta,timbra,spogliatoi
+for _m in(merce,negozio,vendita,deposito,uffici,arene,corsie,raccolta,timbra,spogliatoi): _m.registra(D)
 # ------------------------------------------------------------------ uso
 def fai(n):
     import time,traceback; t=time.time()
