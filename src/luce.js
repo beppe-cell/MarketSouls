@@ -1,11 +1,11 @@
 // Luce indiretta (global illumination): un volume di punti calcolato prima, con i raggi, sulla geometria vera del gioco (tools/luce). Ogni punto sa quanta luce rimbalzata riceve, di che colore e da che parte.
 // La leggono pavimenti, scaffali, merce e personaggi: due letture per punto di schermo, nessuna lampada in piu'. Senza il file (o con uGiK = 0) resta la luce di prima.
-import * as T from 'three'; import { dove } from './scarica.js';
+import * as T from 'three'; import { dove, rete } from './scarica.js';
 export const LATO = [136, 98, 6], QUOTA = [.35, .88]; // punti in x, z, y; prima quota e passo in altezza (gli stessi di tools/luce/cuoci.py)
 const vuoto = new T.Data3DTexture(new Uint8Array(4), 1, 1, 1); vuoto.needsUpdate = true;
 export const giro = { uGl: { value: vuoto }, uGiK: { value: 0 } };
 export async function carica() {
-  try { const [w, h, n] = LATO, b = await (await fetch(dove('ui/luce.webp'))).blob(), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = w; c.height = h * n * 2; if (i.width != w || i.height != c.height) throw Error('misure'); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); i.close();
+  try { const [w, h, n] = LATO, b = new Blob([await rete(dove('ui/luce.webp'))], { type: 'image/webp' }), i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = document.createElement('canvas'); c.width = w; c.height = h * n * 2; if (i.width != w || i.height != c.height) throw Error('misure'); const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0); i.close();
     const t = new T.Data3DTexture(new Uint8Array(g.getImageData(0, 0, w, c.height).data.buffer), w, h, n * 2); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; giro.uGl.value = t; giro.uGiK.value = 1; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; } catch (e) { console.warn('luce indiretta non caricata:', e.message); }
 }
 // Colore medio per una curva che segue la direzione: piena da dove arriva la luce, mai sotto zero dalla parte opposta (Hazel, Geomerics).

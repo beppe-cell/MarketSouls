@@ -4,6 +4,7 @@ import { ipo } from './mate.js';
 import * as T from 'three';
 import { copia, ombraDi } from './lod.js';
 import { pezzo } from './superfici.js';
+import { posaPezzo } from './urto.js';
 const dito = matchMedia('(pointer: coarse)').matches; // sul telefono meno triangoli per la merce fitta: le campate piu' vicine passano per prime
 const Y = new T.Vector3(0, 1, 0), U = new T.Vector3(1, 1, 1), A = new T.Vector3;
 export class Schiere {
@@ -11,7 +12,7 @@ export class Schiere {
   // campata: elenco di [nome, x, y, z] nel suo riferimento, fronte +Z
   campata(stanza, x, z, ry, pezzi, o = {}) {
     const q = new T.Quaternion().setFromAxisAngle(Y, ry), c = Math.cos(ry), s = Math.sin(ry), k = o.k ?? 1, L = [];
-    for (const [n, a, b, d] of pezzi) { if (!pezzo(n)) continue; this.bag.accendi?.(n, x + a * k * c + d * s, b, z - a * k * s + d * c, ry); const M = new T.Matrix4().compose(new T.Vector3(x + a * k * c + d * s, b, z - a * k * s + d * c), q, k == 1 && !o.kz ? U : new T.Vector3(k, 1, o.kz ?? 1)); L.push([n, M]); for (const t of [n, n + '_l']) if (pezzo(t)) (this.tipi[t] ??= { n: 0, m: null }).n++; }
+    for (const [n, a, b, d] of pezzi) { if (!pezzo(n)) continue; this.bag.accendi?.(n, x + a * k * c + d * s, b, z - a * k * s + d * c, ry); const M = new T.Matrix4().compose(new T.Vector3(x + a * k * c + d * s, b, z - a * k * s + d * c), q, k == 1 && !o.kz ? U : new T.Vector3(k, 1, o.kz ?? 1)); L.push([n, M]); if (!n.startsWith('f_')) posaPezzo(n, M); for (const t of [n, n + '_l']) if (pezzo(t)) (this.tipi[t] ??= { n: 0, m: null }).n++; }
     const righe = pezzi.map(([n, , b, d], i) => [n, b, d]).filter(p => pezzo(p[0])); const f = o.due ? 0 : .3; let h = 0; for (const [n, , b] of pezzi) for (const m of pezzo(n) ?? []) for (let i = 1; i < m.p.length; i += 3) h = Math.max(h, b + m.p[i]); this.B.push({ righe, x, z, nx: s, nz: c, stanza, L, due: o.due, q: [x + s * f - .55, x + s * f + .55, z + c * f - .55, z + c * f + .55, h] });
   }
   crea() {

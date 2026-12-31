@@ -7,7 +7,11 @@
 
 ## Provenienza
 
-Voci: Kokoro-82M (Apache 2.0). Registrazioni di base, tutte CC0, da opengameart.org: *37 hits/punches*, *8 wet squish/slurp impacts*, *35 wooden cracks/hits/destructions* (Independent.nu), *50 RPG sound effects* (Kenney), *100 CC0 SFX* 1 e 2, *100 CC0 metal and wood SFX*, *80 CC0 RPG SFX*, *80 CC0 creature SFX* (rubberduck), *Different steps* (TinyWorlds).
+Annunci: Kokoro-82M (Apache 2.0), con `tools/voci.py`. Battute di clienti e colleghi, lamenti compresi: Qwen3-TTS 1.7B VoiceDesign (Apache 2.0), con `tools/battute.py`: ogni riga ha una persona descritta a parole (età, fiato, umore, accento), si registrano più prese e si tiene la più comprensibile e più viva.
+
+Registrazioni di base, tutte CC0, da opengameart.org: *37 hits/punches*, *8 wet squish/slurp impacts*, *35 wooden cracks/hits/destructions* (Independent.nu), *50 RPG sound effects* (Kenney), *100 CC0 SFX* 1 e 2, *100 CC0 metal and wood SFX*, *80 CC0 RPG SFX*, *80 CC0 creature SFX* (rubberduck), *Different steps* (TinyWorlds).
+
+Materiali, passi, fendenti, vetri, lattine e serrande vengono da registrazioni vere di freesound.org raccolte in FSD50K, solo quelle CC0. Autori e numeri: 14FPanskaKremenakova_Marie 418523; akennedybrewer 389170; Alteration 191489; Anthousai 398983, 398988, 406071, 406073, 406074, 406076, 406274, 406275, 406277, 406278; bdunis4 271456; Bexhillcollege 272065; C_Rogers 203370; cabled_mess 352066; chrillz3r 336541; Clurky 426266; daboy291 138058, 138093, 138095; dansotak 137708; deleted_user_6479820 395264, 395265, 395266; Dinsfire 169628; DJ Burnham 141680; djtiii 218821; Glitchedtones 322407; guamorims 391362; hmilleo 412542; humanoide7000 329744; ihitokage 395336, 395339, 395341, 395342, 395353, 395423; inseedee 394732; JarredGibb 263905; JoeNovice 215472, 215473, 215476; jsbarrett 321139; juanj105 430702; KieranKeegan 418229; kijjaz 378867, 378868; kyles 406197; ldezem 386222, 386226; Link-Boy 414848; lwdickens 269004; megashroom 391492, 391493, 391494; meggiepie 389690; memuse 280205; mickyman5000 340493, 340494, 340583; newagesoup 369073, 369074, 369075, 369085, 369106, 369109, 369123; opriema 400188; OwlStorm 320139; Reitanna 343955; Roxis_Boy 401619; RutgerMuller 51161; s-cheremisinov 402194, 402195, 402196, 402197, 402203, 402209, 402238, 402262; SachSmythe 425824; Soundscape_Leuphana 209656; SoundsForHim 412857; Spankous 245410; SpliceSound 156578; ssierra1202 391948, 391949; vmgraw 235615; wormer2 415668, 417752.
 
 ## Musica
 

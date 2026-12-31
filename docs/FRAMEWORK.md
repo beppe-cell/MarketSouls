@@ -152,6 +152,18 @@ Regole imparate:
 - Un'arena nuova: stanza in `ROOMS`, porta con lo stesso nome, boss in `ARENA` (`src/main.js`), arredo solo ai bordi in `src/arene.js`. Poi `node tools/test/arene.cjs`.
 - Dopo aver toccato le corsie o la merce: `node tools/test/corsie.cjs`.
 
+### Urti contro il mondo
+
+- `src/urto.js`: a ogni colpo la lama si segue da un fotogramma all'altro contro muri, arredi e merce. Il materiale (`FAMIGLIE`) decide suono, schegge, segno e se la superficie cede. Un prodotto nuovo va aggiunto a `MERCE`.
+- Chi rimbalza torna alla posa di partenza ripercorrendo il caricamento all'indietro, e solo da lì alla guardia: dissolvere da metà colpo piega polso e avambraccio in modo innaturale (misurato: fino a 126 gradi in un fotogramma).
+- Dopo aver toccato urti o armi: `node tools/test/urti.cjs`, `node tools/test/snodi.cjs`.
+
+### Salvataggi e avvio
+
+- `src/salvataggi.js`: un posto per dipendente, due copie alternate con somma di controllo, copia privata nel profilo di chi gioca quando la pagina offre `db`. Vince la copia più recente; le cancellazioni lasciano una traccia, così non tornano da un altro dispositivo.
+- `punto()` in `src/main.js` è lo stato esatto (posizione, sguardo, vita, caffè, caduti, nemici e boss). Uno stato nuovo del mondo che deve sopravvivere alla chiusura va aggiunto lì e riletto in `begin()`. Ore e premi entrano in `S` nell'istante in cui si guadagnano, le scritte arrivano dopo. Merce caduta e pozze non si salvano.
+- Rete: ogni file passa da `rete()` in `src/scarica.js` (pochi alla volta, abbandono se fermo venti secondi, fino a cinque nuovi tentativi). Niente `fetch` diretti. Al titolo sono indispensabili solo animazioni e protagonista; due avvii interrotti di fila portano alla grafica leggera.
+
 ## 3. Cancelli
 
 | Cosa | Limite | Oggi | Strumento |

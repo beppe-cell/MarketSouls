@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>MARKET SOULS — Sottocosto</title>
+<link rel="artifact-thumbnail" href="/thumb.jpg">
 <meta name="claude:search" content="Market Souls, souls-like 3D nel browser: un commesso sfruttato, a cui dai il nome tu, attraversa l'ipermercato Eterna tra clienti vacui e colleghi mostrificati dal lavoro fino al Direttore. Combattimento con fiato, schivate e parate, tre mini boss, due responsabili, due finali. Touch, tastiera, gamepad.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#2a0f0c">
@@ -75,6 +76,12 @@
   <div class="mk"><h2><svg><use href="#i-eterna"/></svg><span>Sottocosto</span></h2><h1>Market Souls</h1></div>
   <div class="ba"><p id="tip"></p><div id="load"><span>Apertura casse…</span></div><nav></nav></div>
 </div>
+<div id="turni" role="dialog" aria-label="Chi timbra?"><header><h3>Chi timbra?</h3></header><div class="ra"></div><footer><button class="tx">Indietro</button><p class="so"></p></footer></div>
+<script>
+// Se il programma stesso non arriva (rete caduta, WebGL assente) nessun altro codice puo' dirlo
+(function () { var f = function (t) { if (window.G && G.ready || document.body.classList.contains('guasto')) return; document.body.classList.add('guasto', 'ready'); var n = document.querySelector('#ttl nav'), b = document.createElement('button'); b.className = 'pi'; b.textContent = 'Riprova'; b.onclick = function () { location.reload(); }; n.replaceChildren(b); document.querySelector('#tip').textContent = t; };
+  addEventListener('error', function (e) { if (e.target && e.target.tagName == 'SCRIPT') f('Il gioco non si è scaricato. Controlla la rete.'); else if (/webgl/i.test(e.message || '')) f('Il browser non riesce ad accendere la grafica 3D. Chiudi le altre schede e riprova.'); }, true); })();
+</script>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

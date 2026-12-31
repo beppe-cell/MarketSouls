@@ -1,4 +1,4 @@
-// Testi letti ad alta voce. tools/voci.py li registra: dopo una modifica va rilanciato, altrimenti si sente la frase vecchia.
+// Testi letti ad alta voce. tools/voci.py registra gli annunci, tools/battute.py le battute: dopo una modifica va rilanciato, altrimenti si sente la frase vecchia.
 // Gli annunci escono dagli altoparlanti del soffitto; s = voce femminile, n = maschile.
 export const ANNUNCI = [
   ['s', 'Si avvisa la gentile clientela che il supermercato chiude tra cinque minuti.'],
@@ -23,8 +23,10 @@ export const ENTRATE = {
 };
 // frasi dette da chi ti ha visto: escono dalla bocca, a rotazione
 export const BATTUTE = {
-  clientef: ['C’ero prima io, giovanotto.', 'Mi scusi, lei lavora qui?', 'Ai miei tempi costava la metà.', 'Voglio parlare con il direttore.', 'Dove avete spostato il latte?', 'Mi manca solo un bollino.'],
-  clientem: ['Guardi che c’è una fila.', 'Mi apre un’altra cassa?', 'Ieri era in offerta.', 'Ho soltanto due cose.', 'Mi faccia passare, per cortesia.', 'Io lo scontrino non ce l’ho.'],
-  collegaf: ['Sei di nuovo in ritardo.', 'Torna subito al tuo posto.', 'Qui siamo una famiglia.', 'Sorridi, ci guardano.'],
-  collegam: ['Il turno non è finito.', 'Non hai timbrato il cartellino.', 'Lo facciamo per la squadra.', 'Hai finito di riposare?'],
+  clientef: ['Eh, scusi... scusi! C’ero prima io, eh.', 'Scusi, eh... ma lei ci lavora, qui?', 'Ma quanto costa? Mamma mia... prima costava la metà.', 'No, no, no. Io voglio parlare col direttore.', 'Ma il latte... dove l’avete messo, il latte?', 'Mi manca un bollino. Uno solo, eh!', 'Piano, piano! Che ho l’anca nuova.', 'Eh, mio marito m’aspetta in macchina... da stamattina.', 'Ma non c’è nessuno che lavora, qua dentro?', 'Senta... ma la cassa, è aperta o no?'],
+  clientem: ['Oh! Guardi che c’è la fila, eh.', 'Ma un’altra cassa... la aprite, o no?', 'Eh no, eh. Ieri era in offerta.', 'Ho due cose. Due! Mi fa passare?', 'Ma che scontrino... io non ce l’ho, lo scontrino.', 'Permesso... permesso! Devo passare.', 'Aspetti, aspetti... che conto le monetine.', 'Senta... il pane di ieri, ce l’ha?', 'Ma lei lo sa da quanto aspetto, io?', 'Eh, una volta, qui... era tutta campagna.'],
+  lamentof: ['Aah! Ah... ahi ahi ahi.', 'Oh... oh, Madonna mia...', 'Uuh... basta, basta...', 'Ahi! Eeh... che male.'],
+  lamentom: ['Aah! Uuh...', 'Oh... oh, mamma mia...', 'Eeh... no, no... basta.', 'Ahia! Ah... che botta.'],
+  collegaf: ['Oh, sei in ritardo. Di nuovo.', 'Dai, torna al tuo posto... ti prego.', 'Qui siamo una famiglia, no?', 'Sorridi. Dai, sorridi... ci guardano.', 'Io il turno lo finisco. Lo finisco sempre.'],
+  collegam: ['Guarda che il turno mica è finito.', 'Non hai timbrato. Ti ho visto, sai?', 'E dai, fallo per la squadra.', 'Hai finito di riposarti, eh?', 'Se lo sa il capo... se lo sa il capo è finita.'],
 };

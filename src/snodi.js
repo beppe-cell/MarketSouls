@@ -56,7 +56,7 @@ export class Snodi {
   }
   scrivi(s, B, o, pq) {
     const r = this.rig, bo = r.bones, L = LIMITI, k = B.k; let tz = clamp(o.torce, ...L.torce), fl = clamp(o.flette, ...L.flette), de = clamp(o.devia, ...L.devia);
-    if (this.fedele && this.dt) { const v = this.dt * 13, z = (x, p) => clamp(x, p - v, p + v); if (B.vivo && B.tz != null) { tz = z(tz, B.tz); fl = z(fl, B.fl); de = z(de, B.de); } B.tz = tz; B.fl = fl; B.de = de; } else B.tz = null; // un braccio vero non gira di scatto
+    { const v = this.fedele && this.dt ? this.dt * 13 : .55, z = (x, p) => clamp(x, p - v, p + v); if (B.vivo && B.tz != null) { tz = z(tz, B.tz); fl = z(fl, B.fl); de = z(de, B.de); } B.tz = tz; B.fl = fl; B.de = de; } // un braccio vero non gira di scatto
     const cede = Math.abs(tz - o.torce) + Math.abs(fl - o.flette) + Math.abs(de - o.devia); B.n.copy(o.n).applyQuaternion(this.pi); B.vivo = true; this.o = o;
     const metti = (nome, mondo) => { const x = bo[nome]; x.parent.getWorldQuaternion(q1).invert(); x.quaternion.copy(q1.multiply(mondo)); x.updateWorldMatrix(false, false); };
     metti('upperarm_' + s, q.copy(o.u).multiply(this.R['upperarm_' + s].q)); Fq.copy(o.f).multiply(q.set(Math.sin(tz / 2), 0, 0, Math.cos(tz / 2))); metti('lowerarm_' + s, q.copy(Fq).multiply(this.R['lowerarm_' + s].q));

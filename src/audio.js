@@ -1,6 +1,6 @@
 // Suoni registrati, a strati, con varianti a rotazione (assets/suoni, montati da tools/suoni.py). Ogni suono nasce in un punto della scena:
 // lato, distanza e muri si calcolano da chi ascolta; annunci e musichetta escono dagli altoparlanti del soffitto. I temi stanno in assets/musica (tools/musica.py); finche' uno manca o non parte, suona quello sintetizzato.
-import { ipo } from './mate.js';
+import { ipo } from './mate.js'; import { rete } from './scarica.js';
 import { VARIANTI, DURATE, MUSICHE } from './suoni.js';
 let C, finale, out, mus, sfx, fondo, voce, eco, noiseBuf, cur, timer, dati, scarto = 0, brano;
 export const vol = { master: .8, musica: 1 };
@@ -20,7 +20,7 @@ export const stato = () => ({ C, dati, scarto, sala, cur, voci, parla, trombe: t
 export function setVol(v) { vol.master = v; if (out) out.gain.value = v; }
 export function setMusica(v) { vol.musica = v; if (mus && cur) mus.gain.setTargetAtTime(livello(), C.currentTime, .05); }
 export function pause(p) { if (!C) return; (p ? C.suspend() : C.resume()).catch(() => {}); if (brano) { p ? brano.el.pause() : brano.el.play().catch(() => {}); if (p) brano.poi?.el.pause(); } }
-const prendi = async u => C.decodeAudioData(await (await fetch(u)).arrayBuffer());
+const prendi = async u => C.decodeAudioData(await rete(u));
 async function carica() { if (dati || carica.via) return; carica.via = true; try { const b = await prendi('./suoni/suoni.mp3'), x = b.getChannelData(0), n = b.sampleRate * .3 | 0; let i = 0; while (i < n && Math.abs(x[i]) < .25) i++; scarto = i < n ? i / b.sampleRate - .1 : 0; dati = b; cicli(); } catch { carica.via = false; } } // lo scatto a 0,1 s dice quanto silenzio ha aggiunto il decodificatore
 
 // ---- chi ascolta: le distanze dal protagonista, destra e sinistra dalla telecamera
@@ -46,27 +46,13 @@ const mazzi = {};
 export function pesca(n, tot) { const m = mazzi[n] ??= { L: [], u: -1 }; if (!m.L.length) { m.L = [...Array(tot).keys()]; for (let i = tot; --i > 0;) { const j = Math.random() * (i + 1) | 0; [m.L[i], m.L[j]] = [m.L[j], m.L[i]]; } if (tot > 1 && m.L[tot - 1] == m.u) m.L.unshift(m.L.pop()); } return m.u = m.L.pop(); }
 const FERMI = new Set(['dindon', 'orologio', 'serranda', 'prendi', 'ui', 'no']); let voci = 0; export const sentiti = [];
 export function play(n, p, { g = 1, r = 1, t = 0 } = {}) { // p: punto della scena, niente = addosso al protagonista
-  if (!C || C.state != 'running') return 0; if (SINTESI[n]) { if (p && ipo(p.x - O.x, p.z - O.z) > 20 || voci > 26) return 0; const L = campione(n), i = pesca(n, L.length), s = C.createBufferSource(), a = C.createGain(), w = posto(p ?? O, sfx, 1); s.buffer = L[i]; s.playbackRate.value = r * (.92 + Math.random() * .16); a.gain.value = g; s.connect(a); a.connect(w.in); voci++; s.onended = () => { voci--; a.disconnect(); w.via(); }; s.start(C.currentTime + t); sentiti.push([n, i]); return s.buffer.duration; } if (NOTE[n]) { NOTE[n](C.currentTime + .001); return 1; } const L = VARIANTI[n]; if (!L || !dati) return 0; if (p && ipo(p.x - O.x, p.z - O.z) > 26 || voci > 26) return 0;
+  if (!C || C.state != 'running') return 0; if (NOTE[n]) { NOTE[n](C.currentTime + .001); return 1; } const L = VARIANTI[n]; if (!L || !dati) return 0; if (p && ipo(p.x - O.x, p.z - O.z) > 26 || voci > 26) return 0;
   const i = pesca(n, L.length), [da, d] = L[i], s = C.createBufferSource(), a = C.createGain(), fisso = FERMI.has(n), k = r * (fisso ? 1 : .955 + Math.random() * .09); if (sentiti.push([n, i]) > 200) sentiti.shift(); s.buffer = dati; s.playbackRate.value = k; a.gain.value = g * (fisso ? 1 : .86 + Math.random() * .22); s.connect(a);
   const w = posto(p ?? O, sfx, n == 'ui' ? 0 : 1); a.connect(w.in); voci++; s.onended = () => { voci--; a.disconnect(); w.via(); }; s.start(C.currentTime + t, da + scarto, d + .02); return d / k;
 }
 
 // ---- impianto del soffitto: annunci e musichetta escono dalle tre trombe piu' vicine, ognuna col suo ritardo
 let trombe = () => []; export const impianto = f => { trombe = f; };
-// Vetro che si rompe e liquido che esce: calcolati, non registrati. Vetro = schiocco e una pioggia di parziali acute non armoniche, ognuna un coccio che rimbalza; liquido = rumore filtrato che si chiude piu' qualche bolla.
-const SINTESI = {
-  vetro(x, r) { for (let i = 0; i < r * .05; i++) x[i] += (Math.random() * 2 - 1) * Math.exp(-i / r * 120) * .55; for (let j = 0; j < 46; j++) { const o = Math.random() ** 2.2 * .42 * r | 0, f = 2100 + Math.random() ** 1.5 * 7200, g = (.05 + .16 * Math.random()) * Math.exp(-o / r * 4), k = 28 + Math.random() * 90; for (let i = 0; i < r * .16 && o + i < x.length; i++) x[o + i] += Math.sin(i / r * f * 6.283) * Math.exp(-i / r * k) * g; } },
-  sciabordio(x, r) { let l = 0, h = 0; for (let i = 0; i < x.length; i++) { const t = i / r, w = Math.random() * 2 - 1; l += (w - l) * (.05 + .30 * Math.exp(-t * 9)); h += (l - h) * .02; x[i] = (l - h) * 1.5 * Math.min(1, t * 120) * Math.exp(-t * 6.5); } for (let j = 0; j < 14; j++) { const o = (.04 + Math.random() * .4) * r | 0, f = 320 + Math.random() * 900; for (let i = 0; i < r * .05 && o + i < x.length; i++) x[o + i] += Math.sin(i / r * f * (1 + i / r * 7) * 6.283) * Math.exp(-i / r * 70) * .13; } },
-  // prezzatrice: leva, scatto del timbro, ritorno della molla
-  scatto(x, r) { for (const [o, f, k, g] of [[0, 1900, 160, .35], [.022, 820, 95, .7], [.024, 3400, 210, .5], [.105, 1300, 140, .3], [.112, 4200, 260, .2]]) { const q = o * r | 0, F = f * (.95 + Math.random() * .1); for (let i = 0; i < r * .08; i++) x[q + i] += (Math.sin(i / r * F * 6.283) * .6 + (Math.random() * 2 - 1) * .4) * Math.exp(-i / r * k) * g; } },
-  // prima dell'urlo: aria presa di corsa
-  fiato(x, r) { let l = 0, h = 0; for (let i = 0; i < r * .28; i++) { const t = i / r / .28, w = Math.random() * 2 - 1; l += (w - l) * (.12 + .3 * t); h += (l - h) * .10; x[i] = (l - h) * .9 * Math.sin(Math.PI * t) ** 1.5 * t; } },
-  // urlo nel megafono: corda vocale ruvida, due formanti aperte (una "e"), poi la banda stretta e la saturazione della tromba
-  urlo(x, r) { let f = 0, a1 = 0, a2 = 0, b1 = 0, b2 = 0, h = 0, l = 0; const F = 185 + Math.random() * 45, ris = (f, q) => { const w = 6.283 * f / r, R = Math.exp(-w / q / 2); return [2 * R * Math.cos(w), -R * R]; }, [p, q] = ris(640, 7), [s, u] = ris(1750, 9); for (let i = 0; i < x.length; i++) { const t = i / r, e = Math.min(1, t * 28) * Math.exp(-Math.max(0, t - .30) * 11); f += F * (1 + .28 * Math.exp(-t * 9) - .22 * t + .02 * Math.sin(t * 210)) / r; const g = ((f % 1) < .42 ? 1 - (f % 1) * 3.4 : -.35) + (Math.random() - .5) * .7; const A = g + p * a1 + q * a2; a2 = a1; a1 = A; const B = g + s * b1 + u * b2; b2 = b1; b1 = B; const v = A * .045 + B * .040; h += (v - h) * .065; l += (Math.tanh((v - h) * 3.6) - l) * .55; x[i] = l * e * .75; } },
-  // tela che si apre di colpo, poi le stecche
-  ombrello(x, r) { let l = 0, h = 0; for (let i = 0; i < r * .3; i++) { const t = i / r, w = Math.random() * 2 - 1; l += (w - l) * .22; h += (l - h) * .015; x[i] = (l - h) * 1.7 * Math.min(1, t * 26) * Math.exp(-Math.max(0, t - .05) * 26); } for (const o of [.052, .060]) for (let i = 0; i < r * .06; i++) x[(o * r | 0) + i] += Math.sin(i / r * 2300 * 6.283) * Math.exp(-i / r * 120) * .22; },
-}, calcolati = {};
-const campione = n => calcolati[n] ??= [0, 1, 2].map(() => { const b = C.createBuffer(1, C.sampleRate * .62 | 0, C.sampleRate); SINTESI[n](b.getChannelData(0), C.sampleRate); return b; });
 let parla = 0; const attesa = s => new Promise(r => setTimeout(r, s * 1000));
 export function annuncia(n) { // rende la durata, o 0 se non puo' suonare
   if (!C || C.state != 'running' || !DURATE[n] || parla) return 0; const T = DURATE[n]; parla = 1; (async () => {
