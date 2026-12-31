@@ -95,6 +95,25 @@ Regole imparate:
 - Due mani: senza scudo, tranne le armi con `una: 1`. La sinistra usa la presa della destra allo specchio; se non arriva, è l'arma ad avvicinarsi al corpo.
 - Armature: `src/veste.js` gonfia la felpa stessa lungo le normali dentro una sagoma. Nessun triangolo in più, nessuno strato che possa bucare quello sotto.
 
+### Snodi e compenetrazioni
+
+- Dopo la posa della clip passa `Rig.braccia`: scudo, poi arma. `src/ingombro.js` tiene oggetti e mani fuori dal corpo (capsule misurate sulla maglia vera), `src/snodi.js` risolve il braccio dentro i limiti di un braccio vero. A due mani lo stesso lavoro lo fa `src/duemani.js`.
+- Limiti usati, in gradi, con i valori clinici di riferimento ([WikEM](https://wikem.org/wiki/Joint_ROM_(Table)), [PMC1713230](https://pmc.ncbi.nlm.nih.gov/articles/PMC1713230/table/T2)):
+
+| Snodo | Limite nel gioco | Riferimento |
+| --- | --- | --- |
+| Gomito, flessione | 0-145 | 0-150 |
+| Avambraccio, pronazione e supinazione | 82 e 82 | 80 e 80 |
+| Polso, flessione ed estensione | 66 e 62 | 80 e 70 |
+| Polso, verso il mignolo e verso il pollice | 34 e 24 | 30 e 20 |
+| Omero, rotazione interna ed esterna | 85 e 80 | 70 e 90 |
+
+- Anziani (`Rig.anziano`): il gomito resta quello dell'animazione, con al massimo 35 gradi di scarto, e ogni correzione ha una velocita' massima. Il risolutore generale, sul busto curvo, portava i gomiti dentro il petto.
+- Deambulatore: manopole a `MANOPOLA`, la piega del polso di chi sta curvo, gomiti appena piegati ([AAFP](https://www.aafp.org/pubs/afp/issues/2011/0815/p405.html)). Le mani possono girare attorno al tubo, non staccarsi.
+- Aste in mano ai boss: presa verso il fondo (`CODA` in `src/actors.js`), altrimenti la coda attraversa il busto. Nel rovescio lo scudo va basso a sinistra e libera la strada al braccio.
+- Colpi a due mani: regole ricavate studiando le clip di KayKit Adventurers (Kay Lousberg, CC0), nessun file copiato. Busto inclinato al massimo 18-20 gradi, il colpo nasce da bacino e spalle, il fondo dell'asta passa accanto all'anca e mai davanti alla pancia.
+- Prova: `node tools/test/snodi.cjs due|una arma,...` e `snodi.cjs nemici chi,...` (scudo con `SCUDO=vassoio`). Tolleranza 3 cm, lo spessore dei vestiti; `~` segnala da 3 a 6 cm, `NO` oltre. Poi sempre una foto da vicino: i numeri da soli non vedono un gomito dal lato sbagliato.
+
 ## 2 ter. Catena di un fotogramma
 
 Una sola regola: si carica quello che sta per servire, si disegna quello che si vede.

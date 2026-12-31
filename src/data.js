@@ -34,6 +34,13 @@ export const WEAPONS = {
   mannaia: { name: 'Mannaia del banco salumi', dmg: 42, for: 1.45, fur: .2, sta: 23, reach: 1.7, arc: 1.05, speed: .88, poise: 38, desc: 'Ha affettato mortadella per ventotto anni. Vorrebbe cambiare reparto.' },
   taglierino: { name: 'Taglierino di Wanda', dmg: 18, for: .1, fur: 1.9, sta: 9, reach: 1.45, arc: .95, speed: 1.38, poise: 9, crit: 1.5, una: 1, desc: 'Apriva seicento scatole a turno. Alle spalle e dopo una parata perfetta fa il 50% di danni in più.' },
   penna: { name: 'Penna di Righetti', dmg: 33, for: .55, fur: 1.45, sta: 18, reach: 2.6, arc: .9, speed: 1.02, poise: 22, firma: 1.2, desc: 'Ogni licenziamento firmato con questa rende il 20% di ore in più.' },
+  // para: come ferma i colpi tenuta a due mani (senza scudo); due: moltiplicatore a due mani; gelo: secondi di rallentamento; spara: arma a distanza, si punta e si tira camminando
+  timone: { name: 'Timone di transpallet', dmg: 50, for: 1.7, fur: 0, sta: 30, reach: 2.2, arc: 1.15, speed: .76, poise: 58, desc: 'Un metro e venti di ferro con due ruote in fondo. Portata 2500 chili, e adesso li porta addosso a qualcuno.' },
+  ombrello: { name: 'Ombrello smarrito', dmg: 25, for: .25, fur: 1.1, sta: 14, reach: 2.0, arc: .8, speed: 1.1, poise: 17, para: { sta: .9, passa: .2, tempo: .2 }, desc: 'Manico di noce, otto stecche. Senza scudo si apre per parare: ferma i colpi molto meglio delle altre armi.' },
+  formaggio: { name: 'Coltello da forma', dmg: 26, for: .7, fur: .7, sta: 17, reach: 1.75, arc: 1.7, speed: .98, poise: 24, due: 1.45, desc: 'Due manici, una lama di quaranta centimetri: apre le forme intere. A due mani fa il 45% di danno in più, e taglia largo.' },
+  merluzzo: { name: 'Merluzzo surgelato', dmg: 34, for: 1.15, fur: .3, sta: 19, reach: 1.85, arc: 1.15, speed: .96, poise: 34, gelo: 4, desc: 'Intero, meno ventidue gradi. Chi lo prende in faccia resta rallentato per quattro secondi.' },
+  prezzatrice: { name: 'Prezzatrice', dmg: 9, for: 0, fur: 1.5, sta: 9, reach: 9, arc: .5, speed: 1, poise: 5, una: 1, spara: 'etichetta', desc: 'Spara etichette fino a nove metri; tenendo premuto, tre di fila. Con cinque addosso il bersaglio è SCONTATO: per sei secondi subisce il 30% in più.' },
+  megafono: { name: 'Megafono di Ivo', dmg: 22, for: .2, fur: 1.2, sta: 26, reach: 4.5, arc: .75, speed: 1, poise: 44, una: 1, spara: 'urlo', desc: 'Un urlo a ventaglio che sbilancia tutti quelli davanti. Tenendo premuto si prende fiato, e arriva più lontano.' },
   timbro: { name: 'Timbro del Direttore', dmg: 60, for: 1.9, fur: 0, sta: 33, reach: 2.3, arc: 1.2, speed: .72, poise: 64, desc: 'APPROVATO. Lentissimo, e quando arriva non si discute.' },
 };
 export const LETTERE = x => x >= 1.8 ? 'S' : x >= 1.3 ? 'A' : x >= .9 ? 'B' : x >= .5 ? 'C' : x >= .2 ? 'D' : x > 0 ? 'E' : '–';
@@ -41,6 +48,10 @@ export const LETTERE = x => x >= 1.8 ? 'S' : x >= 1.3 ? 'A' : x >= .9 ? 'B' : x 
 export const SHIELDS = {
   cestino: { name: 'Cestino della spesa', sta: .95, passa: .12, tempo: .22, desc: 'Plastica rossa, manico di ferro. Leggero: la parata perfetta riesce più facilmente.' },
   cartello: { name: 'Cartello di Ornella', sta: .68, passa: .04, tempo: .15, desc: 'Assorbe quasi tutto e stanca poco. È ingombrante: per respingere serve più tempismo.' },
+  // lento: velocita' con lo scudo al braccio; peso: fiato della schivata
+  coperchio: { name: 'Coperchio da quaranta', sta: .85, passa: .15, tempo: .27, desc: 'Alluminio da rosticceria. Un po’ di botta passa, ma la parata perfetta è la più facile di tutte.' },
+  sponda: { name: 'Sponda di carrello', sta: .5, passa: 0, tempo: .11, lento: .86, peso: 1.15, desc: 'Copre dalla spalla al ginocchio e ferma tutto. Rallenta il passo e appesantisce la schivata.' },
+  vassoio: { name: 'Vassoio della mensa', sta: 1.05, passa: .22, tempo: .24, peso: .85, desc: 'Leggerissimo: la schivata costa il 15% di fiato in meno. Per parare, è pur sempre un vassoio.' },
   mani: { name: 'Nessuno scudo', sta: 1.15, passa: .34, tempo: .17, desc: 'Arma a due mani: colpi più forti, che sbilanciano. Parare con l’arma ferma meno.' },
 };
 export const DUE = { danno: 1.25, urto: 1.35 };
@@ -49,6 +60,9 @@ export const ARMORS = {
   divisa: { name: 'Divisa Eterna', difesa: 0, peso: 1, desc: 'Felpa rossa, taglia unica. Protegge dal freddo e dalle ambizioni.' },
   gilet: { name: 'Gilet alta visibilità', difesa: .08, peso: 1, desc: 'Ti vedono tutti, tranne chi decide i turni. Non pesa niente.' },
   giubbotto: { name: 'Smanicato da cella', difesa: .16, peso: 1.12, desc: 'Imbottito per meno venti. Attutisce i colpi e un po’ anche te.' },
+  grembiule: { name: 'Grembiule da macellaio', difesa: .13, peso: 1.05, desc: 'Righe blu e bianche, tela pesante. Le macchie non vengono via, e nessuno ha mai chiesto di chi fossero.' },
+  tuta: { name: 'Tuta antifreddo', difesa: .22, peso: 1.22, desc: 'Completo trapuntato per celle a meno quaranta, maniche e pantaloni compresi. Attutisce quasi tutto, e fa sudare.' },
+  giacca: { name: 'Giacca da caporeparto', difesa: .06, peso: 1, ore: 1.15, desc: 'Presa a uno che è stato promosso. Protegge poco, ma ogni avversario rende il 15% di ore in più.' },
   maglia: { name: 'Corpetto in maglia d’acciaio', difesa: .27, peso: 1.35, desc: 'Tagliato per il banco macelleria. Ferma le lame. Schivare costa caro.' },
 };
 export const PINS = {
@@ -229,7 +243,7 @@ export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['vedova', 25, 57.5, 1.2], ['cassiera', 35.4, 56.8, 3.1], ['umarell', 46.9, 52.4, 0], ['scaffalista', 44, 60.2, 1.6], ['gattara', 57.4, 54, 3.1], ['pensionato', 59.4, 59, 3.6],
   ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia', corazza: 'maglia' } }],
   ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
-  ['ivo', -28, 55, 3.14, { mini: true, drop: { uffici: 1, pin: 'mese', nastro: 4 } }],
+  ['ivo', -28, 55, 3.14, { mini: true, drop: { uffici: 1, pin: 'mese', nastro: 4, arma: 'megafono' } }],
   ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1, scudo: 'cartello' } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1, arma: 'penna' } }], ['direttore', -55, -17, 1.57, { boss: true, drop: { arma: 'timbro', nastro: 3 } }],
 ];
 // Ogni cosa sta dove qualcuno l'ha lasciata. su = [altezza del ripiano, verso]; senza su e' a terra. Regola del ritmo: nel primo reparto niente che potenzi gli attrezzi;
@@ -243,17 +257,21 @@ export const LOOT = [
   { id: 'l4', p: [24.4, -11.3], su: [.146, -1.57], it: { nastro: 1 } }, { id: 'l5', p: [24.93, 1.0], su: [.946, -1.57], it: { pin: 'carrello' } }, { id: 'l6', p: [20.4, 28.2], it: { caffe: 1 } }, { id: 'l3', p: [-25.2, 25.15], su: [1.228, 3.14], it: { arma: 'baguette' } },
   { id: 'n2', p: [-3.6, 26.6], note: 'n2' }, { id: 'n3', p: [20.86, -11.95], su: [.795, 0], note: 'n3' },
   { id: 'n9', p: [18.4, 20.2], note: 'n9' }, { id: 'l25', p: [15.4, 13.4], it: { nastro: 2 } }, // il nastro con cui Renato ha chiuso la barricata
+  { id: 'e1', p: [9.2, 22.8], su: [.528, .5], it: { arma: 'prezzatrice' } }, { id: 'e2', p: [-12.6, 27.05], su: [0, 3.14], it: { scudo: 'sponda' } },
   { id: 'n10', p: [-24.4, 16.6], note: 'n10' }, { id: 'l26', p: [-23.0, 14.3], it: { ore: 1000 } }, // sotto l'albero
   // freschi e cella
   { id: 'l8', p: [31, -9.45], su: [.901, 0], it: { pin: 'pausa' } }, { id: 'l7', p: [43.9, 24.6], su: [1.347, 3.14], it: { nastro: 1 } }, { id: 'n6', p: [39.2, 24.6], note: 'n6' },
   { id: 'l20', p: [17.9, 30.62], su: [.906, 0], it: { corazza: 'giubbotto' } }, { id: 'l19', p: [33.4, 43.9], it: { pin: 'guanti' } }, { id: 'n8', p: [22.2, 32], note: 'n8' },
+  { id: 'e3', p: [33.4, 34.5], it: { arma: 'merluzzo' } }, { id: 'e4', p: [35.6, -8.62], su: [1.275, 0], it: { arma: 'formaggio' } }, { id: 'e5', p: [40.2, -8.62], su: [1.275, 0], it: { scudo: 'coperchio' } }, { id: 'e6', p: [44.98, -23.55], su: [.875, -1.57], it: { corazza: 'grembiule' } },
+  { id: 'e7', p: [-6.4, -18.4], su: [.926, 1.57], it: { arma: 'ombrello' } }, // oggetti smarriti
   // casse
   { id: 'l15', p: [-12.7, -18.6], su: [.915, 0], it: { pin: 'bollino' } }, { id: 'n4', p: [6.2, -18.6], su: [.915, 0], note: 'n4' },
   // corridoio, baia, personale
   { id: 'l12', p: [-31.85, 11.4], su: [.459, 1.57], it: { pin: 'tredici' } }, { id: 'n5', p: [-28.8, -9.6], su: [1.228, -1.57], note: 'n5' }, { id: 'l23', p: [-22.4, 42.8], su: [1.166, 0], it: { nastro: 2 } },
   { id: 'l17', p: [-57.6, 27.6], su: [1.03, 1.57], it: { nastro: 2 } }, { id: 'l18', p: [-34.52, 14.4], su: [.457, -1.57], it: { caffe: 1 } }, { id: 'n7', p: [-46.9, 26.86], su: [.762, 3.14], note: 'n7' },
+  { id: 'e8', p: [-22, 52], it: { arma: 'timone' } }, { id: 'e9', p: [-45.8, 26.4], su: [.745, 1.5], it: { scudo: 'vassoio' } }, { id: 'e10', p: [-56.1, 18.34], su: [.745, 1.57], it: { corazza: 'giacca' } },
   // il negozio sepolto
-  { id: 'n11', p: [59.6, 50.6], note: 'n11' }, { id: 'l27', p: [55.2, 49.9], it: { caffe: 1 } }, { id: 'l29', p: [37.4, 54.8], su: [.915, 0], it: { nastro: 2 } },
+  { id: 'n11', p: [59.6, 50.6], note: 'n11' }, { id: 'l27', p: [55.2, 49.9], it: { caffe: 1 } }, { id: 'l29', p: [37.4, 54.8], su: [.915, 0], it: { nastro: 2 } }, { id: 'e11', p: [44, 57], it: { corazza: 'tuta' } },
 ];
 export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
 export const levelCost = l => Math.round(90 + 45 * l + 7 * l * l);

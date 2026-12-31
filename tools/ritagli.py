@@ -6,7 +6,7 @@ D, O = sys.argv[1], os.path.join(os.path.dirname(__file__), '..', 'assets', 'ui'
 for k, n in dict(spaz='spazzolone', man='mannaia', bag='baguette').items():
     f = f'{D}/a_{k}.png'
     if os.path.exists(f): Image.open(f).convert('RGBA').resize((400, 400), Image.LANCZOS).save(f'{O}/{n}.webp', quality=86, method=6)
-for n in ('c_divisa', 'c_gilet', 'c_giubbotto', 'c_maglia', 'c_mani', 'cestino', 'cartello', 'taglierino', 'penna', 'timbro'):  # equipaggiamento, da tools/test/ritratti_corredo.cjs
+for n in ('c_divisa', 'c_gilet', 'c_giubbotto', 'c_maglia', 'c_mani', 'cestino', 'cartello', 'taglierino', 'penna', 'timbro', 'timone', 'ombrello', 'formaggio', 'merluzzo', 'prezzatrice', 'megafono', 'coperchio', 'sponda', 'vassoio', 'c_grembiule', 'c_tuta', 'c_giacca'):  # equipaggiamento, da tools/test/ritratti_corredo.cjs
     f = f'{D}/{n}.png'
     if os.path.exists(f): m = Image.open(f).convert('RGBA'); m = m.crop(m.getbbox()); q = Image.new('RGBA', (max(m.size),) * 2); q.paste(m, ((q.width - m.width) // 2, (q.height - m.height) // 2)); q.resize((300, 300), Image.LANCZOS).save(f'{O}/{n}.webp', quality=84, method=6)
 INCHIOSTRO = (23, 19, 15)

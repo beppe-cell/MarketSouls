@@ -1,4 +1,6 @@
 // Scheletro condiviso: due canali (gambe e busto), moto della radice estratto, IK delle braccia, sguardo e curvatura.
+import { Snodi } from './snodi.js';
+import { Ingombro, punti } from './ingombro.js';
 import { ipo } from './mate.js';
 import * as T from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -42,6 +44,8 @@ class Channel { // una clip per volta; il passaggio lo fa l'inerzia (src/animato
 const q1 = new T.Quaternion, q2 = new T.Quaternion, q3 = new T.Quaternion, v1 = new T.Vector3, v2 = new T.Vector3, v3 = new T.Vector3, v4 = new T.Vector3, X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0);
 export const presa = (chi, cosa, lato) => PRESE[`${chi}:${cosa}:${lato}`] ?? PRESE[`tobia:${cosa}:${lato}`] ?? PRESE[Object.keys(PRESE).find(k => k.endsWith(`:${cosa}:${lato}`))]; // risolte da tools/blender/prese.py
 const g1 = new T.Vector3, g2 = new T.Vector3, g6 = new T.Vector3, qw = new T.Quaternion, m1 = new T.Matrix4;
+const Pm = new T.Vector3, Po = new T.Vector3, Pv = new T.Vector3, Sc = new T.Vector3, Qm = new T.Quaternion, Qo = new T.Quaternion, Qv = new T.Quaternion, Qt = new T.Quaternion, conMano = L => (L.push({ p: new T.Vector3, r: .05, mano: true }), L), MANO = [{ p: new T.Vector3, r: .05, mano: true }];
+const dX = new T.Vector3, dY = new T.Vector3, dW = new T.Vector3, dH = new T.Quaternion, d1 = new T.Quaternion, dp = new T.Quaternion, db = new T.Quaternion;
 export class Rig {
   constructor(src, { scale = 1, glow, glowK, rim } = {}) {
     this.chi = src.userData.chi;
@@ -142,6 +146,33 @@ const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : /^Anz
     (p.inv ??= new T.Matrix4().compose(new T.Vector3(...p.p), new T.Quaternion(...p.q), new T.Vector3(1, 1, 1)).invert()); m1.copy(this.rest['hand_' + side]).invert().premultiply(p.inv).premultiply(obj.matrixWorld);
     return Math.max(0, v3.setFromMatrixPosition(m1).distanceTo(A) - l * .975);
   }
+  // posto e verso della mano (nel mondo) per impugnare un oggetto con la presa di `cosa`
+  mano(side, obj, cosa, dove, verso) {
+    const p = presa(this.chi, cosa, side); (p.inv ??= new T.Matrix4().compose(new T.Vector3(...p.p), new T.Quaternion(...p.q), new T.Vector3(1, 1, 1)).invert()); m1.copy(this.rest['hand_' + side]).invert().premultiply(p.inv).premultiply(obj.matrixWorld).decompose(dove, verso, g2);
+  }
+  get braccio() { if (!this.lb) { const v = n => this.bones[n + 'l'].position.length(); this.lb = (v('lowerarm_') + v('hand_')) * this.scale; } return this.lb; }
+  // raddrizza il busto dalle tre vertebre del rig; la testa guarda dove guardava
+  dritto(si, dt, PIEGA, RESTO) {
+    const B = this.bones;
+    this.dr = (this.dr ?? 0) + (si - (this.dr ?? 0)) * (1 - Math.exp(-dt * 14)); const w = this.dr; if (w < .01) return; dX.setFromMatrixPosition(B.pelvis.matrixWorld); dY.setFromMatrixPosition(B.neck_01.matrixWorld).sub(dX).normalize(); const t = Math.acos(Math.max(-1, Math.min(1, dY.y))); if (t <= PIEGA) return;
+    const via = (t - PIEGA) * (1 - RESTO) * w; dX.set(0, 1, 0); dW.crossVectors(dY, dX); if (dW.lengthSq() < 1e-6) return; dW.normalize(); B.Head.getWorldQuaternion(dH);
+    for (const o of ['spine_01', 'spine_02', 'spine_03']) { const b = B[o]; b.getWorldQuaternion(d1).premultiply(dp.setFromAxisAngle(dW, via / 3)); b.parent.getWorldQuaternion(dp).invert(); b.quaternion.copy(dp.multiply(d1)); b.updateWorldMatrix(false, false); }
+    const h = B.Head; B.neck_01.updateWorldMatrix(true, false); B.neck_01.getWorldQuaternion(dp); /* collo a meta' strada, testa com'era */ h.getWorldQuaternion(d1); d1.invert().premultiply(dH); db.identity().slerp(d1, .5); dp.premultiply(db); B.neck_01.parent.getWorldQuaternion(d1).invert(); B.neck_01.quaternion.copy(d1.multiply(dp)); B.neck_01.updateWorldMatrix(false, false); h.parent.getWorldQuaternion(d1).invert(); h.quaternion.copy(d1.multiply(dH)); this.g.updateMatrixWorld(true);
+  }
+  // braccia nei limiti e arma, scudo e mani fuori dal corpo: prima lo scudo (scansa busto, gambe e braccio destro), poi l'arma (scansa corpo, braccio sinistro e scudo)
+  braccia(dt, arma, scudo, fisso, manopole) { // fisso: le mani stanno dove le vuole un altro (critici, deambulatore)
+    this.g.updateMatrixWorld(true); this.dritto(/^Sword_(Reg|Att|Dash)/.test(this.n) && !fisso ? 1 : 0, dt, .40, .35); const R = this, N = R.snodi, C = R.corpo; R.g.updateMatrixWorld(true); C.posa(); C.scatole.length = 0; N.corpo = C; C.piano = N.fedele = !!R.anziano; R.bones.spine_03.getWorldQuaternion(Qt).multiply(N.petto.i); const tocca = !fisso; if (!tocca) C.dimentica();
+    for (const [s, h] of [['l', scudo?.visible ? scudo : null], ['r', arma]]) {
+      const H = R.bones['hand_' + s]; H.updateWorldMatrix(true, false); Pm.setFromMatrixPosition(H.matrixWorld); H.getWorldQuaternion(Qm); h?.updateWorldMatrix(false, true);
+      if (s == 'l') { const via = h && tocca && /^Sword_(Regular_B|Dash)/.test(this.n) && this.t < .36 ? 1 : 0; this.sc = (this.sc ?? 0) + (via - (this.sc ?? 0)) * (1 - Math.exp(-dt * (via ? 17 : 11))); const calmo = this.sc < .01 && !/^Sword_(Reg|Att|Dash)/.test(this.n); if (calmo && h) (this.qs ??= new T.Quaternion).copy(Qt).invert().multiply(Qm); dp.identity(); if (this.sc > .01 && h) { if (this.qs) { d1.copy(Qt).multiply(this.qs); dp.identity().slerp(d1.multiply(db.copy(Qm).invert()), this.sc); }  Pv.set(.40, -.30, .20).multiplyScalar(R.scale).applyQuaternion(Qt).add(dX.setFromMatrixPosition(R.bones.upperarm_l.matrixWorld).add(dY.setFromMatrixPosition(R.bones.upperarm_r.matrixWorld)).multiplyScalar(.5)).sub(Pm).multiplyScalar(this.sc * .85); Pm.add(Pv); } else Pv.set(0, 0, 0); } /* il colpo di rovescio incrocia il braccio dello scudo: lo scudo gli apre la strada */
+      const largo = s == 'l' && h && this.sc > .01;
+      if (s == 'r' && h) { const A = this.n == 'Anziano_Bastonata', v = (A || this.n == 'Anziano_Rovescio') && !fisso && (h.largo ??= punti(h).box.max.x > .15) ? Math.min(1, Math.max(0, Math.min(this.t / (A ? .20 : .08), ((A ? 1.45 : .42) - this.t) / .20))) : 0; this.lato = (this.lato ?? 0) + (v * v * (3 - 2 * v) - (this.lato ?? 0)) * (1 - Math.exp(-dt * 20)); if (this.lato > .005) { Pv.set(-.17, 0, .06).multiplyScalar(this.lato * R.scale).transformDirection(R.g.matrixWorld).multiplyScalar(.18 * this.lato * R.scale); h.matrixWorld.elements[12] += Pv.x; h.matrixWorld.elements[13] += Pv.y; h.matrixWorld.elements[14] += Pv.z; Pm.add(Pv); } } /* un cestino alzato passa di fianco alla testa, non davanti alla faccia */
+      if (tocca) { if (h) { h.matrixWorld.decompose(Po, Qo, Sc); if (largo) { Po.sub(dX.copy(Pm).sub(Pv)).applyQuaternion(dp).add(dX).add(Pv); Qo.premultiply(dp); Qm.premultiply(dp); } } else { Po.copy(Pm); Qo.copy(Qm); Sc.setScalar(R.scale); } const L = h ? h.pt ??= conMano(punti(h)) : MANO; Pv.copy(Po); Qv.copy(Qo).invert(); C.corregge(s, Po, Qo, L, s == 'l' ? k => k.parte == 'braccio_l' : (k, u) => k.parte == 'braccio_r' || u.mano && k.parte == 'braccio_l', Sc.x, dt, Qt); Qv.premultiply(Qo); Pm.sub(Pv).applyQuaternion(Qv).add(Po); Qm.premultiply(Qv); }
+      if (manopole) { manopole.updateWorldMatrix(true, false); dX.set(0, 0, 1).transformDirection(manopole.matrixWorld); dY.set(s == 'l' ? .24 : -.24, .95, -.055).applyMatrix4(manopole.matrixWorld); } N.risolvi(s, Pm, Qm, dt, manopole ? dX : undefined, manopole ? dY : undefined); if (s == 'l') { R.g.updateMatrixWorld(true); C.posa(); if (h) { h.scatola ??= { min: h.pt?.box?.min ?? punti(h).box.min, max: h.pt?.box?.max ?? punti(h).box.max, i: new T.Matrix4 }; const b = h.scatola; b.m = h.matrixWorld; b.i.copy(b.m).invert(); b.s = R.scale; C.scatole.push(b); } }
+    } C.avanti = null; R.untwist(); R.g.updateMatrixWorld(true);
+  }
+  get corpo() { return this.corpo_ ??= new Ingombro(this); }
+  get snodi() { return this.snodi_ ??= new Snodi(this); }
   // La mano va a prendere un oggetto fermo nel mondo (la manopola del deambulatore). Il rollio va all'avambraccio, cosi' il polso non si strozza.
   grasp(side, obj, cosa, pole) {
     const p = presa(this.chi, cosa, side), hand = this.bones['hand_' + side], fa = this.bones['lowerarm_' + side]; (p.inv ??= new T.Matrix4().compose(new T.Vector3(...p.p), new T.Quaternion(...p.q), new T.Vector3(1, 1, 1)).invert());

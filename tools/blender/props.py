@@ -148,12 +148,13 @@ def mezzena(garza=False):
     return [P_(o,3200,g if garza else c,.90 if garza else .46,bump=(700,.35) if garza else (240,.10),gloss=None if garza else (lambda P,N:np.clip(.40+.30*ss(-.2,.4,nz(P*V3(1,.4,1),20)),0,1)))]
 def mezzena_garza(): return mezzena(True)
 PROPS={k:v for k,v in dict(spazzolone=spazzolone,mannaia=mannaia,baguette=baguette,cestino=cestino,bastone=bastone,taglierino=taglierino,carrello=carrello,timbro=timbro,cartello=cartello,macchinetta=macchinetta,bancale=bancale,deambulatore=deambulatore,penna=penna,mezzena=mezzena,mezzena_garza=mezzena_garza).items()}
-if __name__=='__main__':
-    a=sys.argv[1:]; pv=None
+def main(a,PROPS):
+    pv=None
     if '--preview' in a: i=a.index('--preview'); pv=a[i+1]; a=a[:i]+a[i+2:]
     for n in a or list(PROPS):
         reset(); P=PROPS[n](); 
         for p in P: p.kind='body'
         V=np.concatenate([pts(p.hi) for p in P]); c=(V.min(0)+V.max(0))/2; r=np.linalg.norm(V.max(0)-V.min(0)); print(n,sum(len(p.lo.data.polygons) for p in P),'tri',flush=True)
-        if pv: preview(P,f'{pv}/pr_{n}_',[(tuple(c+V3(.75,.45,.9)*r*1.25),tuple(c),32)],(560,420),12)
+        if pv: preview(P,f'{pv}/pr_{n}_',[(tuple(c+V3(.75,.45,.9)*r*1.45),tuple(c),32),(tuple(c+V3(1.2,.1,-.35)*r*1.45),tuple(c),32)],(560,420),12)
         else: bake(n,P,1024 if n.startswith('mezzena') or n=='cartello' else 512,False,ext=.004 if r<2.4 else .01)
+if __name__=='__main__': main(sys.argv[1:],PROPS)

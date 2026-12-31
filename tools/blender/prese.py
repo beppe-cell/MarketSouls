@@ -18,11 +18,13 @@ V3=lambda *a:np.array(a,float); RAD=math.pi/180; un=lambda v:v/np.linalg.norm(v)
 RIPOSO=dict(eval(re.search(r'^RIPOSO=(\{.*?\})',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'human.py')).read(),re.M).group(1)))
 # oggetto (o funzione del lato, 1 sinistra e -1 destra): centro della presa, asse verso il pollice, direzione che guarda lontano dal polso, inclinazione nel palmo in gradi (0 = di traverso)
 OGGETTI=dict(spazzolone=((0,0,-.005),(0,0,1),(0,-1,0),20),mannaia=((0,0,.018),(0,0,1),(0,-1,0),18),baguette=((0,0,-.03),(0,0,1),(0,-1,0),16),bastone=((0,0,.058),(0,0,1),(0,1,0),20),taglierino=((0,0,.0),(0,0,1),(0,-1,0),16),
+    timone=((0,0,-.01),(0,0,1),(0,-1,0),18),ombrello=((0,0,-.04),(0,0,1),(0,-1,0),16),merluzzo=((0,0,-.05),(0,0,1),(0,-1,0),16),formaggio=((0,0,-.002),(0,0,1),(0,-1,0),14),prezzatrice=((0,-.004,-.022),(0,0,1),(0,-1,0),8),megafono=((0,.004,-.030),(0,0,1),(0,-1,0),8),   # le due a pistola: canna lontano dal polso, manico quasi di traverso
+    coperchio=((0,0,-.073),(0,1,0),(-1,0,0),8),
     timbro=((0,0,-.01),(0,0,1),(0,-1,0),16),penna=((0,0,-.10),(0,0,1),(0,-1,0),16),tazza=((0,0,0),(0,0,1),(0,-1,0),6),pugno=((0,0,0),(0,0,1),(0,-1,0),14),cestino=lambda k:((0,0,-.100),(k,0,0),(0,1,0),6),   # cestino: dorso della mano verso il fondo, come uno scudo a pugno
     cartello=((0,0,-.074),(0,1,0),(-1,0,0),8),                                     # scudo a pugno: dorso della mano verso il cartello, pollice verso l'alto
     appoggio=((0,.080,-.0350),(0,-1,0),(0,0,1),10),                                    # il bastone per camminare: palmo sopra il manico curvo, indice verso il fusto
     deambulatore=lambda k:((k*.240,.950,-.055),(0,0,1),(k*.67,-.742,0),12))          # manopola: palmo sopra e un po' di fuori
-COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','pensionato:appoggio:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r']
+COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l',*[f'tobia:{k}:r' for k in('timone','ombrello','merluzzo','formaggio','prezzatrice','megafono')],'tobia:coperchio:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','pensionato:appoggio:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r']
 def oggetto(n):
     """Vertici e triangoli; la tazzina e' costruita nel gioco, qui basta la sua sagoma."""
     if n in('tazza','pugno'):                 # il pugno chiuso e' la presa di un filo sottile che poi non si vede
