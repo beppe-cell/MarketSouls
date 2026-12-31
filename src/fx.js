@@ -2,7 +2,7 @@
 import { ipo } from './mate.js';
 import * as T from 'three';
 import { lit, blocked, cell, solid, open, light, LINEARE } from './world.js';
-import * as A from './audio.js';
+import * as A from './audio.js'; import { tex as sup } from './superfici.js';
 import { raggio, effetto } from './urto.js';
 
 const MAXP = 520, MAXG = 72, rnd = (a, b) => a + Math.random() * (b - a);
@@ -86,7 +86,7 @@ export class FX {
     this.tmp = new T.Vector3; this.col = new T.Color; const G = this.geo = {};
     const mat = (o, k) => lit(new T.MeshStandardMaterial(o));
     G.moneta = [new T.CylinderGeometry(.075, .075, .016, 18).rotateX(Math.PI / 2), mat({ color: '#d8b45a', metalness: .9, roughness: .3, emissive: '#6a4a10' })];
-    G.volantino = [new T.PlaneGeometry(.21, .3, 2, 3), mat({ map: this.flyer(), side: T.DoubleSide, roughness: .8, emissive: '#3a1a14' })]; { const p = G.volantino[0].attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * .5); G.volantino[0].computeVertexNormals(); }
+    G.volantino = [new T.PlaneGeometry(.21, .3, 2, 3), mat({ map: sup('volantino'), alphaTest: .5, side: T.DoubleSide, roughness: .8, emissive: '#3a1a14' })]; { const p = G.volantino[0].attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * .5); const u = G.volantino[0].attributes.uv; for (let i = 0; i < u.count; i++) u.setY(i, 1 - u.getY(i)); G.volantino[0].computeVertexNormals(); }
     G.scatoletta = [new T.CylinderGeometry(.07, .07, .1, 16), mat({ color: '#b8bcc0', metalness: .8, roughness: .35, emissive: '#2a1c08' })];
     G.stuzzicadenti = [new T.ConeGeometry(.014, .34, 6).rotateX(Math.PI / 2), mat({ color: '#e6c88e', emissive: '#4a3410' })];
     G.candeggina = [new T.CapsuleGeometry(.09, .16, 4, 10), mat({ color: '#e6eef0', roughness: .3, emissive: '#203438' })];
@@ -95,7 +95,6 @@ export class FX {
     G.etichetta = [new T.BoxGeometry(.062, .038, .003), mat({ color: '#ff7a1a', roughness: .7, emissive: '#6a2400' })];
     this.ringGeo = new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   }
-  flyer() { const c = document.createElement('canvas'); c.width = 64; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#d6c79a'; g.fillRect(0, 0, 64, 96); g.fillStyle = '#9c1c16'; g.fillRect(0, 0, 64, 30); g.fillRect(6, 40, 24, 20); g.fillRect(36, 40, 22, 20); g.fillStyle = '#2a1c14'; for (let y = 68; y < 90; y += 6) g.fillRect(6, y, 50, 2); g.fillStyle = '#f4e8c0'; g.font = '800 17px sans-serif'; g.fillText('-100%', 6, 21); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
   // o: forma k, colore c, quantita' n, spinta v, su, dir, vita, dimensione, gravita'
   burst(p, n, o = {}) {
     for (let j = 0; j < n; j++) { const q = this.ps[this.i = (this.i + 1) % MAXP], a = rnd(0, 6.283), v = rnd(.2, 1) * (o.v ?? 2), s = o.spread ?? .1; q.x = p.x + rnd(-s, s); q.y = p.y + rnd(-s, s); q.z = p.z + rnd(-s, s); q.vx = Math.cos(a) * v + (o.dx ?? 0) * rnd(.3, 1); q.vz = Math.sin(a) * v + (o.dz ?? 0) * rnd(.3, 1); q.vy = rnd(.1, 1) * (o.up ?? 2); q.g = o.g ?? 7; q.drag = o.drag ?? 1.4; q.life = q.max = rnd(.6, 1.25) * (o.life ?? .8); q.size = rnd(.7, 1.3) * (o.size ?? .06); q.grow = o.grow ?? 0; q.k = o.k ?? 0; this.col.set(Array.isArray(o.c) ? o.c[j % o.c.length] : o.c ?? '#b8aa92'); q.r = this.col.r; q.gg = this.col.g; q.b = this.col.b; q.a = o.a ?? 1; q.rot = rnd(0, 6.28); q.sp = rnd(-9, 9); q.fr = !!o.fr; q.netto = !!o.netto; }

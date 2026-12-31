@@ -4,7 +4,7 @@ La catena Eterna ha smesso di aggiornarsi nel 1978, e l'interfaccia con lei. Un 
 
 ## Regole
 - **Nastro** (`--nastro`): crema, arancio, rosso, bordeaux, sempre in quest'ordine e a fasce uguali. Dove gira, l'ordine segue la curva: bordeaux all'interno, crema all'esterno. Mai sotto un testo.
-- **Dove sta:** titolo (avanza col caricamento, poi curva), bordo dei menu, barra del boss, nome del luogo, dialoghi, vittoria, angolo della storia e del contratto. La morte non ce l'ha.
+- **Dove sta:** titolo (avanza col caricamento, poi curva), bordo dei menu, barra del boss, nome del luogo, dialoghi, vittoria, angolo della storia. La morte non ce l'ha.
 - **Caratteri.** Unbounded per titoli, nomi dei boss, ore e pulsanti principali. Instrument Sans per tutto il resto, comprese le righe dei menu. Caveat solo per la firma sul contratto. Barlow Condensed solo nei cartelli del mondo.
 - **Colori:** `--n` marrone di fondo, `--b` e `--g` crema per i testi, `--c1`…`--c4` le fasce, `--r` rosso un po' piu' scuro per i fondi con testo bianco.
 - **Pulsante principale** (`.pi`): pillola crema con scritta bordeaux, uno per schermata. Gli altri sono solo testo (`.tx`).
@@ -24,6 +24,9 @@ La catena Eterna ha smesso di aggiornarsi nel 1978, e l'interfaccia con lei. Un 
 `titolo()` in `src/main.js` e `turni()` in `src/ui.js`. Un cartellino per dipendente, il più recente per primo; toccarlo riprende il turno, "Cancella" chiede conferma sul posto (la pagina pubblicata non mostra finestre del browser). "Nuovo dipendente" non tocca mai gli altri. In basso si legge dove finiscono i salvataggi.
 
 Muro, rastrelliera, cartoncino e fototessera (`assets/ui/t_*.webp`) vengono da immagini generate, preparate da `tools/cartellini.py`: la rastrelliera si ripete in orizzontale e scorre con i cartellini, il cartoncino ha i fori passanti. Prova: `node tools/test/salvataggi.cjs pagina`.
+
+## Immagini generate
+`tools/grafiche.py CARTELLA` prepara tutto in una volta: le 32 figure dei prodotti (`assets/sup/prodotti.webp`, composte sulle etichette da `src/etichette.js`), i manifesti, il volantino, l'intonaco dei muri, la scrivania e il foglio del contratto. Figure nuove: stesso foglio 4x4 su magenta puro, stesso ordine di `FIGURE`. Se un'immagine non arriva, l'etichetta resta senza figura e il manifesto con il solo titolo: il gioco parte lo stesso.
 
 ## Scena dietro ai menu
 `posa()` in `src/main.js` muove la camera: davanti al personaggio alla timbratrice, su chi parla nei dialoghi. Nei menu l'obiettivo si decentra, il personaggio resta a sinistra e l'elenco va a destra. Chi calcola cosa e' in campo (`vista.js`, `schiere.js`, `atmosfera.js`) tiene conto dello spostamento.

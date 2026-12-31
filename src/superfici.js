@@ -7,12 +7,12 @@ export const SUP = {
   intonaco: { m: 3.4, nk: .9, ril: 1 }, lamiera: { m: 3.2, nk: .8, ril: 1 }, solaio: { m: 4.6, nk: .8 }, maiolica: { m: 1.8, nk: .8, ril: 1 }, legnoscuro: { m: 1.9, nk: 1, ril: 1 }, pannello: { m: 2.6, nk: .8, ril: 1 }, controsoffitto: { m: 3.6, nk: 1 },
   tessuto: { m: .34, nk: .9 }, vernice: { m: 1.15, nk: .7, us: 1, ril: 1 }, acciaio: { m: .7, nk: .6, metal: 1 }, zinco: { m: 1.3, nk: .7, metal: .95, ril: 1 }, legno: { m: .55, nk: 1 }, cartone: { m: .9, nk: 1 }, neve: { m: 1.2, nk: 1 }, ghiaccio: { m: 1.1, nk: .6 }, ruggine: { m: 1.0, nk: 1, ril: 1 },
 };
-const img = {};
+const img = {}, FOGLI = ['ritratti', 'prodotti', 'manifesti', 'volantino'];
 async function bitmap(f, fresco) { const b = new Blob([await rete(dove(`sup/${f}.webp`), fresco)], { type: 'image/webp' }), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let i = await createImageBitmap(b, o); const maxPx = latoSuperficie(f, TEL); if (i.width > maxPx) i = await createImageBitmap(b, { ...o, resizeWidth: maxPx, resizeHeight: maxPx, resizeQuality: 'high' }); return i; }
 // un'immagine che non arriva nemmeno dopo i tentativi non ferma il gioco: tinta neutra, e ci si riprova piu' tardi
 const tinta = f => { const c = document.createElement('canvas'); c.width = c.height = 4; const g = c.getContext('2d'); g.fillStyle = f.endsWith('_n') ? 'rgb(128,128,255)' : '#8d877c'; g.fillRect(0, 0, 4, 4); return createImageBitmap(c); }, manca = (f, k = 1) => setTimeout(() => bitmap(f, true).then(b => { const t = img[f]; t.dispose(); t.image = b; unaVolta(t, b); t.needsUpdate = true; }, () => k < 6 && manca(f, k + 1)), 2e4 * k);
 export async function carica(giro = x => x) { // scarica tutto una volta; sui telefoni le immagini si riducono subito
-  await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', 'ritratti'].map(async f => { const b = await bitmap(f).catch(() => bitmap(f, true)).catch(() => { manca(f); return tinta(f); }), t = unaVolta(new T.Texture(b), b); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || f == 'ritratti') t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; if (SUP[f.slice(0, -2)]?.ril && f.endsWith('_c')) t.userData.alfa = true; img[f] = t; giro(); }));
+  await Promise.all([...Object.keys(SUP).flatMap(k => [k + '_c', k + '_n']), 'sporco', ...FOGLI].map(async f => { const b = await bitmap(f).catch(() => bitmap(f, true)).catch(() => { manca(f); return tinta(f); }), t = unaVolta(new T.Texture(b), b); t.flipY = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (f.endsWith('_c') || FOGLI.includes(f)) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; if (SUP[f.slice(0, -2)]?.ril && f.endsWith('_c')) t.userData.alfa = true; img[f] = t; giro(); }));
 }
 export const tex = f => img[f];
 // ---- pezzi: tutti in un file solo, un blocco di numeri per materiale

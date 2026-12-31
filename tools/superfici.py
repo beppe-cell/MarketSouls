@@ -1,5 +1,6 @@
 """Superfici fotografate (CC0) per gli ambienti: scarica, corregge e impacchetta in assets/sup/.
 Ogni superficie diventa due immagini: <nome>_c.webp (colore, e rilievo nella trasparenza) e <nome>_n.webp (normale in R e G, ruvidita' in B).
+L'intonaco no: viene da un'immagine generata, lo prepara tools/grafiche.py.
 Uso: python tools/superfici.py [nomi...]   Gli originali restano in assets/hi/sup (fuori dal repository)."""
 import sys,os,io,zipfile,json,urllib.request,concurrent.futures as cf
 import numpy as np
@@ -51,7 +52,7 @@ def cella_pavimento():
     return np.clip(C,0,1),np.clip(N,0,1),np.clip((r0*.62+.06)*(1-ice)*(1-fr)+ice*(.10+.22*r1)+fr*.86,.05,1)
 S=dict(
  piastrelle=semplice('a:Tiles110',sat=.72,media=.52,ruv=1.25), cemento=semplice('p:concrete_floor_02',sat=.6,media=.42,k=.58), moquette2=semplice('a:Carpet012',512,sat=.75,media=.23), moquette=moquette_rossa, cella=cella_pavimento,
- intonaco=semplice('a:PaintedPlaster015',sat=.8,media=.66,tn='#fff3dc',k=.5,nk=.7), lamiera=semplice('a:CorrugatedSteel005',sat=.5,media=.64,tn='#e9ecdf',k=.50,nk=.65), solaio=semplice('a:CorrugatedSteel005',512,sat=.4,media=.62,k=.40,nk=.55), maiolica=semplice('a:Tiles133A',media=.66), legnoscuro=semplice('a:WoodFloor064',sat=.62,media=.43,ruv=.9), pannello=pannello, controsoffitto=semplice('a:OfficeCeiling001',512,media=.62),
+ lamiera=semplice('a:CorrugatedSteel005',sat=.5,media=.64,tn='#e9ecdf',k=.50,nk=.65), solaio=semplice('a:CorrugatedSteel005',512,sat=.4,media=.62,k=.40,nk=.55), maiolica=semplice('a:Tiles133A',media=.66), legnoscuro=semplice('a:WoodFloor064',sat=.62,media=.43,ruv=.9), pannello=pannello, controsoffitto=semplice('a:OfficeCeiling001',512,media=.62),
  tessuto=semplice('a:Fabric034',512,sat=0,media=.62,k=.6,ruv=1.3), vernice=verniciato, acciaio=semplice('a:Metal009',512,media=.62), zinco=semplice('a:Metal041B',sat=.22,media=.50,k=.45), legno=semplice('a:Wood088',512,sat=.8,media=.46), cartone=semplice('a:Cardboard004',512,sat=.75,media=.50), mandorlata=semplice('a:DiamondPlate008C',512,media=.36), neve=semplice('a:Snow006',512,media=.80), ghiaccio=semplice('a:Ice003',512,sat=.35,media=.70,k=.75), ruggine=semplice('a:Rust009',512,media=.24))
 def sporco():
     """Maschere in coordinate mondo, uguali per tutti i materiali: R macchie larghe, G colature dall'alto, B graffi e aloni fini, scritte in un'immagine sola."""
