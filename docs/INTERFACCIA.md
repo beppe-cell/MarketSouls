@@ -23,6 +23,8 @@ La catena Eterna ha smesso di aggiornarsi nel 1978, e l'interfaccia con lei. Un 
 ## Chi timbra?
 `titolo()` in `src/main.js` e `turni()` in `src/ui.js`. Un cartellino per dipendente, il più recente per primo; toccarlo riprende il turno, "Cancella" chiede conferma sul posto (la pagina pubblicata non mostra finestre del browser). "Nuovo dipendente" non tocca mai gli altri. In basso si legge dove finiscono i salvataggi.
 
+Muro, rastrelliera, cartoncino e fototessera (`assets/ui/t_*.webp`) vengono da immagini generate, preparate da `tools/cartellini.py`: la rastrelliera si ripete in orizzontale e scorre con i cartellini, il cartoncino ha i fori passanti. Prova: `node tools/test/salvataggi.cjs pagina`.
+
 ## Scena dietro ai menu
 `posa()` in `src/main.js` muove la camera: davanti al personaggio alla timbratrice, su chi parla nei dialoghi. Nei menu l'obiettivo si decentra, il personaggio resta a sinistra e l'elenco va a destra. Chi calcola cosa e' in campo (`vista.js`, `schiere.js`, `atmosfera.js`) tiene conto dello spostamento.
 
