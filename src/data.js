@@ -276,3 +276,6 @@ export const LOOT = [
 export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
 export const levelCost = l => Math.round(90 + 45 * l + 7 * l * l);
 export const upCost = l => ({ nastro: 1 + (l > 1) + (l > 3), ore: 150 + 220 * l });
+
+// l'arma che arriva col tasto Cambia: la riserva scelta nell'equipaggiamento, altrimenti la prima diversa
+export const prossimaArma = S => S.riserva && S.riserva != S.arma && S.armi.includes(S.riserva) ? S.riserva : S.armi.find(k => k != S.arma);

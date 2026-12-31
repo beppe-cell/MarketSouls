@@ -39,4 +39,4 @@ Muro, rastrelliera, cartoncino e fototessera (`assets/ui/t_*.webp`) vengono da i
 - `node tools/test/inquadrature.cjs prefisso`: timbratrici e dialoghi nel gioco vero.
 
 ## Licenze
-Icone Phosphor (MIT). Unbounded, Instrument Sans, Barlow Condensed e Caveat (SIL Open Font License 1.1).
+Icone Phosphor (MIT), tranne schiva, para, cura e mira, disegnate per il gioco. Sui tasti: bollino smaltato con bordo crema e filo arancio, figura piena a due colori con le strisce dell'insegna, una sola azione per figura, nome sempre visibile sulla targhetta. Rosso pieno solo per Colpo. Il tasto Colpo ha una figura sua, uguale per ogni arma; il tasto Cambia mostra l'arma che si prenderà. Mira sta in basso al centro, sotto il tasto Usa. Unbounded, Instrument Sans, Barlow Condensed e Caveat (SIL Open Font License 1.1).
