@@ -152,6 +152,19 @@ Regole imparate:
 - Un'arena nuova: stanza in `ROOMS`, porta con lo stesso nome, boss in `ARENA` (`src/main.js`), arredo solo ai bordi in `src/arene.js`. Poi `node tools/test/arene.cjs`.
 - Dopo aver toccato le corsie o la merce: `node tools/test/corsie.cjs`.
 
+### Combattimento
+
+- Battere solo Colpo non deve bastare contro un boss; difendersi bene sì. Lo misura `tools/test/duelli.cjs avversari stili`, con un giocatore automatico impreciso di 40-110 ms e senza caffè.
+- Equilibrio (`src/actors.js`): mentre un nemico porta il colpo passa il 30% dell'urto (`SCORZA`); dopo uno sbilanciamento per 1,5 s non lo si sbilancia di nuovo (`RIALZO`); i colpi leggeri valgono il 55% contro boss e colleghi (`LEGGERO`); un colpo largo cala al 65% e al 45% sul secondo e sul terzo (`FILA`).
+- Chi incassa due colpi di fila (tre per i boss) smette di aspettare e risponde. Un boss che manca o viene parato resta scoperto più a lungo di uno che ha colpito.
+- Parata perfetta: contro i clienti apre il contrattacco; contro i tre boss spezza la serie e toglie il 36% dell'equilibrio, quindi tre aprono la guardia.
+- In gruppo attaccano al massimo due alla volta; gli altri girano al largo dal lato libero (`largo`).
+- Fiato a zero: la ripresa parte dopo 1,15 s invece di 0,55.
+
+### Telecamera
+
+Con le spalle al muro l'occhio sale e guarda dall'alto. La griglia da 25 cm decide l'ingombro, un raggio contro i triangoli veri ha l'ultima parola. `tools/test/telecamera.cjs [stanze] [passo]` prova ogni punto calpestabile in otto direzioni; limite 2% di vedute cattive per stanza.
+
 ### Urti contro il mondo
 
 - `src/urto.js`: a ogni colpo la lama si segue da un fotogramma all'altro contro muri, arredi e merce. Il materiale (`FAMIGLIE`) decide suono, schegge, segno e se la superficie cede. Un prodotto nuovo va aggiunto a `MERCE`.
