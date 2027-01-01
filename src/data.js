@@ -74,6 +74,8 @@ export const PINS = {
   cardio: { name: 'Certificato medico', desc: 'Il caffè cura il 30% in più.' },
   guanti: { name: 'Guanti da cella', desc: 'Parare costa il 35% di fiato in meno.' },
   sciopero: { name: 'Spilla dello Sciopero', desc: '+30% danni sotto metà salute.' },
+  pressa: { name: 'Pressa idraulica', desc: 'I colpi pesanti spezzano la postura il 40% più in fretta.' },
+  ferie: { name: 'Ferie approvate', desc: 'Un caffè in più a ogni timbrata.' },
 };
 export const STATS = {
   tempra: ['Tempra', 'Salute massima'], fiato: ['Fiato', 'Riserva di fiato'], forza: ['Forza', 'Armi pesanti'], furbizia: ['Furbizia', 'Armi rapide'],
@@ -89,12 +91,15 @@ export const NOTES = {
   n9: ['Quaderno di Renato', '«Giorno 212. Nessuno cerca dove c’è cartone. Ho messo le ruote alla barricata: da dentro si sposta con un dito, da fuori neanche in quattro. Giorno 213. Mi hanno chiamato all’altoparlante. Per nome. Giorno 214. Era la mia voce.» — R., n. 0398'],
   n11: ['Cartello sulla serranda', '«Chiuso per ferie. Dal 12 al 26 agosto 1979.» Sotto, un foglio della Direzione: «Errore irripetibile. Il piano va murato. Costruire il nuovo negozio sopra, senza interrompere le vendite.»'],
   n10: ['Volantino di Natale 1978', '«Chi compra oggi ritrova tutto domani.» Sotto, a penna: «La corsia non si smonta. Il Direttore dice che finché è Natale non è ancora finito l’anno, e se non finisce l’anno non si paga la tredicesima.»'],
+  n12: ['Orario della linea 47', '«Ultima corsa: 19:56.» Sotto, a matita, trattini in gruppi di cinque. Riempiono il foglio, poi la plastica, poi il palo.'],
+  n13: ['Manuale della pressa, pag. 3', '«La pressa aspetta quattro secondi, poi spinge. Chi recupera oggetti dal vano lo fa nei quattro secondi.» Aggiunto a penna: «Renzo, 1996. Quasi cinque.»'],
+  n14: ['Foglietto sotto la sdraio', '«Da quassù si vede casa mia. La luce in cucina è accesa dal 1998: l’ho lasciata io. Se sali anche tu, siediti dieci minuti. Nessuno li conta.» — S.'],
   n6: ['Tessera fedeltà di Gino', 'Bollini raccolti: 11.204. Bollini necessari: 11.205.'],
 };
 export const TALK = {
   samira: {
     first: ['{nome}. Sei in piedi. Allora le ferie te le hanno negate davvero.', 'Io sono il sindacato. Tutto il sindacato: gli altri li hanno promossi.', 'Bonifazi sta in Direzione, in fondo a tutto. Qui si passa un reparto alla volta: Corsie, cella frigorifera, Freschi.', 'Dai Freschi si entra in Serra. Il turno di notte lo fa Wanda, e tiene lei la chiave del Laboratorio Carni. Nel laboratorio c’è Nando. Un tempo dava via gli assaggi. Adesso affetta e basta.', 'Dietro Nando ci sono le Casse, e alle Casse c’è Ornella. Sorride. Tu non fidarti.', 'Portami nastro da pacchi e ti rinforzo gli attrezzi. Non si vince da soli, ma ben attrezzati si perde più tardi.', 'E tieni il mio gilet. Non te lo infilo io: sei adulto, apri l’Equipaggiamento e scegli cosa metterti.'],
-    after: ['Hai battuto Ornella? Vent’anni che le tenevo il posto in mensa.', 'Col suo badge entri nel corridoio di servizio. La chiave degli uffici è in Baia di Carico: chiedila a Ivo, se ti sente. Poi il Nulla Osta: Righetti archivia le persone. Letteralmente. Poi la Direzione. Ascolta: quando Bonifazi cade, non firmare niente. Niente.'],
+    after: ['Hai battuto Ornella? Vent’anni che le tenevo il posto in mensa. Adesso ci siedo io, finché non finisce.', 'Col suo badge entri nel corridoio di servizio. La chiave degli uffici è in Baia di Carico: chiedila a Ivo, se ti sente. Poi il Nulla Osta: Righetti archivia le persone. Letteralmente. Poi la Direzione. Ascolta: quando Bonifazi cade, non firmare niente. Niente.'],
     idle: ['Nastro da pacchi. Tanto nastro. È così che si tiene insieme questo posto.'],
   },
   gino: {
@@ -128,8 +133,6 @@ const lancio = (proj, dmg, o) => ({ clip: 'OverhandThrow', r: .85, wu: .55, fire
 const P_ = 'Anziano_Passo_Loop', C_ = 'Anziano_Curvo_Loop', S_ = 'Anziano_Svelto_Loop', Z_ = 'Anziano_Zoppo_Loop';
 // ronda, svelto, quiete: ogni copia ne prende una secondo dove sta, cosi' due clienti uguali non camminano uguali
 const vacuo = { ronda: [C_, P_], svelto: [S_, Z_], quiete: ['Anziano_Attesa_Loop', 'Anziano_Schiena_Loop'], idle: 'Anziano_Attesa_Loop', speed: 1.05, see: 9, poise: 30, scale: 1, vacuo: true, hunch: .34 };
-// Controfigure: chi non ha ancora il suo modello usa quello di un altro, cosi' il gioco si avvia e si finisce. Togliere la voce quando arriva il GLB.
-export const CONTROFIGURE = { volantini: 'reclamo', umarell: 'pensionato', anguria: 'reclamo', vedova: 'pensionato', gattara: 'pensionata', assaggi: 'pensionato' };
 export const FOES = {
   // ---- dieci clienti vacui: persone consumate, armate di quello che hanno in mano
   pensionato: { ...vacuo, name: 'Il Quarantasei', hp: 74, ore: 55, weapon: 'bastone', hunch: .44, atk: [V.bastonata, poi(V.rovescio, 2, .35), solo(V.bastonata)] },
@@ -188,11 +191,16 @@ export const ROOMS = {
   laboratorio: { r: [27, 46, -29, -11], tinta: { ombre: '#8a8c9c', luci: '#ffeedd', sat: .98, con: .52, aria: 1.3 }, name: 'Laboratorio Carni', sub: 'Lavarsi le mani. Prima e dopo.', fog: '#23181a', sky: '#c9cfd6', hi: 1.05, gnd: '#7a5a56', key: '#ffe9d6', floor: 'piastrelle', wall: 'maiolica', nebbia: .034, sole: [-5.5, 8, -5], forza: 1.6, faro: { p: [36.5, 3.2, -28.4], c: '#ff2412', w: 7 } },
   baia: { r: [-41, -15, 42, 62], tinta: { ombre: '#7f90a8', luci: '#ffe2b4', sat: .92, con: .54, aria: 1.5 }, name: 'Baia di Carico', sub: 'Le consegne arrivano. Gli autisti no.', fog: '#141b24', sky: '#8fa3ba', hi: .95, gnd: '#5a5148', key: '#ffc98c', floor: 'cemento', wall: 'lamiera', nebbia: .032, sole: [4.5, 7.5, 7], forza: 1.6, faro: { p: [-28, 3.6, 61], c: '#ff8a1c', w: 7 } },
   serra: { r: [47, 67, 6, 26], tinta: { ombre: '#7894b8', luci: '#eaf6ff', sat: .90, con: .52, aria: 1.5 }, name: 'Serra Stagionale', sub: 'Tutto a metà prezzo. Tutto morto.', fog: '#101c26', sky: '#86a6c4', hi: 1.15, gnd: '#4d6456', key: '#bcd8ff', floor: 'cemento', wall: 'fuori', ceil: 'fuori', nebbia: .030, sole: [7, 8, -4.5], forza: 2.3 },
-  sotto: { r: [19, 63, 48.5, 62], quota: 3.1, tinta: { ombre: '#7d8a80', luci: '#ffe6bc', sat: .92, con: .54, aria: 1.6 }, name: 'Sottocosto', sub: 'Piano meno uno. Quello che c’era prima.', fog: '#1a1c16', sky: '#b9b48e', hi: .95, gnd: '#5a5442', key: '#ffcf94', floor: 'cemento', wall: 'maiolica', nebbia: .046, sole: [3.2, 10, 4.2], forza: .9 },
+  sotto: { r: [19, 63, 48.5, 62], quota: 3.1, tinta: { ombre: '#7d8a80', luci: '#ffe6bc', sat: .92, con: .54, aria: 1.6 }, name: 'Sottocosto', sub: 'Piano meno uno. Quello che c’era prima.', fog: '#1f211a', sky: '#c4bf9a', hi: 1.3, gnd: '#5a5442', key: '#ffcf94', floor: 'cemento', wall: 'maiolica', nebbia: .046, sole: [3.2, 10, 4.2], forza: .9 },
   // Spogliatoi: da qui si comincia. Un percorso solo, ripiegato: armadietti, docce, corridoio degli armadi, porta sul magazzino
   spogliatoi: { r: [1, 13, 59, 63.5], quota: 3, tinta: { ombre: '#7f959a', luci: '#f2f6e4', sat: .84, con: .50, aria: .9 }, name: 'Spogliatoi', sub: 'Il turno comincia prima di timbrare', fog: '#1b2221', sky: '#bfd0c6', hi: 1.2, gnd: '#737a70', key: '#e4f0dc', floor: 'piastrelle', wall: 'maiolica', ceil: 'controsoffitto', nebbia: .038 },
   docce: { r: [-9, 0, 59, 63.5], quota: 3, name: 'Spogliatoi', sub: '', like: 'spogliatoi' },
   armadi: { r: [-9, 10, 55, 58], quota: 3, name: 'Spogliatoi', sub: '', like: 'spogliatoi' },
+  // Fuori dal giro dei reparti (src/luoghi.js): la mensa si apre dal corridoio, fossa e tetto si raggiungono dalla Baia con una scala, il parcheggio si vede dalle vetrine delle casse e si apre alla fine
+  mensa: { r: [-46, -34, -2, 7], quota: 3, tinta: { ombre: '#8f9a8c', luci: '#fff0cc', sat: .90, con: .44, aria: .8 }, name: 'Mensa Aziendale', sub: 'Pausa: dalle 13:00 alle 13:00', fog: '#25261f', sky: '#d8d4b4', hi: 1.45, gnd: '#85795e', key: '#ffe6b4', floor: 'piastrelle', wall: 'maiolica', ceil: 'controsoffitto', nebbia: .026 },
+  fossa: { r: [-54, -43, 33, 44], tinta: { ombre: '#7f8a80', luci: '#ffd9a0', sat: .86, con: .58, aria: 1.7, bassa: 1.4 }, name: 'Fossa del Compattatore', sub: 'Quello che avanza finisce qui', fog: '#15160f', sky: '#9a9c80', hi: .9, gnd: '#57503e', key: '#ffbf7a', floor: 'cemento', wall: 'lamiera', nebbia: .052, faro: { p: [-48.5, 4.0, 37.2], c: '#ff5a18', w: 7 }, zitto: 1 },
+  tetto: { r: [-65, -43, 48, 63], tinta: { ombre: '#7488a6', luci: '#ffd8c8', sat: .92, con: .56, aria: 1.6 }, name: 'Il Tetto', sub: 'L’insegna si vede da tutta la provincia', fog: '#10151e', sky: '#8296b4', hi: 1.0, gnd: '#4c4a50', key: '#b9cdf0', floor: 'cemento', wall: 'fuori', ceil: 'fuori', nebbia: .026, sole: [5, 8, 4], forza: 1.3, faro: { p: [-56, 2.6, 52], c: '#ff3018', w: 9 }, zitto: 1 },
+  parcheggio: { r: [-26, 26, -50, -32], tinta: { ombre: '#7488a6', luci: '#ffe0b8', sat: .90, con: .56, aria: 1.6 }, name: 'Parcheggio Clienti', sub: 'Massimo novanta minuti', fog: '#131922', sky: '#8296b4', hi: 1.0, gnd: '#504a48', key: '#ffc890', floor: 'cemento', wall: 'fuori', ceil: 'fuori', facciata: 'cemento', nebbia: .026, sole: [-4, 8, 5], forza: 1.2, zitto: 1 },
 };
 // varchi: rettangolo scavato e, se serve, cosa lo chiude
 export const DOORS = [
@@ -209,6 +217,9 @@ export const DOORS = [
   { id: 'baia', r: [-32, -29, 41, 42], axis: 'x', kind: 'nebbia' },
   { id: 'serra', r: [46, 47, 14.5, 17.5], axis: 'z', kind: 'nebbia' },
   { id: 'banchina', r: [-15, -14, 46, 50], axis: 'z', kind: 'porta', side: -1, msg: 'Chiusa dall’altro lato.' },
+  { id: 'mensa', r: [-34, -33, 1.75, 3], axis: 'z', kind: 'anta', alta: 2.15 },
+  { id: 'uscita', r: [-3.5, 3.5, -32, -31], axis: 'x', kind: 'serranda', ferma: 1, msg: 'Il comando è in Direzione. È sempre stato in Direzione.' },
+  ...[-18, -10.2, 10.2, 18].map((x, i) => ({ id: 'vetrina' + i, r: [x - 2.4, x + 2.4, -32, -31], axis: 'x', kind: 'vetrina' })), // non si aprono: ci si guarda attraverso
   { id: 'uscitas', r: [6.75, 8, 54, 55], axis: 'x', kind: 'anta', alta: 2.15 }, { id: 'arco1', r: [0, 1, 60.5, 62], axis: 'z', kind: 'aperto', alta: 2.4 }, { id: 'arco2', r: [-7.5, -6, 58, 59], axis: 'x', kind: 'aperto', alta: 2.4 }, // spogliatoi
 ];
 // pavimento bagnato: x, z, raggio, quanto (1 = pozza piena)
@@ -218,11 +229,12 @@ export const BAGNATO = [
   [36.5, 9, 4.2, .85], [30, 21, 3, .8], [40, -4, 3.4, .85], // freschi: condensa dei banchi
   [5, 45, 3, .85], [-8, 38, 3.4], [10, 34, 2.4, .8], [22, 38, 4], [30, 41, 4.5], // magazzino e cella
   [-31, 58.5, 4.2], [-22, 57.5, 3.2], [-27, 49, 2.6, .85], [27, 53, 2.6], [36, 59, 3.4], [46, 60.5, 2.8], [57.5, 57, 3.6], [53, 11, 3.4], [60, 19.5, 3.8, .9], [36.5, -20, 3.2, .85], // arene: pioggia dai portoni, irrigazione che perde, pavimento lavato
+  [-9, -38.5, 4.6], [5, -43, 3.8], [18, -40.5, 4.2, .9], [-20, -46, 3.6], [0, -35, 3.2, .9], [-54, 54, 3.8], [-60.5, 60, 2.8, .9], [-47.5, 55.5, 2.6, .85], [-50, 41, 2.6, .9], // fuori piove; in fossa cola
   [-7, 9, 2.4, .8], [12, 24, 2.8, .85], [21, -6, 2.4, .8], [-16, -24, 3, .75], // corsie e casse
 ];
 export const RISVEGLIO = { id: 'c0', p: [12.7, 61.25], ry: -Math.PI / 2, esce: 2.1 }; // l'armadietto 0417: si ricomincia da qui finche' non si timbra
 export const CLOCKS = [
-  { id: 'c1', p: [0, 53.8], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [45.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-32.8, 4], ry: Math.PI / 2, room: 'Corridoio di Servizio' },
+  { id: 'c1', p: [0, 53.8], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [45.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-35.8, -1.8], ry: 0, room: 'Mensa Aziendale' },
 ];
 // Scaffali finti e scale: giu = vano dietro lo scaffale, su = la stessa scala vista dal piano interrato. d = verso in cui si entra nel vano.
 export const SCALE = [ // solo: il lato da cui si apre la prima volta (giu = dallo scaffale, su = dalla scala); senza, da tutti e due
@@ -230,6 +242,11 @@ export const SCALE = [ // solo: il lato da cui si apre la prima volta (giu = dal
   { id: 'finton', solo: 'giu', giu: { stanza: 'raccordo', r: [-17.75, -16.25, 35.5, 37], d: [0, -1], vicini: [] }, su: { r: [35, 36.5, 47, 48.5], d: [0, -1] } },
   { id: 'fintoz', giu: { stanza: 'corsie', r: [-27.5, -26, 20.75, 22.25], d: [-1, 0], vicini: [] }, su: { r: [46, 47.5, 62, 63.5], d: [0, 1] } },
   { id: 'fintom', solo: 'su', giu: { stanza: 'magazzino', r: [14, 15.5, 50.25, 51.75], d: [1, 0], vicini: [] }, su: { r: [63, 64.5, 54.5, 56], d: [1, 0] } },
+];
+// Passaggi lontani fra loro: si fa in un attimo di buio. p = dove si arriva, c = cosa si tocca, ry = verso d'arrivo.
+export const PASSI = [
+  { id: 'botola', da: { c: [-39.7, 60.5], p: [-38.6, 59.2], ry: 2.2, t: 'Scendi nella fossa' }, a: { c: [-45, 43.6], p: [-45, 42.3], ry: Math.PI, t: 'Risali in Baia' } },
+  { id: 'scala', da: { c: [-18.6, 42.5], p: [-18.6, 43.8], ry: 0, t: 'Sali sulla scala' }, a: { c: [-45, 49.9], p: [-45, 51.5], ry: -.6, t: 'Scendi in Baia' } },
 ];
 for (const s of SCALE) for (const [v, su] of [[s.giu, false], [s.su, true]]) DOORS.push({ id: s.id + (su ? '_su' : '_giu'), r: v.r, axis: v.d[0] ? 'z' : 'x', kind: 'scala', wall: 'maiolica' });
 const PIG = Math.PI; // la fila guarda il banco
@@ -244,6 +261,8 @@ export const SPAWNS = [ // tipo, x, z, direzione, opzioni
   ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia', corazza: 'maglia' } }],
   ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
   ['ivo', -28, 55, 3.14, { mini: true, drop: { uffici: 1, pin: 'mese', nastro: 4, arma: 'megafono' } }],
+  ['umarell', -46.4, 39.2, -2.6], ['anguria', -51.6, 41.6, 2.4], // fossa: uno guarda la pressa lavorare
+  ['gattara', -54.5, 58.5, .6], ['scaffalista', -61.4, 54.6, 1.2], // tetto
   ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1, scudo: 'cartello' } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1, arma: 'penna' } }], ['direttore', -55, -17, 1.57, { boss: true, drop: { arma: 'timbro', nastro: 3 } }],
 ];
 // Ogni cosa sta dove qualcuno l'ha lasciata. su = [altezza del ripiano, verso]; senza su e' a terra. Regola del ritmo: nel primo reparto niente che potenzi gli attrezzi;
@@ -270,10 +289,12 @@ export const LOOT = [
   { id: 'l12', p: [-31.85, 11.4], su: [.459, 1.57], it: { pin: 'tredici' } }, { id: 'n5', p: [-28.8, -9.6], su: [1.228, -1.57], note: 'n5' }, { id: 'l23', p: [-22.4, 42.8], su: [1.166, 0], it: { nastro: 2 } },
   { id: 'l17', p: [-57.6, 27.6], su: [1.03, 1.57], it: { nastro: 2 } }, { id: 'l18', p: [-34.52, 14.4], su: [.457, -1.57], it: { caffe: 1 } }, { id: 'n7', p: [-46.9, 26.86], su: [.762, 3.14], note: 'n7' },
   { id: 'e8', p: [-22, 52], it: { arma: 'timone' } }, { id: 'e9', p: [-45.8, 26.4], su: [.745, 1.5], it: { scudo: 'vassoio' } }, { id: 'e10', p: [-56.1, 18.34], su: [.745, 1.57], it: { corazza: 'giacca' } },
+  // fossa, tetto, parcheggio
+  { id: 'l30', p: [-48.5, 34.95], it: { pin: 'pressa' }, mobile: 1 }, { id: 'n13', p: [-44.2, 37.4], note: 'n13' }, { id: 'l31', p: [-62.9, 61.9], it: { pin: 'ferie' } }, { id: 'n14', p: [-61.2, 61.9], note: 'n14' }, { id: 'n12', p: [2.4, -48.3], note: 'n12' },
   // il negozio sepolto
   { id: 'n11', p: [59.6, 50.6], note: 'n11' }, { id: 'l27', p: [55.2, 49.9], it: { caffe: 1 } }, { id: 'l29', p: [37.4, 54.8], su: [.915, 0], it: { nastro: 2 } }, { id: 'e11', p: [44, 57], it: { corazza: 'tuta' } },
 ];
-export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop' }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
+export const NPCS = [{ id: 'samira', p: [8.6, 49.6], ry: -2.4, clip: 'Idle_FoldArms_Loop', poi: { se: 'ornella', p: [-39.0, 3.3], ry: 1.75 } }, { id: 'gino', p: [36.4, 22.6], ry: 2.6, clip: 'Idle_Talking_Loop' }];
 export const levelCost = l => Math.round(90 + 45 * l + 7 * l * l);
 export const upCost = l => ({ nastro: 1 + (l > 1) + (l > 3), ore: 150 + 220 * l });
 

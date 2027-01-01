@@ -59,10 +59,16 @@ Un colpo che tocca uno scaffale svuota la fila presa in pieno: piena, mezza, qua
 
 | Luogo | Da dove | Cosa c'è |
 |---|---|---|
-| Fossa del compattatore | scala nella baia | una stanza: rifiuti, merce scaduta, un premio |
-| Mensa | corridoio | stanza sicura: timbratrice, Samira |
-| Tetto | scala nella baia | breve salita facoltativa: insegna ETERNA, vista, un premio |
-| Parcheggio | serranda delle casse | si vede per tutta la partita, si raggiunge solo nel finale della serranda |
+| Mensa | porta nel corridoio, di fronte ai quadri elettrici | stanza sicura: la timbratrice del corridoio sta qui; battuta Ornella ci si trasferisce Samira (al suo posto in magazzino resta un foglio) |
+| Fossa del compattatore | botola nella baia, angolo nord-ovest | la pressa aspetta quattro secondi, poi spinge: toglie 46 punti e butta fuori. La spilla *Pressa idraulica* viaggia fra i denti e si prende quando il piatto è indietro |
+| Tetto | scala a pioli nella baia, parete sud | le sei lettere dell'insegna viste da dietro la facciata, una spenta; nell'angolo in fondo una sdraio, un ombrellone e la spilla *Ferie approvate* |
+| Parcheggio | uscita delle casse | si vede dalle vetrine per tutta la partita, si raggiunge solo nel finale della serranda |
+
+Fossa e tetto sono lontani dalla baia nella griglia: ci si passa in un attimo di buio (`PASSI` in `src/data.js`), come per le scale segrete. Corsa e tempi della pressa stanno in `PRESSA`, in `src/luoghi.js`.
+
+### I due finali
+
+Battuto il Direttore, in Direzione si può firmare il contratto oppure tirare la leva dell'uscita. La leva alza la serranda delle casse: si attraversa il negozio, si esce nel parcheggio e la si abbassa da fuori, dal quadro accanto all'ingresso.
 
 ## Percorso
 
@@ -105,8 +111,8 @@ Il gioco comincia chiusi nell'armadietto 0417: due colpi dall'interno, le ante c
 3. Corridoio degli armadi: una cassiera tira da lontano; a sinistra, dietro una fila di armadi, il cestino da usare come scudo.
 4. Porta sul Magazzino. Fino alla prima timbrata si riparte dall'armadietto.
 
-Piano interrato e corsia zero sono facoltativi. Fossa, mensa, tetto e parcheggio sono progettati ma non ancora costruiti.
+Piano interrato, corsia zero, fossa, tetto e mensa sono facoltativi.
 
 ## Dove si cambia
 
-`ROOMS`, `DOORS`, `SCALE`, `CLOCKS` e `SPAWNS` in `src/data.js`; arredo in `src/reparti.js`, `src/corsie.js` e `src/arene.js`. Prove: `node tools/test/finibile.cjs` (percorso intero, porte chiuse, risveglio), `node tools/test/corsie.cjs`, `node tools/test/posti.cjs`.
+`ROOMS`, `DOORS`, `SCALE`, `PASSI`, `CLOCKS` e `SPAWNS` in `src/data.js`; arredo in `src/reparti.js`, `src/corsie.js`, `src/arene.js` e `src/luoghi.js`. Prove: `node tools/test/finibile.cjs` (percorso intero, porte chiuse, risveglio), `node tools/test/corsie.cjs`, `node tools/test/luoghi.cjs`, `node tools/test/posti.cjs`.

@@ -37,7 +37,7 @@ Valgono per ogni modello, stanza e meccanica.
 | 4 | Bozza (`BOZZA=1`) in posa e in camminata | Claude | **sì dell'utente** |
 | 5 | Versione piena, prese, controlli: `tools/personaggio.sh nome oggetto:lato` | Claude | cancelli della sezione 3 |
 | 6 | Foto nel gioco: fermo, cammina, ogni attacco (`tools/test/foto.cjs`) | Claude | **sì dell'utente** |
-| 7 | Via la controfigura da `CONTROFIGURE` in `src/data.js`, prova intera, commit | Claude | `npm run prova` verde |
+| 7 | Distanze di contatto (`critici.cjs misura nome scrivi`), prova intera, commit | Claude | `npm run prova` verde |
 
 Il passo 5 dura da 10 a 20 minuti di calcolo a personaggio. Un difetto si corregge nel passo che lo ha creato, non a valle.
 
@@ -224,8 +224,8 @@ Le misure di oggi vengono dai cinque personaggi rifatti e da un browser simulato
 
 ### Fase 1. Fetta verticale: dal magazzino a Nando
 Un giro completo a qualità finale: magazzino, corsie, freschi, primo mini boss, chiave, serranda.
-- [ ] Clienti: umarell, vedova, volantinaio, gattara, anguria, assaggiatore.
-- [ ] Scaffalista, Wanda e Nando con divisa, mani e prese nuove.
+- [x] Clienti: umarell, vedova, volantinaio, gattara, anguria, assaggiatore (`tools/blender/anziani2.py`).
+- [x] Scaffalista, Wanda e Nando con divisa, mani e prese nuove.
 - [x] Cella frigorifera e scorciatoia verso il magazzino ([mappa](MAPPA.md)).
 - [x] Ambienti modellati in tutte le zone già aperte: magazzino, corsie, freschi, cella, casse, corridoio, personale, direzione.
 - [ ] Nemici che puniscono chi beve il caffè vicino. Attacchi ritardati.
@@ -233,11 +233,11 @@ Un giro completo a qualità finale: magazzino, corsie, freschi, primo mini boss,
 Si esce quando l'utente gioca la fetta sul telefono e approva aspetto, comandi e difficoltà.
 
 ### Fase 2. Alfa: tutto dentro
-- [ ] Cassiera, Ivo, Ornella, Righetti, Direttore, Samira, Gino.
+- [x] Cassiera, Ivo, Ornella, Righetti, Direttore, Samira, Gino.
 - [x] Arene per i sei scontri principali: laboratorio, baia di carico, serra, casse, personale, direzione.
-- [ ] Fossa del compattatore, mensa, tetto, parcheggio ([mappa](MAPPA.md)).
-- [ ] Viaggio rapido solo dopo il badge di Ornella.
-- [ ] `CONTROFIGURE` vuoto, vecchi modelli eliminati.
+- [x] Fossa del compattatore, mensa, tetto, parcheggio ([mappa](MAPPA.md)): `src/luoghi.js`, pezzi in `tools/blender/luoghi.py`, prova `tools/test/luoghi.cjs`.
+- [x] Viaggio rapido solo dopo il badge di Ornella.
+- [x] Nessuna controfigura: ogni personaggio ha il suo modello.
 - [x] Animazioni proprie per colpo alle spalle e contrattacco dopo la parata perfetta: clip in `tools/clip_critiche.py` (rilanciarlo dopo `clip_stanche.py`), regole e tempi in `src/critici.js`, distanze di contatto in `src/contatti.js`, misurate e fotografate da `tools/test/critici.cjs`. Un nemico nuovo va misurato: `misura <nome> scrivi`.
 - [ ] Peso dell'equipaggiamento, attacco in caduta.
 - [ ] Modelli caricati e scaricati per zona: a lavoro finito i file peseranno circa 68 MB.

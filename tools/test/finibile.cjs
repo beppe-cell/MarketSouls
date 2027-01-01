@@ -33,6 +33,10 @@ const { chromium } = require('playwright');
   await kill('ivo'); ok('chiave uffici', await p.evaluate(() => !!G.S.keys.uffici)); await porta('banchina', -15.6, 48); await porta('personale', -32.5, 19);
   await kill('righetti'); ok('nulla osta', await p.evaluate(() => !!G.S.keys.nullaosta)); await porta('direzione', -32.5, -17);
   await kill('direttore'); await p.waitForTimeout(1500);
-  for (const [n, i] of [['contratto', 'a'], ['serranda', 'b']]) { const t = await p.evaluate(i => { if (!G.fin?.on) return ''; const [x, z] = G.fin[i]; G.player.pos.set(x + (i == 'a' ? 1.6 : 0), 0, z + (i == 'b' ? 1 : 0)); vai(.5); return document.body.innerText.match(/Firma il contratto|Abbassa la serranda/i)?.[0] ?? ''; }, i); ok('finale ' + n + ': ' + t, t); }
+  const scritta = (x, z, re) => p.evaluate(([x, z, re]) => { G.player.pos.set(x, 0, z); G.player.set('move'); vai(.5); return document.body.innerText.match(new RegExp(re, 'i'))?.[0] ?? ''; }, [x, z, re]);
+  const fin = await p.evaluate(() => G.fin); let t = await scritta(fin.a[0] + 1.6, fin.a[1], 'Firma il contratto'); ok('finale contratto: ' + t, t);
+  // l'altro finale: la leva apre l'uscita delle casse, si esce nel parcheggio e la serranda si abbassa da fuori
+  ok('uscita chiusa prima della leva', await p.evaluate(() => !G.world.doors.uscita.open)); t = await scritta(fin.b[0], fin.b[1] + 1, 'Tira la leva'); ok('leva: ' + t, t); await p.evaluate(() => { press('use'); vai(2); }); ok('uscita aperta', await p.evaluate(() => !!G.world.doors.uscita.open && !!G.S.doors.uscita));
+  ok('si esce a piedi', await p.evaluate(async () => { const W = await import('/src/world.js'), P = G.player.pos; P.set(0, 0, -28.2); for (let i = 0; i < 60; i++) { P.z -= .08; W.collide(P, .34); } return P.z < -32.6; })); t = await scritta(fin.c[0], fin.c[1] - .6, 'Abbassa la serranda'); ok('finale serranda: ' + t, t);
   ok('nessun errore ' + [...err].join(' | '), !err.size); await b.close(); process.exit(bad.length ? 1 : 0);
 })();

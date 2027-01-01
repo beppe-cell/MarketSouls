@@ -2,7 +2,7 @@
 import P from './cose.json';
 const F = '"Barlow Condensed", "Arial Narrow", sans-serif', U = '"Unbounded Variable", "Barlow Condensed", sans-serif', M = 'Caveat, cursive', C1 = '#f3e3c7', C2 = '#ef8a3c', C3 = '#c93420', C4 = '#6d1a18', NERO = '#1b1512';
 // spilla: fondo, anelli, segno
-const SPILLE = { tredici: ['#e2a52e', [C4, C1], C4], pausa: [C3, [C4, C2], C1], bollino: [C4, ['#d99a2a', C1], '#eab545'], carrello: ['#2f6a55', [C1, '#1c4236'], C1], mese: ['#24518a', ['#e2b04a', C1], '#f0cf7c'], cardio: [C1, [C3, C1], C3], guanti: ['#cfe3ea', ['#23587e', '#eef6f8'], '#1d4a6c'], sciopero: ['#17120f', [C3, C1], '#e8432c'] };
+const SPILLE = { tredici: ['#e2a52e', [C4, C1], C4], pausa: [C3, [C4, C2], C1], bollino: [C4, ['#d99a2a', C1], '#eab545'], carrello: ['#2f6a55', [C1, '#1c4236'], C1], mese: ['#24518a', ['#e2b04a', C1], '#f0cf7c'], cardio: [C1, [C3, C1], C3], guanti: ['#cfe3ea', ['#23587e', '#eef6f8'], '#1d4a6c'], sciopero: ['#17120f', [C3, C1], '#e8432c'], pressa: ['#e0a92c', ['#17120f', '#e0a92c'], '#17120f'], ferie: ['#1f6a78', ['#e9c27a', C1], '#f6dc9c'] };
 export function fogliocose(doc = document, foto = null) {
   const c = document.createElement('canvas'); c.width = P.W; c.height = P.H; const g = c.getContext('2d'); let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
   const t = (x, y, w, z, col, o = {}) => { let f = z; g.textAlign = o.a ?? 'center'; g.textBaseline = 'middle'; do g.font = `${o.p ?? 800} ${f}px ${o.f ?? F}`; while (g.measureText(x).width > w && (f -= 1) > 6); g.fillStyle = col; g.fillText(x, o.x ?? 0, y); };

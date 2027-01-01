@@ -126,7 +126,7 @@ def r_felpa():
 def spilla(k):
     """Spilla smaltata da 58 mm: cupola lucida, bordo di metallo ribattuto, ago sul retro. Centro nell'origine, fronte +Z."""
     A=Pezzo(False,fit=9,raggi=24,R=.05); R=.029; A(disco(k,R,.0042),'smalto'); A(tor([(R-.0012,.0012),(R+.0004,.0004),(R+.0012,-.0018),(R+.0006,-.0040),(R-.0030,-.0046),(0,-.0046)][::-1],48,(0,0,0),(90,0,0)),AC,'#e6d2a0'); A([fil([(-.020,.004,-.0066),(.018,.004,-.0070),(.021,.004,-.0056)],.0006,5),cil(.0028,.007,12,(-.020,.004,-.0066),(0,0,0),.0006)],AC); return A
-for _k in('tredici','pausa','bollino','carrello','mese','cardio','guanti','sciopero'): N['spilla_'+_k]=(lambda k:lambda:spilla(k))(_k)
+for _k in('tredici','pausa','bollino','carrello','mese','cardio','guanti','sciopero','pressa','ferie'): N['spilla_'+_k]=(lambda k:lambda:spilla(k))(_k)
 def cartella(k):
     """Portablocco da magazzino appoggiato a una scatola: tavoletta di masonite, molla, fogli che si alzano."""
     A=Pezzo(fit=.12,raggi=48,R=.4); A_.scatolone(A,.26,.17,.18,(0,0,-.115),4,seed=9); T=lambda m:uno(m).mv((0,.155,.058),(-28,0,0)); W,H=.225,.315

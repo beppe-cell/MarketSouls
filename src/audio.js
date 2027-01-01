@@ -62,7 +62,7 @@ export function annuncia(n) { // rende la durata, o 0 se non puo' suonare
 }
 
 // ---- fondi: frigoriferi e tubi al neon dove stanno, l'aria dell'impianto ovunque
-const vive = [], ARIA = { magazzino: .8, corsie: .7, freschi: .6, cella: 1.2, casse: .7, corridoio: 1.1, raccordo: 1.1, personale: .45, direzione: .3, laboratorio: .8, baia: 1.2, serra: .9, sotto: 1.0, spogliatoi: .8, docce: .9, armadi: .9 }; let punti = {}; export const sorgenti = o => { punti = o; if (dati) cicli(); };
+const vive = [], ARIA = { magazzino: .8, corsie: .7, freschi: .6, cella: 1.2, casse: .7, corridoio: 1.1, raccordo: 1.1, personale: .45, direzione: .3, laboratorio: .8, baia: 1.2, serra: .9, sotto: 1.0, spogliatoi: .8, docce: .9, armadi: .9, mensa: .6, fossa: 1.2, tetto: .5, parcheggio: .4 }; let punti = {}; export const sorgenti = o => { punti = o; if (dati) cicli(); };
 // La pioggia sulla lamiera non e' in un file: rumore filtrato piu' gocce singole, quattro secondi in ciclo.
 let acqua; function* gocce() { const r = C.sampleRate, n = r * 4 | 0, b = C.createBuffer(1, n, r), x = b.getChannelData(0); let l = 0, h = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; l += (w - l) * .28; h += (l - h) * .03; x[i] = (l - h) * .16; if (!(i & 4095)) yield; } for (let j = 0; j < 260; j++) { const o = Math.random() * n | 0, f = 700 + Math.random() * 2600, g = .03 + Math.random() ** 3 * .16; for (let i = 0; i < r * .03; i++) x[(o + i) % n] += Math.sin(i / r * f * 6.283) * Math.exp(-i / r * 160) * g; if (!(j & 3)) yield; } acqua ??= b; }
 function pioggia() { if (!acqua) for (const _ of gocce()); return acqua; }
