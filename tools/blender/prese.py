@@ -24,7 +24,7 @@ OGGETTI=dict(spazzolone=((0,0,-.005),(0,0,1),(0,-1,0),20),mannaia=((0,0,.018),(0
     cartello=((0,0,-.074),(0,1,0),(-1,0,0),8),                                     # scudo a pugno: dorso della mano verso il cartello, pollice verso l'alto
     appoggio=((0,.080,-.0350),(0,-1,0),(0,0,1),10),                                    # il bastone per camminare: palmo sopra il manico curvo, indice verso il fusto
     deambulatore=lambda k:((k*.240,.950,-.055),(0,0,1),(k*.67,-.742,0),12))          # manopola: palmo sopra e un po' di fuori
-COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l',*[f'tobia:{k}:r' for k in('timone','ombrello','merluzzo','formaggio','prezzatrice','megafono')],'tobia:coperchio:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','pensionato:appoggio:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r']
+COPPIE=['tobia:spazzolone:r','tobia:mannaia:r','tobia:baguette:r','tobia:cestino:l','tobia:tazza:l',*[f'tobia:{k}:r' for k in('timone','ombrello','merluzzo','formaggio','prezzatrice','megafono')],'tobia:coperchio:l','tobia:pugno:l','pensionato:pugno:l','pensionato:bastone:r','pensionato:appoggio:r','reclamo:cestino:r','pensionata:deambulatore:l','pensionata:deambulatore:r','volantini:cestino:r','umarell:bastone:r','umarell:appoggio:r','vedova:bastone:r','vedova:appoggio:r','gattara:deambulatore:l','gattara:deambulatore:r']
 def oggetto(n):
     """Vertici e triangoli; la tazzina e' costruita nel gioco, qui basta la sua sagoma."""
     if n in('tazza','pugno'):                 # il pugno chiuso e' la presa di un filo sottile che poi non si vede

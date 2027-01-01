@@ -308,7 +308,7 @@ VIEWS=dict(full=[((1.4,1.35,4.4),(0,.92,0),25),((.42,1.66,1.05),(0,1.60,0),24)],
 CAST=dict(tobia=tobia,pensionato=pensionato,pensionato2=lambda:pensionato(1),pensionata=pensionata,pensionata2=lambda:pensionata(1),scaffalista=scaffalista,scaffalista2=lambda:scaffalista(1),cassiera=cassiera,ornella=ornella,direttore=direttore,samira=samira,gino=lambda:pensionato(1,True))
 LATO=dict(tobia=3072)   # il protagonista sta sempre in primo piano: immagini piu' grandi
 if __name__=='__main__':
-    import time,cast as _c,monsters,clienti,anziani,boss; CAST=dict(_c.CAST,**monsters.MON,**{k:v for k,v in anziani.ANZIANI.items() if k not in monsters.MON}); CAST.update(anziani.ANZIANI); CAST.update(boss.BOSS)   # i nemici passano dalla mostrificazione
+    import time,cast as _c,monsters,clienti,anziani,boss; CAST=dict(_c.CAST,**monsters.MON,**{k:v for k,v in anziani.ANZIANI.items() if k not in monsters.MON}); CAST.update(anziani.ANZIANI); CAST.update(boss.BOSS); import anziani2; CAST.update(anziani2.ANZIANI2)   # i nemici passano dalla mostrificazione
     a=sys.argv[1:]; pv=None
     if '--preview' in a: i=a.index('--preview'); pv=a[i+1]; a=a[:i]+a[i+2:]
     for n in a or list(CAST):

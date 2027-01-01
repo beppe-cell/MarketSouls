@@ -12,7 +12,7 @@ D={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:n
 # copie: quante ciocche nuove per ognuna di prima; riccio: ampiezza dell'onda; calotta: la massa sotto le ciocche; bordo: millimetri di sfumatura
 BASE=dict(copie=1.5,riccio=0.,calotta=True,bordo=5.,peli=1500,largo=.62)
 MODI=dict(tobia=dict(copie=1.,peli=1100),righetti=dict(copie=2.2),ivo=dict(copie=2.6,bordo=4.),ornella=dict(copie=1.6),direttore=dict(copie=1.6),nando=dict(copie=2.5),wanda=dict(copie=0,peli=300),
-    pensionata=dict(copie=.35,largo=.5),bigodini=dict(copie=.45,largo=.5),gino=dict(baffi=420,copie=5.,calotta=False),pensionato=dict(copie=5.,calotta=False),reclamo=dict(copie=2.,calotta=False),samira=dict(copie=2.8,riccio=1.,calotta=False),cassiera=dict(copie=1.2,calotta=False),scaffalista=dict(copie=4.,calotta=False),scaffalista2=dict(copie=4.,calotta=False))
+    pensionata=dict(copie=.35,largo=.5),bigodini=dict(copie=.45,largo=.5),gino=dict(baffi=420,copie=5.,calotta=False),pensionato=dict(copie=5.,calotta=False),reclamo=dict(copie=2.,calotta=False),samira=dict(copie=2.8,riccio=1.,calotta=False),cassiera=dict(copie=1.2,calotta=False),volantini=dict(copie=4.,calotta=False),umarell=dict(copie=4.,calotta=False),anguria=dict(copie=4.,calotta=False),assaggi=dict(copie=3.,riccio=.6,calotta=False,baffi=420),vedova=dict(copie=1.2,calotta=False),gattara=dict(copie=.7,riccio=.5,calotta=False),scaffalista=dict(copie=4.,calotta=False),scaffalista2=dict(copie=4.,calotta=False))
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def leggi(f):
     b=open(f,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; return json.loads(b[20:20+n]),bytearray(b[28+n:])

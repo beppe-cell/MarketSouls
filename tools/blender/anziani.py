@@ -133,14 +133,14 @@ def sotto(h,sc,cl,off,y0,collo_m=.010,front_m=.0,apre=None,rilievo=.006,tris=700
         if alto_: t_=ss(alto_-.025,alto_,P[:,1])[:,None]; C=C*(1-t_)+telo(cl)(P[:,0],P[:,1]-.6*P[:,2],None)*t_; q=ss(.026,.023,f0(P))*(P[:,1]>1.36); C=C*(1-.30*q*(np.sin(np.arctan2(P[:,0],P[:,2]-zn+.02)*95)>.2))[:,None]; d=d+q*.12
         return C,rilievo*np.clip(d,-.2,.2)
     p=capo(h,o,o0,tris,colfn,rough,bump,18,None); p.dens=dens; return p
-def braghe(h,sc,cl,G,y0=.100,top=.895,tris=2400,rilievo=.024,bump=(700,.25),extra=None,agio=.012,cima=0,retro=None):
+def braghe(h,sc,cl,G,y0=.100,top=.895,tris=2400,rilievo=.024,bump=(700,.25),extra=None,agio=.012,cima=0,retro=None,stacco=0.):
     """Pantaloni: G=(riga, sinistra, destra) della gamba in foto (quella a destra nell'immagine). retro=(vista, stoffa, G) di schiena."""
     G=np.array(sorted((float(sc.Y(r)),((a+b)/2-sc.cx)*sc.k,(b-a)/2*sc.k) for r,a,b in G)); B0=np.array(h.LEG); B0=B0[B0[:,0].argsort()]; L=[busto(h,np.array([(.7,.0),(1.2,.0)]),np.array([(.7,.0),(1.2,.0)]),.80,top+.03,agio),ell((0,.803,.004),(.058,.040,.066))]; P=pts(L[0]); k=.965-.08*ss(.84,.90,P[:,1]); P[:,0]*=k; P[:,2]=(P[:,2]+.01)*k-.01; setpts(L[0],P)
     for s in(1,-1):
         R=[]
         for y in np.r_[np.arange(y0-.03,.90,.03),.90]:
             cx=I1(LF,y); br=np.interp(y,B0[:,0],B0[:,4]); rx=max(I1(G,y,2)*(1.03 if y<.70 else 1),br+.010); rz=max(rx*1.06,br+.012); bcz=np.interp(y,B0[:,0],B0[:,3]); q=[corpo(h)['bv'].ray_cast(Vector((s*x_,y,z_*.5)),Vector((0,0,-z_)))[0] for z_ in(1,-1) for x_ in(.075,.10)]; zf=max([a.z for a in q[:2] if a] or [.05]); zb=min([a.z for a in q[2:] if a] or [-.1]); hb=ss(.56,.72,y)
-            cz=(bcz-.008*ss(.55,.2,y))*(1-hb)+(zf+zb)/2*hb; rz=rz*(1-hb)+((zf-zb)/2+.0125)*hb; a=np.linspace(0,2*np.pi,36,endpoint=False); kk=lambda q:np.sign(q)*np.abs(q)**(2/2.15); x=cx+rx*kk(np.cos(a)); x=np.maximum(x,interno(y)); R.append(np.stack([s*x,np.full(36,y),cz+rz*kk(np.sin(a))],1))
+            cz=(bcz-.008*ss(.55,.2,y))*(1-hb)+(zf+zb)/2*hb; rz=rz*(1-hb)+((zf-zb)/2+.0125)*hb; a=np.linspace(0,2*np.pi,36,endpoint=False); kk=lambda q:np.sign(q)*np.abs(q)**(2/2.15); x=cx+rx*kk(np.cos(a)); x=np.maximum(x,max(interno(y),stacco if y<.766 else 0)); R.append(np.stack([s*x,np.full(36,y),cz+rz*kk(np.sin(a))],1))
         L.append(loft(R))
     o=fuse(L,.0075,8); cut(o,(0,y0,0),(0,-1,0)); cut(o,(0,top,0),(0,1,0)); fuori(h,o,cavallo); isola(o); outward(o); o0=copy(o); orlo(o); I=BN.index
     def fix(P,W_):
