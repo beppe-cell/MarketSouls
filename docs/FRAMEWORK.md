@@ -97,6 +97,8 @@ Regole imparate:
 
 ### Snodi e compenetrazioni
 
+- Schiena e fianchi che si stirano nei colpi larghi: `tools/blender/ammorbidisci.py` distende i pesi sul modello cotto (scaffalista da 5,0 a 2,2 per mille). Pezzi rigidi sull'avambraccio: `p.intero` in `kit.py`, o `tools/blender/rigidi.py` su un modello gia' cotto; senza, le ossa di torsione li piegano.
+
 - Dopo la posa della clip passa `Rig.braccia`: scudo, poi arma. `src/ingombro.js` tiene oggetti e mani fuori dal corpo (capsule misurate sulla maglia vera), `src/snodi.js` risolve il braccio dentro i limiti di un braccio vero. A due mani lo stesso lavoro lo fa `src/duemani.js`.
 - Limiti usati, in gradi, con i valori clinici di riferimento ([WikEM](https://wikem.org/wiki/Joint_ROM_(Table)), [PMC1713230](https://pmc.ncbi.nlm.nih.gov/articles/PMC1713230/table/T2)):
 

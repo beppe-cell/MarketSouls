@@ -467,7 +467,8 @@ def bake(name,pieces,size=2048,skinned=True,path=None,q=84,ext=.006,ao_samples=2
         if o not in keep: o.hide_render=True
     G_={}; lows=[]
     for i,p in enumerate(pieces):
-        vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; w=split(v,p.w(v),n,getattr(p,'dita',None)); lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
+        vm,F,uv=at[i]; F=F.astype(int); v,n=D[i][0][vm],D[i][1][vm]; vi=getattr(p,'intero',None); w=split(v if vi is None else np.tile(vi,(len(v),1)),p.w(v),n,getattr(p,'dita',None));   # intero: pezzo rigido sull'avambraccio, tutto con la torsione di un solo punto
+        lo=obj(v,F,'low'); ul=lo.data.uv_layers.new(name='uv'); li=np.empty(len(lo.data.loops),np.int32); lo.data.loops.foreach_get('vertex_index',li); u=uv[li].copy(); u[:,1]=1-u[:,1]; ul.data.foreach_set('uv',u.astype(np.float32).ravel())
         lo.data.shade_smooth(); lo.data.normals_split_custom_set_from_vertices(B(n).tolist()); m=bpy.data.materials.new('b'); m.use_nodes=True; tx=m.node_tree.nodes.new('ShaderNodeTexImage'); lo.data.materials.append(m); lo.hide_render=True; lows.append((lo,m,tx))
         ix,ww=quattro(w); G_.setdefault(p.kind,[]).append((v,n,uv,ix,ww,F,clothattr(p,v,w,i+1)))
     for i,p in enumerate(pieces if not PROVA else []):

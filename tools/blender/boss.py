@@ -767,7 +767,7 @@ def affettatrice(h):
     ctr=L(*cb); ax=f
     def lama(P,N): q=P-ctr; r=np.linalg.norm(q-(q@ax)[:,None]*ax,axis=1); th=np.arctan2(q@o_,q@d); s=.5+.5*np.cos(2*th+.6); return np.tile(lin('#a9acae'),(len(P),1))*((.72+.42*s**3)*(1+.10*np.sin(r*5200)+.10*nz(P,90))*(1-.4*np.exp(-((r-.0595)/.0010)**2)))[:,None]
     AZ=lambda P,N:np.tile(lin('#94979a'),(len(P),1))*(1+.16*nz(P*V3(1,.2,1),120)+.14*nz(P,30))[:,None]*(1-.35*ss(.1,.5,nz(P,16,5.)))[:,None]; cu_=lambda P,N:np.tile(lin('#4b2c1a'),(len(P),1))*(1+.45*nz(P,45)+.25*nz(P,190))[:,None]
-    Q=[Piece(join(LE),620,cu_,.55,bump=(420,.25)),Piece(join(FI+CH),260,flat('#8d7a4e'),.32,metal=.9,bump=None),Piece(join(AC+[ve]+rig+KN+MA+[PG,PB]),1500,AZ,.34,metal=.88,bump=(300,.08)),Piece(BL,520,lama,.22,metal=.95,bump=None),Piece(IM,90,flat('#121213'),.35,bump=None)]; return [fisso(p,osso='lowerarm_r') for p in Q]
+    Q=[Piece(join(LE),620,cu_,.55,bump=(420,.25)),Piece(join(FI+CH),260,flat('#8d7a4e'),.32,metal=.9,bump=None),Piece(join(AC+[ve]+rig+KN+MA+[PG,PB]),1500,AZ,.34,metal=.88,bump=(300,.08)),Piece(BL,520,lama,.22,metal=.95,bump=None),Piece(IM,90,flat('#121213'),.35,bump=None)]; [setattr(p,'intero',L(.08,0,0)) for p in Q]; return [fisso(p,osso='lowerarm_r') for p in Q]
 def bustina(L,Y,fili=(76,92,44,60)):
     """Bustina di carta da banco: fascia che avvolge i capelli, alta davanti e bassa dietro, colmo morbido in mezzo, filo rosso a V."""
     hz=L.hz; bv=L.cap.base if L.cap is not None else corpo(L.h)['bv']; n=48; ph=np.linspace(0,2*np.pi,n,endpoint=False); r=[]
