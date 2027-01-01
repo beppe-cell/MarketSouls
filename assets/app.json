@@ -1,0 +1,16 @@
+{
+  "name": "Market Souls — Sottocosto",
+  "short_name": "Market Souls",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#2a0f0c",
+  "theme_color": "#2a0f0c",
+  "icons": [
+    { "src": "ui/app_180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "ui/app_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

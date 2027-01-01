@@ -139,6 +139,7 @@ body:not(.basso) .rc { height: min(100%, 32em); top: 50%; bottom: auto; transfor
 #ttl nav { display: none; flex: none; flex-direction: row-reverse; align-items: center; gap: 1.4em; } .ready #ttl nav { display: flex; animation: su .8s ease-out; } #ttl .tx { color: var(--b); } #load { font-weight: 600; } .ready #load { display: none; }
 
 body.gira { position: fixed; left: 100%; top: 0; width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); transform: rotate(90deg); transform-origin: 0 0; --sl: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-bottom, 0px); --st: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-left, 0px); } .gira .rc section { touch-action: pan-x pan-y; }
+body.gira.manca { left: 0; top: 100%; transform: rotate(-90deg); --sl: env(safe-area-inset-bottom, 0px); --sr: env(safe-area-inset-top, 0px); --st: env(safe-area-inset-left, 0px); --sb: env(safe-area-inset-right, 0px); } /* telefono coricato dall'altro lato */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } #flash.on { animation: fermo 1.3s !important; } @keyframes fermo { 0%, 80% { opacity: 1; } 100% { opacity: 0; } } #say.fine i { opacity: 1; } }
 
 /* ---------- il contratto: la riga da firmare sta in cima, sopra la tastiera del telefono */
@@ -147,7 +148,7 @@ body.gira { position: fixed; left: 100%; top: 0; width: calc(100 * var(--vw)); h
 .rg { display: flex; gap: 18px; align-items: flex-end; } .rg input { flex: 1; min-width: 0; height: 50px; font: 600 36px/1 'Caveat', cursive; color: #1f3f8a; caret-color: var(--c3); background: none; border: 0; border-bottom: 1.5px solid #8a6a55; border-radius: 0; padding: 0 2px; user-select: text; -webkit-user-select: text; touch-action: auto; } .rg input::placeholder { color: #94786a; } .rg input:focus { border-bottom-color: var(--n); outline: none; }
 .rg button { min-width: 120px; min-height: 48px; padding: 0 26px; font: 700 16px/1 var(--t); letter-spacing: -.04em; color: #fff; background: var(--r); border-radius: 99px; } .rg button:active { transform: scale(.96); }
 /* pagina girata: il foglio torna dritto come la tastiera, che segue il telefono */
-.gira #firma { inset: auto; left: 0; top: 100%; width: calc(100 * var(--vh)); height: calc(100 * var(--vw)); transform: rotate(-90deg); transform-origin: 0 0; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 10px; } .gira .fg { margin-top: 5vh !important; }
+.gira #firma { inset: auto; left: 0; top: 100%; width: calc(100 * var(--vh)); height: calc(100 * var(--vw)); transform: rotate(-90deg); transform-origin: 0 0; padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 10px; } .gira.manca #firma { left: 100%; top: 0; transform: rotate(90deg); } .gira .fg { margin-top: 5vh !important; }
 
 #conta { position: fixed; left: 50%; top: max(4px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 99; padding: 3px 8px; font: 600 13px/1.3 "Barlow Condensed", sans-serif; color: #fff; background: rgba(0, 0, 0, .72); pointer-events: none; white-space: nowrap; }
 .m-pausa footer { gap: .85em; } .m-pausa footer .tx { padding-left: 0; padding-right: 0; }
