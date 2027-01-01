@@ -14,7 +14,9 @@ import * as A from './audio.js';
 export const C = .25, X0 = -66, Z0 = -34, W = 136 / C, H = 98 / C, HGT = 5.2; // celle da 25 cm
 export const open = new Uint8Array(W * H), solid = new Uint8Array(W * H); // open: stanza; solid: 1 basso, 2 alto
 export const cell = (x, z) => { const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
-const rect = (a, [x0, x1, z0, z1], v, max) => { for (let j = Math.round((z0 - Z0) / C); j < Math.round((z1 - Z0) / C); j++) for (let i = Math.round((x0 - X0) / C); i < Math.round((x1 - X0) / C); i++) a[j * W + i] = max ? Math.max(a[j * W + i], v) : v; };
+// un tramezzo piu' sottile di una cella ne occupa comunque una: arrotondato a zero ci si passava attraverso
+const lati = (a, b, o) => { const i = Math.round((a - o) / C), j = Math.round((b - o) / C); return j > i ? [i, j] : b > a ? [Math.floor(((a + b) / 2 - o) / C), Math.floor(((a + b) / 2 - o) / C) + 1] : [i, i]; };
+const rect = (a, [x0, x1, z0, z1], v, max) => { const [i0, i1] = lati(x0, x1, X0), [j0, j1] = lati(z0, z1, Z0); for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) a[j * W + i] = max ? Math.max(a[j * W + i], v) : v; };
 export const ostruisci = (r, h) => { rect(solid, r, h); dirty(r); }; // vani che si aprono e cose che crollano
 export const blocked = (x, z) => { const c = cell(x, z); return c < 0 || !open[c] || solid[c] > 0; };
 export const tall = (x, z, y) => { const c = cell(x, z); return c < 0 || !open[c] || (solid[c] == 2 && y < 2.35) || (solid[c] == 1 && y < 1.05); };
