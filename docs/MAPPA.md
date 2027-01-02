@@ -102,6 +102,18 @@ Si aprono solo dal lato in cui si arriva dopo. Una volta aperte restano aperte.
 | Scaffale finto C | corsia zero, Sottocosto | con un colpo |
 | Scala D | Sottocosto, Magazzino | Sottocosto |
 
+## Boss nuovi (piano, non ancora costruiti)
+
+Cinque boss decisi, uno alla volta: modello, arena, combo, premio e scorciatoia prima di passare al prossimo. Scartati: Patrizia (Resi e Reclami) e Turno 12 (Vigilanza). Prompt per Gemini in `docs/PROMPT-BOSS-2.md`. Prima del primo serve caricare e liberare i modelli per zona: la memoria delle immagini è già a 130 MB su 150.
+
+| Boss | Arena | Dove (x, z) | Passo | Scorciatoia dopo la vittoria |
+|---|---|---|---|---|
+| Salvatore, Banco Pesce | Pescheria: pavimento allagato, cassette, ghiaccio | 47..67, -14..4, a est dei Freschi | obbligatorio, prima di Wanda | Pescheria, Cella |
+| Tonino, l'Uomo dei Cartoni | Isola ecologica: montagne di cartone e pressa container che lavora durante lo scontro | -74..-55, 33..47, a ovest della Fossa | obbligatorio, fra Ivo e Righetti | Isola ecologica, Magazzino |
+| Mirella, Forno | Panificio: forni accesi, farina nell'aria | 47..67, -34..-16, a est del Laboratorio | facoltativo | Panificio, retro casse |
+| I Gemelli dell'Inventario | Magazzino automatico: due nemici insieme, chi resta eredita le mosse dell'altro | 47..67, 28..46, a nord della Serra | facoltativo | Magazzino automatico, Sottocosto |
+| Il Fondatore | Caveau del 1978: moquette, lingotti, cartellini | 64..86, 48..62, a est del Sottocosto | segreto, il più difficile | Caveau, Direzione |
+
 ## Spogliatoi
 
 Il gioco comincia chiusi nell'armadietto 0417: due colpi dall'interno, le ante cedono, tre passi fuori. A mani nude.
