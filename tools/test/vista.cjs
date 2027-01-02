@@ -6,7 +6,7 @@ const fs = require('fs'), { chromium } = require('playwright');
   const x = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: +(process.env.DPR ?? 1) }), p = await x.newPage(), E = new Set;
   p.on('pageerror', e => E.add('ERRORE ' + e.message.slice(0, 300))); p.on('console', m => { if (m.type() == 'error' && !/404|Failed to load/.test(m.text())) E.add('console ' + m.text().slice(0, 300)); });
   if (process.env.Q) await p.addInitScript(q => localStorage.setItem('marketsouls.opt', JSON.stringify({ vol: .8, sens: 1, q })), process.env.Q);
-  await p.goto(process.env.URL ?? 'http://127.0.0.1:5199/'); await p.waitForFunction(() => window.G?.player && /Timbra/.test(document.body.innerText), { timeout: 120000 });
+  await p.goto(process.env.URL ?? 'http://127.0.0.1:5199/'); await p.waitForFunction(() => window.G?.player && /Timbra/.test(document.body.innerText), null, { timeout: 120000 });
   await p.addStyleTag({ content: process.env.HUD ? '' : 'body>*:not(#c):not(:has(#c)),#title,#hud,#menu,#pad,#say{opacity:0!important}' });
   if (process.env.APERTE) await p.evaluate(() => { for (const k in G.world.doors) G.world.setDoor(k, true, true); });
   const [, , nome, ...V] = process.argv; fs.mkdirSync(__dirname + '/foto', { recursive: true }); let i = 0;

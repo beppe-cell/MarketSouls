@@ -7,7 +7,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 from PIL import Image
 CONTRASTO,COLORE,STANZA,MAX=1.35,1.9,.8,4.
-Y=np.array([.3,.55,.15]); W,L,NY=136,98,6; H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../')
+Y=np.array([.3,.55,.15]); W,L,NY=136,124,6; H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../')
 def scrivi(D):
     G=json.load(open(D+'/mondo.json')); c=np.load(D+'/cotto.npz'); b0,b1,B0,buono=c['b0'],c['b1'],c['B0'],c['buono']; X0,Z0=G['X0'],G['Z0']; gx=X0+.5+np.arange(W); gz=Z0+.5+np.arange(L); R=G['rooms']; nomi=list(R); st=-np.ones((W,L),int)
     for k,nm in enumerate(nomi): x0,x1,z0,z1=R[nm]['r']; st[((gx>x0)&(gx<x1))[:,None]&((gz>z0)&(gz<z1))[None]]=k

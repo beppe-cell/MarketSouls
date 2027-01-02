@@ -184,7 +184,7 @@ export const ROOMS = {
   cella: { r: [15, 38, 30, 46], tinta: { ombre: '#7c98b0', luci: '#e8f4ff', sat: .86, con: .46, aria: 1.5, bassa: 2.4 }, name: 'Cella Frigorifera', sub: 'Conservare al fresco, colleghi compresi', fog: '#4a626d', sky: '#c4e2ee', gnd: '#8ea3ab', key: '#d8efff', floor: 'cella', wall: 'pannello', ceil: 'pannello', gelo: .85, nebbia: .058, faro: { p: [31, 3.0, 44.4], c: '#ff2a18', w: 6 } },
   casse: { r: [-26, 26, -31, -15], tinta: { ombre: '#8c93a4', luci: '#ffe6bc', sat: .96, con: .46 }, name: 'Barriera Casse', sub: 'Cassa quattro in chiusura', fog: '#33291f', sky: '#ecd8b4', hi: 1.45, gnd: '#8f7a5e', key: '#ffd9a0', floor: 'piastrelle', wall: 'intonaco' },
   corridoio: { r: [-33, -28, -31, 41], tinta: { ombre: '#8b939c', luci: '#ffdcac', sat: .86, con: .62, aria: 1.2 }, name: 'Corridoio di Servizio', sub: 'Solo personale sorridente', fog: '#1a1a1c', sky: '#b0b3a6', hi: 1.35, gnd: '#6e6254', key: '#ffc78a', floor: 'cemento', wall: 'lamiera' },
-  raccordo: { r: [-28, -15, 37, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
+  raccordo: { r: [-28, -15, 35, 41], name: 'Corridoio di Servizio', sub: '', like: 'corridoio' },
   personale: { r: [-58, -34, 8, 30], tinta: { ombre: '#8a9ab0', luci: '#f4f6ff', sat: .76, con: .44, aria: .8 }, name: 'Ufficio del Personale', sub: 'La sua pratica è in lavorazione', fog: '#262c30', sky: '#c9d5d8', hi: 1.5, gnd: '#8b8d88', key: '#e6efff', floor: 'moquette2', wall: 'intonaco', ceil: 'controsoffitto', quota: 3.9, nebbia: .030 },
   direzione: { r: [-64, -34, -31, -3], tinta: { ombre: '#a08084', luci: '#ffdca8', sat: .96, con: .48, aria: 1.2 }, name: 'Direzione', sub: 'Bussare. Attendere. Per sempre.', fog: '#2c1714', sky: '#eec49a', hi: 1.7, nebbia: .026, gnd: '#8c5442', key: '#ffb872', floor: 'moquette', wall: 'boiserie', sole: [5.5, 8.5, 5.5], forza: 1.35 },
   // Arene dei mini boss: una stanza ciascuna, vuota al centro, con la sagoma piu' alta ai bordi e una luce sola che comanda (sole = da dove viene, forza = quanto)
@@ -193,9 +193,9 @@ export const ROOMS = {
   serra: { r: [47, 67, 6, 26], tinta: { ombre: '#7894b8', luci: '#eaf6ff', sat: .90, con: .52, aria: 1.5 }, name: 'Serra Stagionale', sub: 'Tutto a metà prezzo. Tutto morto.', fog: '#101c26', sky: '#86a6c4', hi: 1.15, gnd: '#4d6456', key: '#bcd8ff', floor: 'cemento', wall: 'fuori', ceil: 'fuori', nebbia: .030, sole: [7, 8, -4.5], forza: 2.3 },
   sotto: { r: [19, 63, 48.5, 62], quota: 3.1, tinta: { ombre: '#7d8a80', luci: '#ffe6bc', sat: .92, con: .54, aria: 1.6 }, name: 'Sottocosto', sub: 'Piano meno uno. Quello che c’era prima.', fog: '#1f211a', sky: '#c4bf9a', hi: 1.3, gnd: '#5a5442', key: '#ffcf94', floor: 'cemento', wall: 'maiolica', nebbia: .046, sole: [3.2, 10, 4.2], forza: .9 },
   // Spogliatoi: da qui si comincia. Un percorso solo, ripiegato: armadietti, docce, corridoio degli armadi, porta sul magazzino
-  spogliatoi: { r: [1, 13, 59, 63.5], quota: 3, tinta: { ombre: '#7f959a', luci: '#f2f6e4', sat: .84, con: .50, aria: .9 }, name: 'Spogliatoi', sub: 'Il turno comincia prima di timbrare', fog: '#1b2221', sky: '#bfd0c6', hi: 1.2, gnd: '#737a70', key: '#e4f0dc', floor: 'piastrelle', wall: 'maiolica', ceil: 'controsoffitto', nebbia: .038 },
-  docce: { r: [-9, 0, 59, 63.5], quota: 3, name: 'Spogliatoi', sub: '', like: 'spogliatoi' },
-  armadi: { r: [-9, 10, 55, 58], quota: 3, name: 'Spogliatoi', sub: '', like: 'spogliatoi' },
+  spogliatoi: { r: [1, 13, 61, 68], quota: 3, tinta: { ombre: '#7f959a', luci: '#f2f6e4', sat: .84, con: .50, aria: .9 }, name: 'Spogliatoi', sub: 'Il turno comincia prima di timbrare', fog: '#1b2221', sky: '#bfd0c6', hi: 1.2, gnd: '#737a70', key: '#e4f0dc', floor: 'piastrelle', wall: 'maiolica', ceil: 'controsoffitto', nebbia: .038 },
+  docce: { r: [-9, 0, 61, 68], quota: 3, name: 'Spogliatoi', sub: '', like: 'spogliatoi' },
+  armadi: { r: [-9, 10, 55, 60], quota: 3, name: 'Spogliatoi', sub: '', like: 'spogliatoi' },
   // Fuori dal giro dei reparti (src/luoghi.js): la mensa si apre dal corridoio, fossa e tetto si raggiungono dalla Baia con una scala, il parcheggio si vede dalle vetrine delle casse e si apre alla fine
   mensa: { r: [-46, -34, -2, 7], quota: 3, tinta: { ombre: '#8f9a8c', luci: '#fff0cc', sat: .90, con: .44, aria: .8 }, name: 'Mensa Aziendale', sub: 'Pausa: dalle 13:00 alle 13:00', fog: '#25261f', sky: '#d8d4b4', hi: 1.45, gnd: '#85795e', key: '#ffe6b4', floor: 'piastrelle', wall: 'maiolica', ceil: 'controsoffitto', nebbia: .026 },
   fossa: { r: [-54, -43, 33, 44], tinta: { ombre: '#7f8a80', luci: '#ffd9a0', sat: .86, con: .58, aria: 1.7, bassa: 1.4 }, name: 'Fossa del Compattatore', sub: 'Quello che avanza finisce qui', fog: '#15160f', sky: '#9a9c80', hi: .9, gnd: '#57503e', key: '#ffbf7a', floor: 'cemento', wall: 'lamiera', nebbia: .052, faro: { p: [-48.5, 4.0, 37.2], c: '#ff5a18', w: 7 }, zitto: 1 },
@@ -220,26 +220,26 @@ export const DOORS = [
   { id: 'mensa', r: [-34, -33, 1.75, 3], axis: 'z', kind: 'anta', alta: 2.15 },
   { id: 'uscita', r: [-3.5, 3.5, -32, -31], axis: 'x', kind: 'serranda', ferma: 1, msg: 'Il comando è in Direzione. È sempre stato in Direzione.' },
   ...[-18, -10.2, 10.2, 18].map((x, i) => ({ id: 'vetrina' + i, r: [x - 2.4, x + 2.4, -32, -31], axis: 'x', kind: 'vetrina' })), // non si aprono: ci si guarda attraverso
-  { id: 'uscitas', r: [6.75, 8, 54, 55], axis: 'x', kind: 'anta', alta: 2.15 }, { id: 'arco1', r: [0, 1, 60.5, 62], axis: 'z', kind: 'aperto', alta: 2.4 }, { id: 'arco2', r: [-7.5, -6, 58, 59], axis: 'x', kind: 'aperto', alta: 2.4 }, // spogliatoi
+  { id: 'uscitas', r: [6.75, 8, 54, 55], axis: 'x', kind: 'anta', alta: 2.15 }, { id: 'arco1', r: [0, 1, 63, 65], axis: 'z', kind: 'aperto', alta: 2.4 }, { id: 'arco2', r: [-7.5, -6, 60, 61], axis: 'x', kind: 'aperto', alta: 2.4 }, // spogliatoi
 ];
 // pavimento bagnato: x, z, raggio, quanto (1 = pozza piena)
 export const BAGNATO = [
-  [-5.5, 62, 2.6, 1], [-2.4, 60.2, 1.7, .9], [-6.8, 58.2, 1.5, .8], // docce
-  [-30.5, 31, 3.4], [-30.8, 14, 2.6, .9], [-29.6, -6, 3], [-31, -24, 2.6, .9], [-21, 39, 3], // corridoio: tubi che perdono
+  [-5.5, 66.4, 2.6, 1], [-2.4, 62.2, 1.7, .9], [-6.8, 60.3, 1.5, .8], // docce
+  [-30.5, 31, 3.4], [-30.8, 14, 2.6, .9], [-29.6, -6, 3], [-31, -24, 2.6, .9], [-21, 38, 3], // corridoio: tubi che perdono
   [36.5, 9, 4.2, .85], [30, 21, 3, .8], [40, -4, 3.4, .85], // freschi: condensa dei banchi
   [5, 45, 3, .85], [-8, 38, 3.4], [10, 34, 2.4, .8], [22, 38, 4], [30, 41, 4.5], // magazzino e cella
   [-31, 58.5, 4.2], [-22, 57.5, 3.2], [-27, 49, 2.6, .85], [27, 53, 2.6], [36, 59, 3.4], [46, 60.5, 2.8], [57.5, 57, 3.6], [53, 11, 3.4], [60, 19.5, 3.8, .9], [36.5, -20, 3.2, .85], // arene: pioggia dai portoni, irrigazione che perde, pavimento lavato
   [-9, -38.5, 4.6], [5, -43, 3.8], [18, -40.5, 4.2, .9], [-20, -46, 3.6], [0, -35, 3.2, .9], [-54, 54, 3.8], [-60.5, 60, 2.8, .9], [-47.5, 55.5, 2.6, .85], [-50, 41, 2.6, .9], // fuori piove; in fossa cola
   [-7, 9, 2.4, .8], [12, 24, 2.8, .85], [21, -6, 2.4, .8], [-16, -24, 3, .75], // corsie e casse
 ];
-export const RISVEGLIO = { id: 'c0', p: [12.7, 61.25], ry: -Math.PI / 2, esce: 2.1 }; // l'armadietto 0417: si ricomincia da qui finche' non si timbra
+export const RISVEGLIO = { id: 'c0', p: [12.7, 64.25], ry: -Math.PI / 2, esce: 2.1 }; // l'armadietto 0417: si ricomincia da qui finche' non si timbra
 export const CLOCKS = [
   { id: 'c1', p: [0, 53.8], ry: Math.PI, room: 'Magazzino' }, { id: 'c2', p: [45.8, 22], ry: -Math.PI / 2, room: 'Reparto Freschi' }, { id: 'c3', p: [-35.8, -1.8], ry: 0, room: 'Mensa Aziendale' },
 ];
 // Scaffali finti e scale: giu = vano dietro lo scaffale, su = la stessa scala vista dal piano interrato. d = verso in cui si entra nel vano.
 export const SCALE = [ // solo: il lato da cui si apre la prima volta (giu = dallo scaffale, su = dalla scala); senza, da tutti e due
   { id: 'fintow', giu: { stanza: 'corsie', r: [-27.5, -26, -5, -3.5], d: [-1, 0], vicini: [-1.38, -2.63, -3.88, 1.38, 2.63] }, su: { r: [17.5, 19, 54.5, 56], d: [-1, 0] } },
-  { id: 'finton', solo: 'giu', giu: { stanza: 'raccordo', r: [-17.75, -16.25, 35.5, 37], d: [0, -1], vicini: [] }, su: { r: [35, 36.5, 47, 48.5], d: [0, -1] } },
+  { id: 'finton', solo: 'giu', giu: { stanza: 'raccordo', r: [-17.75, -16.25, 33.5, 35], d: [0, -1], vicini: [] }, su: { r: [35, 36.5, 47, 48.5], d: [0, -1] } },
   { id: 'fintoz', giu: { stanza: 'corsie', r: [-27.5, -26, 20.75, 22.25], d: [-1, 0], vicini: [] }, su: { r: [46, 47.5, 62, 63.5], d: [0, 1] } },
   { id: 'fintom', solo: 'su', giu: { stanza: 'magazzino', r: [14, 15.5, 50.25, 51.75], d: [1, 0], vicini: [] }, su: { r: [63, 64.5, 54.5, 56], d: [1, 0] } },
 ];
@@ -251,17 +251,17 @@ export const PASSI = [
 for (const s of SCALE) for (const [v, su] of [[s.giu, false], [s.su, true]]) DOORS.push({ id: s.id + (su ? '_su' : '_giu'), r: v.r, axis: v.d[0] ? 'z' : 'x', kind: 'scala', wall: 'maiolica' });
 const PIG = Math.PI; // la fila guarda il banco
 export const SPAWNS = [ // tipo, x, z, direzione, opzioni
-  ['pensionato', -5, 60.7, -Math.PI / 2, {}], ['cassiera', 8.6, 56.6, -Math.PI / 2, {}], // spogliatoi: uno di spalle, una che tira da lontano
-  ['pensionato', 6.5, 39, 2], ['vedova', -7, 34, 1],
-  ['pensionato', -3.5, 14.6, PIG, { fila: 0 }], ['pensionata', -3.45, 16.0, PIG, { fila: 1 }], ['pensionato', -3.6, 17.5, PIG, { fila: 2 }], ['bigodini', -3.4, 19.0, PIG, { fila: 3 }], ['pensionata', -3.55, 20.5, PIG, { fila: 4 }], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 1, 0], ['umarell', 23.6, 17, 2], ['scaffalista', 12.8, 4.6, 3.6], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 22.8, 9, -1.6], ['reclamo', 4, -11.6, 0], ['bigodini', 6.4, -11, 4], ['pensionato', 10.4, 17, 3],
+  ['pensionato', -5, 63.6, -Math.PI / 2, {}], ['cassiera', 7.1, 57.5, -Math.PI / 2, {}], // spogliatoi: uno di spalle, una che tira da lontano
+  ['pensionato', 3.5, 41, 2], ['vedova', -7, 34, 1],
+  ['pensionato', -3.5, 14.6, PIG, { fila: 0 }], ['pensionata', -3.45, 16.0, PIG, { fila: 1 }], ['pensionato', -3.6, 17.5, PIG, { fila: 2 }], ['bigodini', -3.4, 19.0, PIG, { fila: 3 }], ['pensionata', -3.55, 20.5, PIG, { fila: 4 }], ['volantini', 3.6, 4, 3.1], ['bigodini', -11, 16, 1], ['pensionata', 10.5, 2.4, 0], ['umarell', 23.6, 24, 2], ['scaffalista', 10.8, 5, 3.6], ['assaggi', -17.5, 4, 0], ['gattara', -10.6, -5, 1], ['anguria', 23.6, 8, -2], ['reclamo', 2.6, -11, 0], ['bigodini', 9.6, -11.4, 4], ['pensionato', 10.4, 17, 3],
   ['wanda', 61, 16, -1.57, { mini: true, drop: { lab: 1, pin: 'sciopero', arma: 'taglierino', nastro: 1 } }],
-  ['volantini', 31, 14, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.5, -2, 1],
+  ['volantini', 30, 13, 1.6], ['gattara', 42.5, 13, -1.6], ['anguria', 33, 6, 0], ['assaggi', 43, 4, -1.5], ['vedova', 29.8, 0, 1],
   ['pensionato', 24.4, 34.8, 1.2], ['bigodini', 21.6, 42.3, .5], ['reclamo', 35.2, 42.4, 3.7], ['pensionata', 34.6, 34.8, 2.4], ['scaffalista', 18.8, 33.2, 1.6],
-  ['vedova', 25, 57.5, 1.2], ['cassiera', 35.4, 56.8, 3.1], ['umarell', 46.9, 52.4, 0], ['scaffalista', 44, 60.2, 1.6], ['gattara', 57.4, 54, 3.1], ['pensionato', 59.4, 59, 3.6],
+  ['vedova', 25, 57.5, 1.2], ['cassiera', 35.4, 56.8, 3.1], ['umarell', 43.6, 52.4, 0], ['scaffalista', 45, 59.2, 1.6], ['gattara', 57.4, 54, 3.1], ['pensionato', 59.4, 59, 3.6],
   ['nando', 36.5, -22, .0, { mini: true, drop: { chiave: 1, arma: 'mannaia', corazza: 'maglia' } }],
-  ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -31, 12, 3], ['umarell', -29.4, 26, 3.1], ['cassiera', 17.4, -18.2, -1.6], ['scaffalista', -29.5, 24, 3.1],
+  ['scaffalista', -30.5, -12, 0], ['cassiera', -30.5, -2, 3.1], ['reclamo', -30.5, 15, 3], ['umarell', -30.5, 27.6, 3.1], ['cassiera', 15.4, -21.2, -1.6], ['scaffalista', -30.5, 24.2, 3.1],
   ['ivo', -28, 55, 3.14, { mini: true, drop: { uffici: 1, pin: 'mese', nastro: 4, arma: 'megafono' } }],
-  ['umarell', -46.4, 39.2, -2.6], ['anguria', -51.6, 41.6, 2.4], // fossa: uno guarda la pressa lavorare
+  ['umarell', -46.4, 39.2, -2.6], ['anguria', -49.6, 40.6, 2.4], // fossa: uno guarda la pressa lavorare
   ['gattara', -54.5, 58.5, .6], ['scaffalista', -61.4, 54.6, 1.2], // tetto
   ['ornella', -12, -23, 1.57, { boss: true, drop: { badge: 1, scudo: 'cartello' } }], ['righetti', -52, 19, 1.57, { boss: true, drop: { nullaosta: 1, arma: 'penna' } }], ['direttore', -55, -17, 1.57, { boss: true, drop: { arma: 'timbro', nastro: 3 } }],
 ];
@@ -269,7 +269,7 @@ export const SPAWNS = [ // tipo, x, z, direzione, opzioni
 // il nastro comincia dalle corsie (1 rotolo per volta sulla via, 2 dietro un segreto o un rischio). Totale 10 rotoli piu' 5 dai colleghi: un attrezzo al massimo (9) e un secondo a +4.
 export const LOOT = [
   // spogliatoi: prima l'arma, poi lo scudo
-  { id: 'a1', p: [1.42, 59.75], su: [0, Math.PI / 2], it: { arma: 'spazzolone' } }, { id: 'a2', p: [-3.75, 57.2], su: [.456, Math.PI / 2], it: { scudo: 'cestino' } },
+  { id: 'a1', p: [1.42, 61.75], su: [0, Math.PI / 2], it: { arma: 'spazzolone' } }, { id: 'a2', p: [-3.75, 59.2], su: [.456, Math.PI / 2], it: { scudo: 'cestino' } },
   // magazzino: si impara a leggere, a raccogliere e a spendere le ore
   { id: 'n1', p: [6.9, 47.6], su: [1.228, -.7], note: 'n1' }, { id: 'l2', p: [8.7, 41.6], su: [.146, -.8], it: { ore: 200 } },
   // corsie: il primo nastro sul bancale ancora da fasciare; la divisa accanto ai carrelli; le cialde vicino alla macchinetta
@@ -286,7 +286,7 @@ export const LOOT = [
   // casse
   { id: 'l15', p: [-12.7, -18.6], su: [.915, 0], it: { pin: 'bollino' } }, { id: 'n4', p: [6.2, -18.6], su: [.915, 0], note: 'n4' },
   // corridoio, baia, personale
-  { id: 'l12', p: [-31.85, 11.4], su: [.459, 1.57], it: { pin: 'tredici' } }, { id: 'n5', p: [-28.8, -9.6], su: [1.228, -1.57], note: 'n5' }, { id: 'l23', p: [-22.4, 42.8], su: [1.166, 0], it: { nastro: 2 } },
+  { id: 'l12', p: [-31.85, 11.4], su: [.459, 1.57], it: { pin: 'tredici' } }, { id: 'n5', p: [-28.5, -9.6], su: [1.228, -1.57], note: 'n5' }, { id: 'l23', p: [-22.4, 42.8], su: [1.166, 0], it: { nastro: 2 } },
   { id: 'l17', p: [-57.6, 27.6], su: [1.03, 1.57], it: { nastro: 2 } }, { id: 'l18', p: [-34.52, 14.4], su: [.457, -1.57], it: { caffe: 1 } }, { id: 'n7', p: [-46.9, 26.86], su: [.762, 3.14], note: 'n7' },
   { id: 'e8', p: [-22, 52], it: { arma: 'timone' } }, { id: 'e9', p: [-45.8, 26.4], su: [.745, 1.5], it: { scudo: 'vassoio' } }, { id: 'e10', p: [-56.1, 18.34], su: [.745, 1.57], it: { corazza: 'giacca' } },
   // fossa, tetto, parcheggio

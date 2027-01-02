@@ -170,6 +170,8 @@ Con le spalle al muro l'occhio sale e guarda dall'alto. La griglia da 25 cm deci
 ### Urti contro il mondo
 
 - `src/urto.js`: a ogni colpo la lama si segue da un fotogramma all'altro contro muri, arredi e merce. Il materiale (`FAMIGLIE`) decide suono, schegge, segno e se la superficie cede. Un prodotto nuovo va aggiunto a `MERCE`.
+- Spazio per colpire: con un bersaglio davanti, chi attacca scivola di al massimo 90 cm durante il caricamento verso il punto da cui la traiettoria non tocca niente (`posto` in `src/actors.js`, `spazio` in `src/urto.js`). Le traiettorie stanno in `src/traiettorie.json`: dopo un'arma o una clip nuova si riscrivono con `node tools/traiettorie.cjs`. Senza bersaglio il rimbalzo resta pieno: serve per gli scaffali finti. Se la lama tocca il muro dopo aver preso il nemico, la serie continua.
+- Un nemico nuovo si mette dove chi lo affronta ha almeno il 75% dei colpi liberi: `node tools/test/postazioni.cjs 0/2` e `1/2` lo misurano e propongono il punto vicino migliore. `tools/test/colpi.cjs` prova i colpi veri in posti a caso. Chi cambia la misura del mondo (`H` in `src/world.js`) ricuoce la luce: `tools/luce/esporta.cjs`, poi `tools/luce/cuoci.py`.
 - Chi rimbalza torna alla posa di partenza ripercorrendo il caricamento all'indietro, e solo da lì alla guardia: dissolvere da metà colpo piega polso e avambraccio in modo innaturale (misurato: fino a 126 gradi in un fotogramma).
 - Dopo aver toccato urti o armi: `node tools/test/urti.cjs`, `node tools/test/snodi.cjs`.
 

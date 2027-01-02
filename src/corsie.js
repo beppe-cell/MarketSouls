@@ -111,7 +111,7 @@ export function corsie(w) {
     // sala 2: le prime casse
     for (const x of [33.2, 37.4]) { pz('cassa_banco', x, 0, 54.2, 0); block(x - .5, x + .5, 53, 55.4, 1); } sg(sign([['ETERNA', .36, 210], ['OGGI GRANDE APERTURA', .68, 74, '#ffcf6a', 700], ['12 AGOSTO 1978', .88, 60, '#f6e7c8', 600]], { bg: '#c9342a', h: 420 }), 4.2, 1.72, 35.6, 2.0, c1 - .04, PI, { em: .8 }); fix.push({ x: 35.6, z: 60.4, lx: 1, on: true, col: '#ff8a5a', k: .9, muta: 1 }); pz('cestini', 40.2, 0, 60.9, .2); block(39.9, 40.5, 60.6, 61.2, 1);
     // sala 3: due scaffali di allora, ancora pieni
-    gondola(u, 45, 51, 56, ['conserve', 'olio'], { vuoto: .25 }); gondola(u, 48.8, 54, 59, ['pasta', 'biscotti'], { vuoto: .25 }); pz('rovesciati', 46.9, 0, 55.2, 2); pz('rovesciati', 43.2, 0, 58.8, 4);
+    gondola(u, 46.75, 51.6, 56.6, ['conserve', 'biscotti'], { vuoto: .25 }); /* uno scaffale solo: ai lati restano quattro metri e mezzo per girare l'arma */ pz('rovesciati', 49.6, 0, 55.2, 2); pz('rovesciati', 43.2, 0, 58.8, 4);
     // sala 4: l'unica volta che hanno chiuso
     for (let i = 0; i < 4; i++) { pz('saracinesca', 55.8 + i * 1.2, 0, c0 + .06, 0, { no: ['stampe'] }); } sg(sign([['CHIUSO PER FERIE', .30, 170, '#7d1614'], ['dal 12 al 26 agosto 1979', .56, 84, '#1c1512', 600], ['Buone vacanze a tutti!', .80, 96, '#22356b', 600, 'Caveat, cursive']], { bg: '#f0e6c8', h: 560 }), 2.6, 1.42, 57.6, 1.75, c0 + .2, 0, { em: .75 }); for (const [x, z, r] of [[56.2, .5, 0], [57.2, .62, .5], [58.4, .5, 0], [59.2, .7, .3]]) pz('candele', x, 0, c0 + z, r, { luce: '#ffb04a' }); fix.push({ x: 57.6, z: c0 + 1.4, lx: 1, on: true, col: '#ff9e44', k: 1.7, muta: 1 }); pz('albero_secco', 61.9, 0, 61, 0); block(61.4, 62.4, 60.5, 61.5, 2); }
   const api = { muri: muri_, fila, sveglia, abbatti,

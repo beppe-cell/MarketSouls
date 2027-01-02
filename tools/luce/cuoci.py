@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from embreex import rtcore_scene as rs
 from embreex.mesh_construction import TriangleMesh
 D=sys.argv[1]; N=int(sys.argv[2]) if len(sys.argv)>2 else 192; H=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../'); t0=time.time(); dico=lambda *a:print(f'{time.time()-t0:5.0f}s',*a,flush=True)
-G=json.load(open(D+'/mondo.json')); A=np.fromfile(D+'/mondo.bin',np.float32); n=G['n']; V=A[:n*9].reshape(-1,3,3); K=A[n*9:].reshape(-1,3); X0,Z0=G['X0'],G['Z0']; W,L=136,98; Q=.35+.88*np.arange(6); NY=len(Q)
+G=json.load(open(D+'/mondo.json')); A=np.fromfile(D+'/mondo.bin',np.float32); n=G['n']; V=A[:n*9].reshape(-1,3,3); K=A[n*9:].reshape(-1,3); X0,Z0=G['X0'],G['Z0']; W,L=136,124; Q=.35+.88*np.arange(6); NY=len(Q)
 e1,e2=V[:,1]-V[:,0],V[:,2]-V[:,0]; NN=np.cross(e1,e2); a=np.linalg.norm(NN,axis=1); ok=a>1e-9; V,K,NN=V[ok],K[ok],NN[ok]/a[ok][:,None]
 sc=rs.EmbreeScene(); TriangleMesh(sc,V.astype(np.float32)); dico(len(V),'triangoli in scena')
 P4=ThreadPoolExecutor(4)

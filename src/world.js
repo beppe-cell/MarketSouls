@@ -11,7 +11,7 @@ import { Vista, ingombro } from './vista.js';
 import { giro, RIMBALZO } from './luce.js';
 import { etichette } from './etichette.js';
 import * as A from './audio.js';
-export const C = .25, X0 = -66, Z0 = -54, W = 136 / C, H = 118 / C, HGT = 5.2; // celle da 25 cm
+export const C = .25, X0 = -66, Z0 = -54, W = 136 / C, H = 124 / C, HGT = 5.2; // celle da 25 cm
 export const open = new Uint8Array(W * H), solid = new Uint8Array(W * H); // open: stanza; solid: 1 basso, 2 alto
 export const cell = (x, z) => { const i = Math.floor((x - X0) / C), j = Math.floor((z - Z0) / C); return i < 0 || j < 0 || i >= W || j >= H ? -1 : j * W + i; };
 // un tramezzo piu' sottile di una cella ne occupa comunque una: arrotondato a zero ci si passava attraverso

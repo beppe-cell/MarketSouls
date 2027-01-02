@@ -1,7 +1,7 @@
 // Luce indiretta (global illumination): un volume di punti calcolato prima, con i raggi, sulla geometria vera del gioco (tools/luce). Ogni punto sa quanta luce rimbalzata riceve, di che colore e da che parte.
 // La leggono pavimenti, scaffali, merce e personaggi: due letture per punto di schermo, nessuna lampada in piu'. Senza il file (o con uGiK = 0) resta la luce di prima.
 import * as T from 'three'; import { dove, rete } from './scarica.js';
-export const LATO = [136, 98, 6], QUOTA = [.35, .88]; // punti in x, z, y; prima quota e passo in altezza (gli stessi di tools/luce/cuoci.py)
+export const LATO = [136, 124, 6], QUOTA = [.35, .88]; // punti in x, z, y; prima quota e passo in altezza (gli stessi di tools/luce/cuoci.py)
 const vuoto = new T.Data3DTexture(new Uint8Array(4), 1, 1, 1); vuoto.needsUpdate = true;
 export const giro = { uGl: { value: vuoto }, uGiK: { value: 0 } };
 export async function carica() {
