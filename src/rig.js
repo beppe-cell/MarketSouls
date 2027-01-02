@@ -11,7 +11,7 @@ import { twister } from './twist.js';
 import { Legs } from './legs.js';
 import { shoulders, hunch } from './shoulders.js';
 import { stance, STANCE, FLOOR } from './stance.js';
-import { detail, level, ombraLieve } from './lod.js';
+import { detail, level, ombraLieve, piena } from './lod.js';
 import { prepara, preparaPiano, Stoffa } from './stoffa.js';
 import { Inerzia, Peso, Piedi } from './animatore.js';
 import { Dita } from './dita.js';
@@ -46,9 +46,9 @@ export const presa = (chi, cosa, lato) => PRESE[`${chi}:${cosa}:${lato}`] ?? PRE
 const g1 = new T.Vector3, g2 = new T.Vector3, g6 = new T.Vector3, qw = new T.Quaternion, m1 = new T.Matrix4;
 const Pm = new T.Vector3, Po = new T.Vector3, Pv = new T.Vector3, Sc = new T.Vector3, Qm = new T.Quaternion, Qo = new T.Quaternion, Qv = new T.Quaternion, Qt = new T.Quaternion, conMano = L => (L.push({ p: new T.Vector3, r: .05, mano: true }), L), MANO = [{ p: new T.Vector3, r: .05, mano: true }];
 const dX = new T.Vector3, dY = new T.Vector3, dW = new T.Vector3, dH = new T.Quaternion, d1 = new T.Quaternion, dp = new T.Quaternion, db = new T.Quaternion;
-const rigidi = L => L.filter(m => m.material.name == 'mostro').map(m => (m.geometry.userData.lod?.[0] ?? m.geometry).attributes.position);
+const rigidi = L => L.filter(m => m.material.name == 'mostro').map(m => piena(m.geometry).attributes.position);
 // i legami della stoffa si calcolano appena arriva il modello, a fette, non quando il personaggio nasce
-export async function cuci(root) { const L = []; root.traverse(o => o.isMesh && L.push(o)); const c = L.find(m => m.material.name == 'body' && m.isSkinnedMesh); if (c) await preparaPiano(c.geometry.userData.lod?.[0] ?? c.geometry, c.skeleton.bones.map(b => b.name), rigidi(L)); }
+export async function cuci(root) { const L = []; root.traverse(o => o.isMesh && L.push(o)); const c = L.find(m => m.material.name == 'body' && m.isSkinnedMesh); if (c) await preparaPiano(piena(c.geometry), c.skeleton.bones.map(b => b.name), rigidi(L)); }
 export class Rig {
   constructor(src, { scale = 1, glow, glowK, rim, ali } = {}) {
     this.chi = src.userData.chi;
@@ -60,10 +60,10 @@ export class Rig {
     const eyes = this.meshes.find(m => m.material.name == 'eyes'); if (eyes && this.sk) { const p = eyes.geometry.attributes.position, L = [0, 0, 0, 0], R = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), S = x > 0 ? L : R; S[0] += x; S[1] += p.getY(i); S[2] = Math.max(S[2], p.getZ(i)); S[3]++; } const inv = this.inverse('Head'); this.eyes = [L, R].filter(s => s[3]).map(s => new T.Vector3(s[0] / s[3], s[1] / s[3], s[2] + .015).applyMatrix4(inv)); }
     this.g.scale.setScalar(scale); // solo alla fine: le misure a riposo (impugnature, occhi) valgono a scala uno
   }
-  detail(px) { const l = this.primo ? px < 800 * (this.lod ? 1.12 : 1) ? 1 : 0 : level(px, this.lod ?? 0); /* il protagonista ha tre volte i triangoli degli altri: la versione piena serve solo quando un triangolo e' piu' grande di un punto dello schermo */ if (l != (this.lod ?? 0)) { this.lod = l; detail(this.meshes, l); detail(this.cose, l); this.arretra(l); } } // px: altezza a schermo
+  detail(px) { const l = this.primo ? px < 620 * (this.lod ? 1.12 : 1) ? 1 : 0 : level(px, this.lod ?? 0); /* il protagonista ha tre volte i triangoli degli altri: la versione piena serve solo quando un triangolo e' piu' grande di un punto dello schermo */ const v = l == 0 && px > (this.primo ? 900 : 430) * (this.vicino ? .9 : 1); if (l != (this.lod ?? 0) || v != !!this.vicino) { this.lod = l; this.vicino = v; detail(this.meshes, l, v); detail(this.cose, l); this.arretra(l); } } // px: altezza a schermo
   // stoffa simulata (src/stoffa.js) al posto dell'ondeggiamento dei soli orli. primo: il protagonista, che ha anche le armature (src/veste.js)
   vesti(primo = false) {
-    if (this.stoffa) return; this.primo = primo; const c = this.meshes.find(m => m.material.name == 'body' && m.isSkinnedMesh), S = c && prepara(c.geometry.userData.lod?.[0] ?? c.geometry, this.sk.bones.map(b => b.name), rigidi(this.meshes)); if (!S) return; const f = this.stoffa = new Stoffa(S); f.meta = !primo; const m = c.material;
+    if (this.stoffa) return; this.primo = primo; const c = this.meshes.find(m => m.material.name == 'body' && m.isSkinnedMesh), S = c && prepara(piena(c.geometry), this.sk.bones.map(b => b.name), rigidi(this.meshes)); if (!S) return; const f = this.stoffa = new Stoffa(S); f.meta = !primo; const m = c.material;
     m.userData.u.uStoffa = { value: f.t }; for (const q of [m, m.userData.shade]) { q.defines = { ...q.defines, STOFFA: 1, ...primo && { VESTE: 1 } }; q.needsUpdate = true; } this.sk.dopo = (M, Q, s) => f.passo(M, Q, s);
   }
   arretra(l) { for (const m of this.mats) m.userData.u.uArr.value = this.arr * [1, 2, 4][l]; } // gli strati coperti stanno piu' indietro in profondita': da lontano i triangoli sono grossi e tagliano le curve, serve piu' margine

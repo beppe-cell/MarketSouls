@@ -201,10 +201,13 @@ def fondi(g,f):
             if isinstance(v,dict): (v.__setitem__('index',v['index']+to) if 'index' in v else tx(v))
     for m in k['materials']: tx(m); m['name']='mostro'; j['materials'].append(m)
     for p in k['meshes'][0]['primitives']: p['indices']+=ao; p['material']+=mo; p['attributes']={q:v+ao for q,v in p['attributes'].items()}; j['meshes'][0]['primitives'].append(p)
+SPALMA=dict(nando=(.06,),wanda=(.05,),direttore=(.05,))                # metri: quanto si allarga il passaggio di peso sotto le ascelle di chi e' stato ingrossato
+SOTTO=dict(direttore=([112],[64,68,69,70],dict(sale=(1.30,1.40))))      # strati coperti che devono seguire quello sopra: la camicia sotto il gilet, dal petto in su
 if __name__=='__main__':
     dest=os.environ.get('USCITA',HI)
     for n in sys.argv[1:]:
-        g=Glb(f'{HI}umano/{n}.glb'); R=muta(g,*FORMA[n]); G=FORMA[n][0].get('gobba'); G and gobba(g,R,G)
+        g=Glb(f'{HI}umano/{n}.glb'); R=muta(g,*FORMA[n]); G=FORMA[n][0].get('gobba'); G and gobba(g,R,G); SPALMA.get(n) and spalma(g,*SPALMA[n])
+        if n in SOTTO: sottostrato(g,*SOTTO[n][:2],**SOTTO[n][2])
         if not os.environ.get('FORME'):
             import math,tempfile; from kit import reset,bake; reset(); C=Corpo(g,R); P=pezzi(n,C)
             if P: t=tempfile.mkdtemp()+'/p.glb'; bake(n+'_pezzi',P,size=int(os.environ.get('LATO',1536)),path=t); fondi(g,t)

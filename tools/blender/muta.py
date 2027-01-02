@@ -61,6 +61,34 @@ def muta(g,S,sposta={}):
         if pa[i]>=0: p=pa[i]; Tn[i][:3,3]=Tn[p][:3,3]+giro[p]@(Jn[i]-Jn[p]); g.j['nodes'][g.J[i]]['translation']=(np.linalg.inv(Tn[p])@np.r_[Tn[i][:3,3],1])[:3].tolist()
     return R
 
+def spalma(g,quanto,raggio=.17,giu=.05):
+    """Chi e' stato allargato ha l'ascella piu' larga: il passaggio di peso dal braccio al busto va allargato con lei, o a braccio alto la stoffa si stira. Calore sulla maglia, solo attorno alle ascelle; i pezzi rigidi restano come sono."""
+    from scipy.sparse import coo_matrix,eye,diags
+    from scipy.sparse.linalg import splu
+    nm=[g.nomi[i] for i in g.J]; J=legata(g)[:,:3,3]
+    for m in g.j['meshes']:
+        for p in m['primitives']:
+            if g.j['materials'][p['material']]['name']!='body': continue
+            A=p['attributes']; P,j,w=[g.vista(A[k]) for k in('POSITION','JOINTS_0','WEIGHTS_0')]; duri=gruppi(g,p)[0]>=0; F=np.array(g.vista(p['indices'])).reshape(-1,3).astype(int)
+            X=np.zeros((len(P),len(g.J))); np.add.at(X,(np.repeat(np.arange(len(P)),4),j.ravel().astype(int)),w.ravel().astype(float)); X/=X.sum(1)[:,None]
+            _,k0,u=np.unique(np.round(P*5000),axis=0,return_index=True,return_inverse=True); u=u.ravel(); n=len(k0); Q=P[k0].astype(float); W=X[k0]; E=u[F]; E=np.unique(np.sort(np.concatenate([E[:,:2],E[:,1:],E[:,[0,2]]]),axis=1),axis=0); E=E[E[:,0]!=E[:,1]]
+            z=np.zeros(n)
+            for q in 'lr': c=J[nm.index('upperarm_'+q)]-np.array([0,giu,0]); z=np.maximum(z,np.exp(-((Q-c)**2).sum(1)/raggio**2))
+            z[z<.05]=0; z[u[duri]]=0; k=quanto*z; c=k[E[:,0]]*k[E[:,1]]/np.maximum(((Q[E[:,0]]-Q[E[:,1]])**2).sum(1),4e-6); A_=coo_matrix((np.r_[c,c],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(n,n)).tocsc()
+            W=np.maximum(0,splu((eye(n)+diags(np.asarray(A_.sum(1)).ravel())-A_).tocsc()).solve(W))[u]; t=z[u]>0; o=np.argsort(-W,axis=1)[:,:4]; V=np.take_along_axis(W,o,1); V/=V.sum(1)[:,None]; V=np.round(V*255); V[:,0]+=255-V.sum(1); j[t]=o[t]; w[t]=V[t]; print('  ascelle spalmate',int(t.sum()),'punti')
+
+def sottostrato(g,sopra,sotto,rientro=.007,sfuma=.045,sale=(0,0)):
+    """La stoffa coperta segue quella che la copre: prende i suoi pesi e rientra di qualche millimetro, sfumando appena oltre il bordo. Senza, la camicia buca il giromanica del gilet appena il braccio scende. sopra e sotto: numero dello strato (_CLOTH z). sale: quote fra cui l'effetto entra, perche' nel sottobraccio la camicia deve seguire il braccio."""
+    from scipy.spatial import cKDTree
+    for m in g.j['meshes']:
+        for p in m['primitives']:
+            if g.j['materials'][p['material']]['name']!='body': continue
+            A=p['attributes']; P,N,j,w,c=[g.vista(A[k]) for k in('POSITION','NORMAL','JOINTS_0','WEIGHTS_0','_CLOTH')]; z=np.round(c[:,2].astype(float)*(255 if c.dtype.kind=='f' else 1)).astype(int); a=np.isin(z,sopra); b=np.where(np.isin(z,sotto))[0]; n=len(g.J)
+            X=np.zeros((len(P),n)); np.add.at(X,(np.repeat(np.arange(len(P)),4),j.ravel().astype(int)),w.ravel().astype(float)); X/=X.sum(1)[:,None]; PA=P[a].astype(float); NA=N[a][:,:3].astype(float); NA/=np.linalg.norm(NA,axis=1)[:,None]+1e-9
+            d,i=cKDTree(PA).query(P[b].astype(float),k=8); v=PA[i]-P[b][:,None]; h=np.einsum('nki,nki->nk',v,NA[i]); lato=np.sqrt(np.maximum(0,d**2-h**2)).min(1); q=1/(d+.004)**2; q/=q.sum(1)[:,None]; f=1-np.clip((lato-.006)/sfuma,0,1); f=f*f*(3-2*f)*(np.clip((P[b][:,1]-sale[0])/(sale[1]-sale[0]),0,1) if sale[1] else 1)*(d[:,0]<.07)*(np.einsum('ni,ni->n',NA[i[:,0]],N[b][:,:3].astype(float))>0)
+            W=X[b]*(1-f)[:,None]+(X[np.where(a)[0]][i]*q[:,:,None]).sum(1)*f[:,None]; t=f>0; o=np.argsort(-W,axis=1)[:,:4]; V=np.take_along_axis(W,o,1); V/=V.sum(1)[:,None]; V=np.round(V*255); V[:,0]+=255-V.sum(1); j[b[t]]=o[t]; w[b[t]]=V[t]
+            u=N[b][:,:3].astype(float); u/=np.linalg.norm(u,axis=1)[:,None]+1e-9; P[b]-=(u*(rientro*np.clip(1-(lato-.004)/.010,0,1)*t)[:,None]).astype(P.dtype); print('  sottostrato',int(t.sum()),'punti')
+
 def gruppi(g,p):
     """Pezzi rigidi vicini fra loro e con gli stessi pesi: etichetta per vertice (-1 = stoffa o pelle)."""
     from scipy.sparse import coo_matrix

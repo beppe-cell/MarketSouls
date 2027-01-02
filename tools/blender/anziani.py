@@ -102,6 +102,8 @@ def giacchetto(h,sc,cl,W,orlo_y,polso=.565,manL=None,manR=None,rm=None,D=((0,.0)
         for q in 'lr':
             t=W_[:,I('hand_'+q)]*.25; W_[:,I('hand_'+q)]-=t; W_[:,I('lowerarm_'+q)]+=t
             if not gonna: t=W_[:,I('calf_'+q)]; W_[:,I('pelvis')]+=t; W_[:,I('calf_'+q)]=0
+            if smanica is not None:                  # senza maniche il capo resta sul busto: il braccio alzato non si porta via il fianco
+                t=(W_[:,I('upperarm_'+q)]+W_[:,I('lowerarm_'+q)]+W_[:,I('hand_'+q)])*.94; W_[:,I('upperarm_'+q)]*=.06; W_[:,I('lowerarm_'+q)]*=.06; W_[:,I('hand_'+q)]*=.06; al=ss(1.30,1.42,P[:,1]); W_[:,I('clavicle_'+q)]+=t*al*.45; W_[:,I('spine_03')]+=t*(ss(1.10,1.28,P[:,1])-al*.45); W_[:,I('spine_02')]+=t*(1-ss(1.10,1.28,P[:,1]))
         return gonna_w(P,W_) if gonna else W_
     def colfn(P,N,Wh):
         X,Y,Z=P.T; ax=np.abs(X); am=ss(.25,.75,Wh[:,arms[0]].sum(1)+Wh[:,arms[1]].sum(1)); yb=np.linspace(orlo_y,1.30,64); tk=am<.2; row=lambda y:tk&(np.abs(Y-y)<.012)

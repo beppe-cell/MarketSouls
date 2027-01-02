@@ -19,6 +19,10 @@ Valgono per ogni modello, stanza e meccanica.
 - Articolazioni con maglia fitta. Tessuti con pieghe e fisica.
 - I vestiti aderiscono al corpo: niente capi gonfi, niente proporzioni gonfiate. Pieghe larghe e basse, mai solchi profondi.
 - Stoffa simulata (`src/stoffa.js`) su tutti: il protagonista sempre, degli altri i 2 più vicini su telefono e 4 su computer, boss per primo. Busto, maniche e pantaloni si staccano al massimo di 11-15 mm, gonne e grembiuli di 75; verso il corpo mai oltre 6 mm. Ciò che sta sotto un altro capo o a contatto con un pezzo rigido resta fermo. Prova: `tools/test/stoffa.cjs`.
+- Vicino ai giunti la stoffa scorre lungo il corpo fino a 26 mm (mai in fuori): il tiro si sparge e nessun triangolo si allunga da solo. I capi senza maniche non prendono peso dalle braccia.
+- Da vicino si disegna la superficie curva (`LOD9`, `curva` in `tools/optimize.mjs`, dopo "Curved PN Triangles"): niente sagome a facce. Tetto 72 mila triangoli per i clienti, 120 mila per boss e protagonista. I vertici sovrapposti hanno gli stessi pesi e centri (`unisci`): altrimenti in movimento si aprono fessure scure.
+- Chi viene ingrossato da `muta.py` ha l'ascella più larga: si allarga anche il passaggio di peso dal braccio al busto (`spalma`, tabella `SPALMA` in `mostro.py`). La camicia sotto il gilet prende i pesi del gilet e rientra di 7 mm (`sottostrato`): altrimenti buca il giromanica.
+- Le ombre di contatto stanno nella luce, non nel colore della stoffa: una piega scura stampata resterebbe ferma mentre il braccio si muove.
 - Mani curate. Ogni oggetto ha la sua presa, con tutte le dita avvolte, mignolo compreso.
 
 **Gioco**

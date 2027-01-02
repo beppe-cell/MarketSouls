@@ -3,11 +3,12 @@
 import * as T from 'three';
 import { unaVolta, TEL } from './scarica.js';
 import { Compatta } from './compatta.js';
+import { tutteLe } from './lod.js';
 
 // GLTFLoader tiene i vertici intrecciati e, se i numeri sono di tipi diversi, manda lo stesso blocco una volta per tipo: cinque copie. Qui ogni dato ha il suo, allineato a 4 byte.
 // A fette di pochi millisecondi: un personaggio intero ne chiede trenta, e arrivano mentre si gioca.
 export async function stendi(root) {
-  const fatti = new Map, G = new Set, tutte = g => { if (!g || G.has(g)) return; G.add(g); for (const l of g.userData.lod ?? []) tutte(l); }; root.traverse(o => o.isMesh && tutte(o.geometry));
+  const fatti = new Map, G = new Set, tutte = g => { if (!g || G.has(g)) return; G.add(g); for (const l of tutteLe(g)) tutte(l); }; root.traverse(o => o.isMesh && tutte(o.geometry));
   let t = performance.now(); for (const g of G) for (const k in g.attributes) { const a = g.attributes[k]; if (!a.isInterleavedBufferAttribute) continue; let n = fatti.get(a); if (!n) { const src = a.data.array, C = src.constructor, b = C.BYTES_PER_ELEMENT, c = a.itemSize, w = b < 4 ? Math.ceil(c * b / 4) * 4 / b : c, v = new C(a.count * w), s = a.data.stride; for (let da = 0; da < a.count; da += 8192) { copia(v, src, w, s, a.offset, c, da, Math.min(a.count, da + 8192)); if (performance.now() - t > 3) { await new Promise(r => setTimeout(r)); t = performance.now(); } } fatti.set(a, n = new T.BufferAttribute(v, w, a.normalized)); } g.setAttribute(k, n); }
   return root;
 }
@@ -16,7 +17,7 @@ const piccolo = new T.BufferGeometry;
 export class Scorta {
   constructor(R, atm, scene, cam) { Object.assign(this, { R, atm, scene, cam, tipi: {}, coda: [], subito: true }); this.banco = new T.Scene; this.pezzo = new T.Mesh(piccolo, new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); this.pezzo.frustumCulled = false; this.banco.add(this.pezzo); this.occhio = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.meta = new T.WebGLRenderTarget(4, 4, { depthBuffer: false }); this.comp = TEL ? new Compatta(R) : null; }
   // n: nome del modello, root: la sua scena. L'indice delle immagini rifatte sta in userData.rifai (main.js)
-  tipo(n, root) { const t = this.tipi[n] = { n, su: false, tex: new Set, geo: new Set }, geo = g => { if (t.geo.has(g)) return; t.geo.add(g); for (const l of g.userData.lod ?? []) geo(l); }; root.traverse(o => { if (!o.isMesh) return; geo(o.geometry); for (const k in o.material) if (o.material[k]?.isTexture) t.tex.add(o.material[k]); if (o.material.alphaTest > 0 || o.material.transparent || o.material.name == 'hair') t.alfa = o.material.map; }); return t; }
+  tipo(n, root) { const t = this.tipi[n] = { n, su: false, tex: new Set, geo: new Set }, geo = g => { if (t.geo.has(g)) return; t.geo.add(g); for (const l of tutteLe(g)) geo(l); }; root.traverse(o => { if (!o.isMesh) return; geo(o.geometry); for (const k in o.material) if (o.material[k]?.isTexture) t.tex.add(o.material[k]); if (o.material.alphaTest > 0 || o.material.transparent || o.material.name == 'hair') t.alfa = o.material.map; }); return t; }
   su(n) { return !!this.tipi[n]?.su; }
   fai(f, mb = 1) { if (this.subito) { f(); return Promise.resolve(); } return new Promise((r, no) => this.coda.push([() => { try { f(); r(); } catch (e) { no(e); } }, mb])); }
   passo() { let mb = 0; const t = performance.now(); while (this.coda.length && mb < 3 && performance.now() - t < 2.5) { const [f, m] = this.coda.shift(); f(); mb += m; } } // una immagine per quadro, o qualche maglia

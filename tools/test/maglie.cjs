@@ -2,7 +2,7 @@
 // CLIP=a,b: solo quelle animazioni.
 // DOVE=1: elenca i pezzi che si stirano, con il loro ingombro a riposo (minimi e massimi).
 // Boccia chi ha piu' di 4 triangoli su mille con un lato cresciuto di oltre 6 cm e piu' del doppio, o un lato cresciuto di oltre 40 cm.
-const LARGHI = { direttore: .007, scaffalista: .005, scaffalista2: .005, wanda: .005 }; // il Direttore: l'ascella della camicia a braccio alto, coperta dal giromanica del gilet, vista in foto. Gli scaffalisti: la schiena con le braccia in avanti, coperta dal carico. Wanda: la schiena sotto le bombole nel colpo a due mani
+const LARGHI = { direttore: .007, scaffalista: .005, scaffalista2: .005 }; // il Direttore: l'ascella della camicia a braccio alto, coperta dal giromanica del gilet, vista in foto. Gli scaffalisti: la schiena con le braccia in avanti, coperta dal carico.
 const TELI = .008; // gonne, falde e grembiuli scavalcano il ginocchio: li' la stoffa si apre per davvero, conta che non si spezzi
 const { chromium } = require('playwright'); (async () => {
   const TUTTI = 'tobia pensionato pensionata reclamo bigodini samira gino nando ornella wanda cassiera direttore righetti ivo scaffalista scaffalista2 volantini umarell anguria vedova gattara assaggi'.split(' '), L = process.argv.slice(2).length ? process.argv.slice(2) : TUTTI; let ko = 0;
