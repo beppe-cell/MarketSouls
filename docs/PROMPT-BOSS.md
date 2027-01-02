@@ -6,6 +6,8 @@ Per ogni boss due immagini, 16:9 alla massima risoluzione. Prima il corpo, alleg
 
 Regge il negozio, ma sono i dipendenti assorbiti a reggere lui.
 
+Superato: del foglio restano volto, orologio e cravatta. Il modello attuale ha camicia bianca, gilet scuro e pantaloni arancioni, senza cappotto, corona e mani.
+
 ### Corpo
 
 ```text

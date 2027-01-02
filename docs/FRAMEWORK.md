@@ -17,6 +17,8 @@ Valgono per ogni modello, stanza e meccanica.
 **Corpo e vestiti**
 - Nessuna deformazione, disarticolazione o compenetrazione in nessuna animazione.
 - Articolazioni con maglia fitta. Tessuti con pieghe e fisica.
+- I vestiti aderiscono al corpo: niente capi gonfi, niente proporzioni gonfiate. Pieghe larghe e basse, mai solchi profondi.
+- Stoffa simulata (`src/stoffa.js`) su tutti: il protagonista sempre, degli altri i 2 più vicini su telefono e 4 su computer, boss per primo. Busto, maniche e pantaloni si staccano al massimo di 11-15 mm, gonne e grembiuli di 75; verso il corpo mai oltre 6 mm. Ciò che sta sotto un altro capo o a contatto con un pezzo rigido resta fermo. Prova: `tools/test/stoffa.cjs`.
 - Mani curate. Ogni oggetto ha la sua presa, con tutte le dita avvolte, mignolo compreso.
 
 **Gioco**
@@ -187,9 +189,9 @@ Con le spalle al muro l'occhio sale e guarda dall'alto. La griglia da 25 cm deci
 |---|---|---|---|
 | Avvio, boss, porte, due finali | tutto ok, zero errori | ok | `npm run prova` |
 | Mano dentro l'oggetto | 0,3 mm | 0,3 mm | `tools/blender/prese.py` |
-| Vestiti: punti coperti che sbucano, media | 1,5% | 1,36% (Direttore) | `tools/blender/compenetra.py --ott` |
-| Vestiti: fotogramma peggiore | 4% | 3,94% (protagonista); **Direttore 4,5%**, tutto sotto il cappotto, controllato in foto | come sopra |
-| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | anziani al massimo 1,4, protagonista 0,7; eccezioni scritte nello strumento, guardate in foto: Direttore 6,4, scaffalisti 5,0, Wanda 3,5. Fuori limite di poco, da rivedere: Nando 4,1 | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
+| Vestiti: punti coperti che sbucano, media | 1,5% | 0,73% (Direttore) | `tools/blender/compenetra.py --ott` |
+| Vestiti: fotogramma peggiore | 4% | 3,94% (protagonista); Direttore 1,46% | come sopra |
+| Maglia stirata nelle animazioni che il personaggio usa | 4 su mille, 40 cm | anziani al massimo 1,4, protagonista 0,7; eccezioni scritte nello strumento, guardate in foto: Direttore 6,8 (ascella della camicia, sotto il gilet), scaffalisti 5,0, Wanda 3,5. Fuori limite di poco, da rivedere: Nando 5,1 (caduta in avanti) | `tools/test/maglie.cjs` (`DOVE=1` dice il punto, `TUTTE=1` prova ogni animazione) |
 | Personaggi veri in posa, a ogni distanza | da guardare | | `tools/test/pose.cjs` (`MIRA=osso,distanza,angolo` da vicino, `LIVELLI=1` solo la versione fitta) |
 | Luce, nebbia e colore prima e dopo | da guardare | | `tools/test/confronto.cjs` |
 | Colpi: fermo, scossa, ritorno in posa, macchie | il fermo dura al massimo 0,17 s e tutto torna a zero | passa | `tools/test/colpi.cjs` (colpo, pesante, subito, guardia, parata) |
@@ -301,7 +303,7 @@ Prima chi riusa di più ciò che esiste.
 ## Mostrificazione dei boss
 
 - Secondo passaggio, dopo il modello umano: `tools/blender/mostro.py nome` parte da `assets/hi/umano/<nome>.glb`, cambia le proporzioni (`muta.py`, tabella `FORMA`) e fonde i pezzi mostruosi (`pezzi`) in una primitiva a parte col materiale `mostro`. Poi `node tools/optimize.mjs nome`, `prese.py nome:oggetto:lato`, `giunti.py`, `compenetra.py --ott`, `critici.cjs misura nome scrivi` (le distanze vanno riportate in `src/contatti.js`).
-- Ogni boss ha una sola idea, leggibile dalla sagoma nera, e nasce dal suo lavoro: Nando arrosto legato e rastrelliera di prosciutti, Wanda frangia di mocio e lance a coda di scorpione, Ivo carrello elevatore col bancale sulla schiena, Ornella dieci braccia di manichino e raggiera, Righetti ali di carta e faldoni, il Direttore le mani dei dipendenti che escono dal cappotto.
+- Ogni boss ha una sola idea, leggibile dalla sagoma nera, e nasce dal suo lavoro: Nando arrosto legato e rastrelliera di prosciutti, Wanda frangia di mocio e lance a coda di scorpione, Ivo carrello elevatore col bancale sulla schiena, Ornella dieci braccia di manichino e raggiera, Righetti ali di carta e faldoni, il Direttore i timbri di una vita che gli crescono dalla schiena curva, in gilet, camicia bianca e pantaloni arancioni, l'orologio nel ventre e le mani nere d'inchiostro. Le sue proporzioni sono quelle di un uomo robusto vero: la mole la dà la scala. Niente corna, niente mani appese, niente cappotto.
 - Taglia (`scale` in `FOES`): 1,40-1,68 i colleghi e i responsabili, 2,0 il Direttore. `reach`, `max` e `waveR` seguono la stessa proporzione; l'ingombro segue `scale`.
 - La mesh a riposo sta in posa "A", i nodi in posa a T: le posizioni delle ossa per lavorare sulla mesh si leggono da `legata(g)`, non dai nodi.
 - I pezzi rigidi pesano su un osso solo. Quelli alti (rastrelliera, bancale, ali) vanno sul busto e devono lasciare passare braccia e forche: il montante di Ivo e' largo 1,78 volte per questo.

@@ -5,9 +5,14 @@ import sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from muta import *
 RAD=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'); HI=RAD+'/assets/hi/'
 su=lambda lo,hi:((lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2); dav=lambda lo,hi:((lo[0]+hi[0])/2,(lo[1]+hi[1])/2,hi[2]); gomito=lambda lo,hi:(hi[0],hi[1],(lo[2]+hi[2])/2)
-def palchi(d):
-    """La corona resta stretta alla testa, le corna crescono allontanandosi."""
-    r=np.linalg.norm(d*V3(1,.9,1),axis=1); t=np.clip((r-.10)/.16,0,1); t=t*t*(3-2*t); return d*(.90+1.05*t)[:,None]
+def gobba(g,R,G):
+    """Gonfia la schiena dove dice la tabella: (centro rispetto a spine_03, raggi, verso, quanto). Stoffa e pelle si spostano insieme, le normali seguono la deformazione; testa e braccia restano dov'erano."""
+    o=R['Jn'][R['nm'].index('spine_03')]; no=[i for i,k in enumerate(R['nm']) if k=='Head' or k.startswith(('lowerarm','fore','hand','thumb','index','middle','ring','pinky','f'))]
+    for m in g.j['meshes']:
+        for p in m['primitives']:
+            A=p['attributes']; P,N,j,w=[g.vista(A[k]) for k in('POSITION','NORMAL','JOINTS_0','WEIGHTS_0')]; W=w.astype(float); W/=W.sum(1)[:,None]; via=1-(W*np.isin(j,no)).sum(1); P0=P.astype(float).copy(); D=np.zeros(P0.shape); M=np.tile(np.eye(3),(len(P0),1,1))
+            for c,r,d,a in G: q=(P0-o-np.array(c))/np.array(r); e=a*np.exp(-(q**2).sum(1)); D+=e[:,None]*np.array(d); M+=np.array(d)[None,:,None]*(-2*q/np.array(r)*e[:,None])[:,None,:]
+            P[:]=P0+D*via[:,None]; n=np.einsum('nji,nj->ni',np.linalg.inv(M),N[:,:3].astype(float)); n/=np.linalg.norm(n,axis=1)[:,None]+1e-9; k=via>.5; N[k,:3]=np.round(n[k]*127); a=g.j['accessors'][A['POSITION']]; a['min']=P.min(0).tolist(); a['max']=P.max(0).tolist()
 # osso -> (x,y,z) per tronco, testa e piedi; (lungo,grosso) per gli arti. rigidi: (osso, condizione, grandezza, spostamento, attacco)
 FORMA=dict(
  nando=(dict(pelvis=(1.34,1,1.36),spine_01=(1.56,1.02,1.66),spine_02=(1.70,1.06,1.74),spine_03=(1.66,1.06,1.62),neck_01=(1.55,.55,1.45),Head=.90,clavicle=(1.36,1.40),upperarm_r=(1.16,1.66),lowerarm_r=(1.20,1.60),hand_r=1.22,upperarm_l=(1.12,1.62),lowerarm_l=(1.14,1.62),hand_l=1.30,f_l=1.30,f_r=1.20,thigh=(1,1.36),calf=(1,1.26),foot=(1.28,1,1.18),ball=(1.28,1,1.15),
@@ -20,8 +25,8 @@ FORMA=dict(
    rigidi=[('spine_03',lambda a,b:b[1]-a[1]>.5,1.38,(0,.03,-.05),None)]),{}),
  righetti=(dict(pelvis=(.92,1,.94),spine_01=(.90,1.06,.94),spine_02=(1.02,1.12,1.08),spine_03=(1.28,1.16,1.20),neck_01=(.95,1.75,.98),Head=.86,clavicle=(1.34,1.16),upperarm=(1.38,.96),lowerarm=(1.48,.94),hand=(1.30,1.12),f=(1.46,1.06),thigh=(1,.90),calf=(1,.88),
    rigidi=[('spine_03',lambda a,b:b[1]-a[1]>.5,1.62,(0,.05,-.06),dav)]),{}),
- direttore=(dict(pelvis=(1.32,1,1.30),spine_01=(1.46,1.06,1.48),spine_02=(1.60,1.12,1.54),spine_03=(1.74,1.16,1.52),neck_01=(1.55,.80,1.45),Head=.86,clavicle=(1.52,1.46),upperarm=(1.28,1.52),lowerarm=(1.32,1.46),hand=1.36,f=1.36,thigh=(1,1.30),calf=(1,1.24),foot=(1.25,1,1.18),ball=(1.25,1,1.15),
-   rigidi=[('Head',lambda a,b:b[1]-a[1]>.2,palchi,(0,0,0),lambda a,b:((a[0]+b[0])/2,a[1]+.11,(a[2]+b[2])/2))]),dict(thigh=(.03,0,0),upperarm=(0,-.03,0))))
+ direttore=(dict(pelvis=(1.03,1,1.02),spine_01=(1.03,1.02,1.03),spine_02=(1.05,1.03,1.05),spine_03=(1.09,1.04,1.06),neck_01=(1.06,.96,1.06),Head=.99,clavicle=(1.06,1.05),upperarm=(1.04,1.06),lowerarm=(1.05,1.06),hand=1.10,f=1.08,thigh=(1,1.03),calf=(1,1.03),foot=(1.06,1,1.05),ball=(1.06,1,1.05),
+   rigidi=[],gobba=[((0,.06,-.18),(.24,.20,.16),(0,.20,-.98),.075)]),dict(Head=(0,-.006,.022)))) # proporzioni da uomo robusto vero: la mole la da' la scala, non il gonfiore
 class Corpo:
     """Il corpo mutato come ostacolo e come appoggio per i pezzi nuovi."""
     def __init__(s,g,R):
@@ -167,14 +172,17 @@ def pezzi(n,C):
             for a in np.linspace(0,2*np.pi,26)[:-1]+k_*.12: d=V3(math.sin(a),0,math.cos(a)); b=nk+V3(0,hh-.01,-.005)+d*r*V3(1,1,.95); l=rs.uniform(.10,.16); e=np.cross(d,(0,1,0)); w=.017; dd=d*.75+V3(0,.45-.35*k_,0); q=[b+dd*l*t-V3(0,1,0)*l*1.1*t*t+e*x*w*(1+.5*t)+d*.006*math.sin(t*9+a*7) for t in(0,.25,.5,.75,1.) for x in(-1,1)]; GO.append(solid(obj(np.array(q),[[i*2,i*2+1,i*2+3,i*2+2] for i in range(4)]),.0025,0.,0))
         lo=join([copy(o) for o in GO]); R(join(GO),0,lambda P,N:np.tile(lin('#d9d5c8'),(len(P),1))*(1+.15*nz(P,50))[:,None]*np.where((np.sin(P[:,1]*900)>.6)&(nz(P,60)>0),.5,1.)[:,None],misto(spine_03=.5,neck_01=.5),.92,lo=lo)
     if n=='direttore':
-        y=J['spine_03'][1]; G=[];M_=[];W_=[];X_=[]; gesso=lambda P,N:np.tile(lin('#8d8a84'),(len(P),1))*(1+.3*nz(P,24)+.2*nz(P,120))[:,None]*(1-.55*ss(.18,.5,nz(P,16,4.)))[:,None]; lana=lambda P,N:np.tile(lin('#7a1512'),(len(P),1))*(1+.35*nz(P,30)+.3*nz(P,300))[:,None]
-        def braccio(c,d,l,k,su_,lato,chiude=.45):
-            """Un braccio che esce dal cappotto: manica strappata, polso di gesso, mano che afferra l'aria."""
-            c,nn=C.tocca(c,d,tr=False); d=V3(*d)/np.linalg.norm(d); d=d*.5+nn*.5; d/=np.linalg.norm(d); e=c+d*l*.55+V3(0,su_*.35*l,0); f=c+d*l*.85+V3(0,su_*l,0); L=arco(c-d*.07,c+d*l*.25,e,f,m=16,s=1.5); r=np.linspace(.056,.030,16)*k; m=11; rr=r[:m]*1.16+.004; rr[-3:]*=[1.02,1.12,1.22]; o=tube(L[:m],rr,n=18,smooth=34); displace(o,lambda P:.010*k*nz(P,18)+.004*nz(P,55)); G.append(o); M_.append(tube(L[m-3:],r[m-3:]*.94,n=14)); z=L[-1]-L[-3]; z/=np.linalg.norm(z); M_.append(mano(L[-1]-z*.012*k,z,V3(-d[0]*.3,.3,-1. if d[2]<0 else 1.),lato,1.12*k,chiude)); w=C.pesi((c-d*.01)[None])[0]; [(X_.append(p),W_.append(w)) for p in L]; X_.append(L[-1]+z*.12*k); W_.append(w)
-        for i,(x,h,dx,dy,dz,l,k,su_) in enumerate(((.30,.20,.85,.50,-.55,.60,1.50,.62),(.44,.12,1,.30,-.35,.58,1.42,.42),(.13,.16,.42,.45,-1,.56,1.45,.62),(.46,-.02,1,.15,-.35,.50,1.25,.30),(.28,-.03,.55,.20,-1,.56,1.30,.50),(.10,-.12,.22,.1,-1,.52,1.25,.48),(.38,-.20,.9,.05,-.6,.46,1.15,.30),(.24,-.30,.4,-.05,-1,.46,1.1,.25),(.06,-.36,.1,-.1,-1,.44,1.1,.15),(.40,-.42,1,-.15,-.3,.36,1.0,-.1),(.30,-.55,.6,-.25,-.9,.38,1.0,-.2),(.12,-.62,.2,-.2,-1,.38,1.0,-.3))):
-            for s in(1,-1): j=rs.uniform(-.03,.03,3); braccio((s*x+j[0]+(0 if x>.05 else s*.05),y+h+j[1]+(.05 if s<0 else 0),-.05),(s*dx,dy,dz),l*rs.uniform(.9,1.1),k*rs.uniform(.92,1.06),su_,s if i%3 else -s,rs.uniform(.15,.75))
-        from scipy.spatial import cKDTree; t=cKDTree(np.array(X_)); WW=np.array(W_); pw=lambda P:WW[t.query(P)[1]]
-        for o,tr_,cf,ro in((join(G),2300,lana,.92),(join(M_),6400,gesso,.8)): p=Piece(o,tr_,cf,ro,w=pw,bump=(300,.3) if ro>.9 else (200,.2)); p.space='A'; p.rigido=1; O.append(p)
+        y=J['spine_03'][1]; LE=[];GO=[];OR=[]                                                                                    # i timbri di una vita, cresciuti nella gobba: manici di legno che bucano la stoffa
+        def timbro(x,h,k,gira=0.):
+            """Un timbro piantato nella schiena: blocco, collo e pomello torniti, orlo di stoffa gonfia attorno."""
+            c,nn=C.tocca((x,y+h,-.1),(0,.15,-1),tr=True); d=nn*.72+V3(x*.55,.42,-.30); d/=np.linalg.norm(d); d=d+V3(rs.uniform(-.1,.1),rs.uniform(-.06,.1),0); d/=np.linalg.norm(d); c=c-d*.012*k
+            LE.append(tornio(c,d,[(.034*k,-.03*k),(.036*k,.012*k),(.039*k,.016*k),(.039*k,.032*k),(.034*k,.037*k),(.016*k,.044*k),(.0115*k,.060*k),(.0125*k,.074*k),(.021*k,.088*k),(.0275*k,.103*k),(.0265*k,.119*k),(.016*k,.131*k),(.003*k,.134*k)],n=28))
+            GO.append(tornio(c,d,[(.036*k,.016*k),(.040*k,.0195*k),(.0425*k,.0215*k),(.040*k,.030*k),(.037*k,.0325*k)],n=28)); o=tornio(c,d,[(.066*k,-.022*k),(.058*k,.004*k),(.048*k,.0135*k),(.040*k,.0150*k),(.036*k,.006*k)],n=32,cap=(0,0)); displace(o,lambda P:.007*k*nz(P,30/k)+.003*nz(P,80)); OR.append(o)
+        for h,k in((.155,1.05),(.065,1.35),(-.035,1.2),(-.13,1.0),(-.215,.8)): timbro(rs.uniform(-.018,.018),h,k)
+        for x,h,k in((.105,.115,1.0),(.095,.005,.9),(.085,-.095,.75)):
+            for s in(1,-1): timbro(s*x*rs.uniform(.94,1.06),h+rs.uniform(-.025,.025),k*rs.uniform(.86,1.12)*(1.12 if s<0 else .92))
+        ow=misto(spine_03=.85,spine_02=.15); lc=lambda P,N:(lambda v:mixc(mixc(np.tile(lin('#8a4f26'),(len(P),1)),lin('#3a1a0d'),ss(-.1,.45,v)),lin('#120809'),ss(.05,.5,nz(P,7,3.)+.4*nz(P,40)))*(1+.25*nz(P,110))[:,None])(nz(P*V3(1,1,1),16)+.5*np.sin(P[:,0]*190+4*nz(P,9)))
+        R(join(LE),2600,lc,ow,.34,bump=(300,.15),dens=1.2); R(join(GO),900,tinta('#a5201a',.3,.2),ow,.6,bump=(260,.3)); R(join(OR),1500,lambda P,N:mixc(np.tile(lin('#3b0d0e'),(len(P),1)),lin('#0c0607'),ss(-.1,.35,nz(P,26)))*(1+.3*nz(P,90))[:,None],ow,.38,bump=(200,.5))
     return O
 def fondi(g,f):
     """Aggiunge a g la maglia, il materiale e le immagini di un altro GLB con lo stesso scheletro."""
@@ -196,7 +204,7 @@ def fondi(g,f):
 if __name__=='__main__':
     dest=os.environ.get('USCITA',HI)
     for n in sys.argv[1:]:
-        g=Glb(f'{HI}umano/{n}.glb'); R=muta(g,*FORMA[n])
+        g=Glb(f'{HI}umano/{n}.glb'); R=muta(g,*FORMA[n]); G=FORMA[n][0].get('gobba'); G and gobba(g,R,G)
         if not os.environ.get('FORME'):
             import math,tempfile; from kit import reset,bake; reset(); C=Corpo(g,R); P=pezzi(n,C)
             if P: t=tempfile.mkdtemp()+'/p.glb'; bake(n+'_pezzi',P,size=int(os.environ.get('LATO',1536)),path=t); fondi(g,t)

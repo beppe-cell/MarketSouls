@@ -12,7 +12,7 @@ import { Legs } from './legs.js';
 import { shoulders, hunch } from './shoulders.js';
 import { stance, STANCE, FLOOR } from './stance.js';
 import { detail, level, ombraLieve } from './lod.js';
-import { prepara, Stoffa } from './stoffa.js';
+import { prepara, preparaPiano, Stoffa } from './stoffa.js';
 import { Inerzia, Peso, Piedi } from './animatore.js';
 import { Dita } from './dita.js';
 import { PRESE } from './prese.js';
@@ -46,6 +46,9 @@ export const presa = (chi, cosa, lato) => PRESE[`${chi}:${cosa}:${lato}`] ?? PRE
 const g1 = new T.Vector3, g2 = new T.Vector3, g6 = new T.Vector3, qw = new T.Quaternion, m1 = new T.Matrix4;
 const Pm = new T.Vector3, Po = new T.Vector3, Pv = new T.Vector3, Sc = new T.Vector3, Qm = new T.Quaternion, Qo = new T.Quaternion, Qv = new T.Quaternion, Qt = new T.Quaternion, conMano = L => (L.push({ p: new T.Vector3, r: .05, mano: true }), L), MANO = [{ p: new T.Vector3, r: .05, mano: true }];
 const dX = new T.Vector3, dY = new T.Vector3, dW = new T.Vector3, dH = new T.Quaternion, d1 = new T.Quaternion, dp = new T.Quaternion, db = new T.Quaternion;
+const rigidi = L => L.filter(m => m.material.name == 'mostro').map(m => (m.geometry.userData.lod?.[0] ?? m.geometry).attributes.position);
+// i legami della stoffa si calcolano appena arriva il modello, a fette, non quando il personaggio nasce
+export async function cuci(root) { const L = []; root.traverse(o => o.isMesh && L.push(o)); const c = L.find(m => m.material.name == 'body' && m.isSkinnedMesh); if (c) await preparaPiano(c.geometry.userData.lod?.[0] ?? c.geometry, c.skeleton.bones.map(b => b.name), rigidi(L)); }
 export class Rig {
   constructor(src, { scale = 1, glow, glowK, rim, ali } = {}) {
     this.chi = src.userData.chi;
@@ -57,11 +60,11 @@ export class Rig {
     const eyes = this.meshes.find(m => m.material.name == 'eyes'); if (eyes && this.sk) { const p = eyes.geometry.attributes.position, L = [0, 0, 0, 0], R = [0, 0, 0, 0]; for (let i = 0; i < p.count; i++) { const x = p.getX(i), S = x > 0 ? L : R; S[0] += x; S[1] += p.getY(i); S[2] = Math.max(S[2], p.getZ(i)); S[3]++; } const inv = this.inverse('Head'); this.eyes = [L, R].filter(s => s[3]).map(s => new T.Vector3(s[0] / s[3], s[1] / s[3], s[2] + .015).applyMatrix4(inv)); }
     this.g.scale.setScalar(scale); // solo alla fine: le misure a riposo (impugnature, occhi) valgono a scala uno
   }
-  detail(px) { const l = this.stoffa ? px < 800 * (this.lod ? 1.12 : 1) ? 1 : 0 : level(px, this.lod ?? 0); /* il protagonista ha tre volte i triangoli degli altri: la versione piena serve solo quando un triangolo e' piu' grande di un punto dello schermo */ if (l != (this.lod ?? 0)) { this.lod = l; detail(this.meshes, l); detail(this.cose, l); this.arretra(l); } } // px: altezza a schermo
-  // stoffa simulata (src/stoffa.js) al posto dell'ondeggiamento dei soli orli: per chi si guarda sempre da vicino
-  vesti() {
-    if (this.stoffa) return; const c = this.meshes.find(m => m.material.name == 'body' && m.isSkinnedMesh), S = c && prepara(c.geometry.userData.lod?.[0] ?? c.geometry, this.sk.bones.map(b => b.name)); if (!S) return; const f = this.stoffa = new Stoffa(S), m = c.material;
-    m.userData.u.uStoffa = { value: f.t }; for (const q of [m, m.userData.shade]) { q.defines = { ...q.defines, STOFFA: 1 }; q.needsUpdate = true; } this.sk.dopo = (M, Q, s) => f.passo(M, Q, s);
+  detail(px) { const l = this.primo ? px < 800 * (this.lod ? 1.12 : 1) ? 1 : 0 : level(px, this.lod ?? 0); /* il protagonista ha tre volte i triangoli degli altri: la versione piena serve solo quando un triangolo e' piu' grande di un punto dello schermo */ if (l != (this.lod ?? 0)) { this.lod = l; detail(this.meshes, l); detail(this.cose, l); this.arretra(l); } } // px: altezza a schermo
+  // stoffa simulata (src/stoffa.js) al posto dell'ondeggiamento dei soli orli. primo: il protagonista, che ha anche le armature (src/veste.js)
+  vesti(primo = false) {
+    if (this.stoffa) return; this.primo = primo; const c = this.meshes.find(m => m.material.name == 'body' && m.isSkinnedMesh), S = c && prepara(c.geometry.userData.lod?.[0] ?? c.geometry, this.sk.bones.map(b => b.name), rigidi(this.meshes)); if (!S) return; const f = this.stoffa = new Stoffa(S); f.meta = !primo; const m = c.material;
+    m.userData.u.uStoffa = { value: f.t }; for (const q of [m, m.userData.shade]) { q.defines = { ...q.defines, STOFFA: 1, ...primo && { VESTE: 1 } }; q.needsUpdate = true; } this.sk.dopo = (M, Q, s) => f.passo(M, Q, s);
   }
   arretra(l) { for (const m of this.mats) m.userData.u.uArr.value = this.arr * [1, 2, 4][l]; } // gli strati coperti stanno piu' indietro in profondita': da lontano i triangoli sono grossi e tagliano le curve, serve piu' margine
   ombra(v) { if (v == (this.om ?? true)) return; this.om = v; for (const m of this.meshes) if (m.material.name != 'eyes') m.castShadow = v; for (const h of this.props) h.traverse(m => { if (m.isMesh) m.castShadow = v; }); }
@@ -116,7 +119,7 @@ export class Rig {
   indietro(t) { const d = this.t - t; if (!(d > 0)) return; this.t = t; for (const c of [this.lo, this.up]) if (c.cur) c.cur.a.time = Math.max(0, c.cur.a.time - d); } // la posa torna all'istante t: la lama si e' fermata fra un quadro e l'altro
   root(dt) { const a = Math.min(this.d, this.t), b = Math.min(this.d, this.t + dt * this.r); return roots[this.n] ? (rootZ(this.n, b) - rootZ(this.n, a)) * this.scale : 0; }
   update(dt, pos, ry) { // il mixer non riscrive un osso se la clip e' ferma: si riparte sempre dalla posa pulita, o spalle, gobba e passo si sommano a ogni fotogramma
-    this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; if (this.fuori) { this.debito += dt; this.g.position.copy(pos); this.g.rotation.y = ry; this.g.fermo = true; return; } this.g.fermo = false; if (this.lod > 1 && !this.stoffa && this.g.visible && dt < .04 && this.debito < .02 && this.g.position.distanceToSquared(pos) < .04) { this.debito += dt; this.g.fermo = true; return; } /* da lontano, sotto gli 85 punti di altezza, la posa si rifa' un quadro si' e uno no */ if (this.debito) { dt += this.debito; this.debito = 0; } // lontano e fuori inquadratura: si tiene il tempo, la posa si recupera quando rientra
+    this.t += dt * this.r; if (/Loop|Idle/.test(this.n) && this.n != 'LayToIdle') this.t %= this.d; if (this.fuori) { this.debito += dt; this.g.position.copy(pos); this.g.rotation.y = ry; this.g.fermo = true; return; } this.g.fermo = false; if (this.lod > 1 && !this.primo && this.g.visible && dt < .04 && this.debito < .02 && this.g.position.distanceToSquared(pos) < .04) { this.debito += dt; this.g.fermo = true; return; } /* da lontano, sotto gli 85 punti di altezza, la posa si rifa' un quadro si' e uno no */ if (this.debito) { dt += this.debito; this.debito = 0; } // lontano e fuori inquadratura: si tiene il tempo, la posa si recupera quando rientra
     for (const e of this.raw) { e.b.quaternion.copy(e.q); e.b.position.copy(e.p); } this.mixer.update(dt); for (const e of this.raw) { e.q.copy(e.b.quaternion); e.p.copy(e.b.position); } this.inerzia.passo(dt, [this.lo.prendi(), this.up.prendi()]); if (this.relax) this.shoulders(this.relax, this.apri); const B = this.bones, turn = (n, i, a) => { if (B[n] && Math.abs(a) > .001) B[n].quaternion.premultiply(q1.setFromAxisAngle(this.ax[n][i], a)); };
 const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : /^Anziano/.test(this.n) ? .5 : .45) - this.hk) * Math.min(1, dt * 7); this.bend(this.hunch * this.hk, Math.max(0, (this.hk - .45) / .55)); // chi attacca si raddrizza un poco
     if (this.old) { this.floorK += ((FLOOR.test(this.n) ? 0 : 1) - this.floorK) * Math.min(1, dt * 9); const w = this.gonna && !/Loop/.test(this.n) ? this.gonna : STANCE.max; this.open += (w - this.open) * Math.min(1, dt * 9); this.step(this.old * this.floorK, this.open); }
@@ -125,7 +128,7 @@ const calm = /^Stanco/.test(this.n) && !this.over; this.hk += ((calm ? 1 : /^Anz
     if (this.mo) this.rinculo(dt, turn);
     const terra = FLOOR.test(this.n) ? 0 : 1, vero = ry + this.twist; if (this.peso.misura(Math.max(.001, dt), pos, vero).salto) this.piedi.azzera(); if (this.pianta) this.peso.muovi(dt, turn, terra * this.pianta, this.sciolto, this.fatica);
     this.untwist(); if (!(this.lod > 1)) this.dita.update(dt); this.g.position.copy(pos); this.g.rotation.y = ry;
-    if (this.pianta) { const v = this.peso.v, l = ipo(v.x, v.z), c = Math.cos(this.twist), s = Math.sin(this.twist), [ix, iz] = this.peso.i; this.piedi.aggiorna(Math.max(.001, dt), this.lod > 1 && !this.stoffa ? 0 : terra * this.pianta, this.passo, l > .3 ? v.x / l : Math.sin(ry), l > .3 ? v.z / l : Math.cos(ry), this.raggio, [ix * c - iz * s, iz * c + ix * s], l < .25); } this.legs.update(); if (this.trema > 0) { const s = Math.min(.03, this.trema) * Math.sin(performance.now() * .14); this.g.position.x += Math.cos(ry) * s; this.g.position.z -= Math.sin(ry) * s; this.trema -= dt * .45; } this.sway.update(pos, ry, dt); if (this.stoffa) this.stoffa.dt += dt;
+    if (this.pianta) { const v = this.peso.v, l = ipo(v.x, v.z), c = Math.cos(this.twist), s = Math.sin(this.twist), [ix, iz] = this.peso.i; this.piedi.aggiorna(Math.max(.001, dt), this.lod > 1 && !this.primo ? 0 : terra * this.pianta, this.passo, l > .3 ? v.x / l : Math.sin(ry), l > .3 ? v.z / l : Math.cos(ry), this.raggio, [ix * c - iz * s, iz * c + ix * s], l < .25); } this.legs.update(); if (this.trema > 0) { const s = Math.min(.03, this.trema) * Math.sin(performance.now() * .14); this.g.position.x += Math.cos(ry) * s; this.g.position.z -= Math.sin(ry) * s; this.trema -= dt * .45; } this.sway.update(pos, ry, dt); if (this.stoffa) this.stoffa.dt += dt;
   }
   // Reazione al colpo: si somma a qualunque clip. Una molla per il busto e una piu' lenta per la testa, che resta indietro e poi segue; l'angolo e' limitato e diviso su cinque ossa, cosi' ne' pelle ne' stoffa si torcono.
   // a = verso della spinta nel mondo, k = forza (1 = colpo leggero). Una parte arriva subito, cosi' si legge gia' nel fermo del colpo; trema = vibrazione mentre tutto e' fermo.

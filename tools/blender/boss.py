@@ -912,38 +912,38 @@ def b_ivo():
     st=Q.f(CX,320); ro,pi_=volante((0,Y(299),max(st[2]+.135,.285)),(0,.466,.885),.1300,st+V3(0,0,-.006),k); gw=lambda P,N:np.tile(lin('#1d1e20'),(len(P),1))*(1+.30*nz(P,60))[:,None]*(1+.8*ss(.12,.5,nz(P,30,6.)))[:,None]; w2=misto(spine_02=.4,spine_03=.6); VO=[fisso(Piece(join(ro),1000,gw,.48,bump=(420,.10)),W=w2),fisso(Piece(join(pi_),220,lamiera('#4b4844','#4a2a18',.5),.5,metal=.6,bump=None),W=w2)]
     return F+[calzini(h,'#17171a'),T]+KP+SW+ST+FB+[BE]+VE+CG+VO+cuffie(L,k)+gloves(h,'#4a4a4b','#2b2c2e')+antinfortunistica('#1f1e1d','#121212','#3a3834',usura=1.3,k=1.05)
 def b_direttore():
-    """IL DIRETTORE: cappotto sfondato dalle mani di chi ha assorbito, l'orologio fermo alle 19:55 al posto del ventre, corona di corna e cartellini."""
+    """IL DIRETTORE: camicia bianca, gilet scuro, pantaloni arancioni; l'orologio fermo alle 19:55 al posto del ventre, le mani nere d'inchiostro."""
     L=testa_direttore(); h=L.h; k=.00277; sf=Vista('direttore_corpo.jpg',(0,505),252,k,738); sb=Vista('direttore_corpo.jpg',(850,1344),1095,k,738,-1); S2=lambda *P:list(P)+specchia(252,*P)
-    O=sf.mezzo((645,49),(460,50),(400,50),(360,49),(330,48),(300,46),(280,44),(260,43),(230,43),(200,39),(190,38),(180,35),(170,31),(160,29)); apre=lambda P:np.abs(P[:,0])-I1(O,P[:,1])
-    ris=[(213,198),(209,230),(208,270),(206,300),(203,333),(200,327),(196,318),(190,300),(180,270),(173,240),(170,222),(170,211),(191,214)]; col=[(223,166),(212,176),(199,184),(189,193),(177,207),(190,213),(213,198),(219,184)]
-    man=[[(125,600),(150,558),(165,543),(214,543),(214,606),(186,648),(125,648)],[(118,484),(151,484),(153,550),(136,582),(118,582)],[(130,428),(146,428),(146,448),(130,448)],[(18,376),(74,390),(74,440),(18,440)]]
-    imp=sf.stoffa(sf.poli([(20,165),(484,165),(484,642),(20,642)],no=S2(ris,col,*man)+[[(252-w,r) for r,w in((160,29),(170,32),(200,41),(260,45),(330,50),(400,52),(645,51))]+[(252+w,r) for r,w in((645,51),(400,52),(330,50),(260,45),(200,41),(170,32),(160,29))]]),trama=(155,430,196,530),fine=4.)
-    dm=[[(976,412),(1010,342),(1074,342),(1074,422),(1022,464),(976,464)],[(1118,348),(1176,348),(1214,442),(1180,472),(1152,428),(1118,398)],[(996,574),(1026,486),(1086,486),(1086,556),(1036,602),(996,602)],[(1106,518),(1164,518),(1182,632),(1133,632),(1106,574)],[(953,502),(986,502),(986,594),(953,594)],[(1174,488),(1224,488),(1232,587),(1198,587),(1174,542)],[(862,384),(914,392),(914,442),(862,442)],[(1276,392),(1328,384),(1328,442),(1276,442)],[(1035,20),(1155,20),(1155,186),(1035,186)]]
-    imd=accorda(sb.stoffa(sb.poli([(866,165),(1324,165),(1324,638),(866,638)],no=dm),trama=(1028,215,1082,335),fine=4.),imp)
-    vel=sf.stoffa(sf.poli(*S2(ris,col)),1,trama=(182,222,204,268),fine=4.)
     BU=lambda *R:[(252-w,r) for r,w in R]+[(252+w,r) for r,w in R[::-1]]
-    gil=sf.stoffa(sf.poli([(222,198),(230,218),(238,245),(251,266),(265,246),(273,222),(282,196),(286,280),(294,330),(292,424),(271,433),(251,412),(234,432),(212,424),(210,350),(214,300),(220,280)],no=[[(251+45*math.cos(a),352+46*math.sin(a)) for a in np.linspace(0,6.28,40)]]),1,sig=26,trama=(222,235,236,285),fine=5.)
     cam=sf.stoffa(sf.poli([(222,180),(228,192),(244,200),(240,212),(245,245),(238,243),(224,204)],[(281,180),(275,190),(258,200),(263,212),(262,245),(265,243),(279,206)]),0); cra=sf.stoffa(sf.poli([(242,201),(262,201),(258,216),(263,232),(263,246),(251,265),(240,247),(241,230),(247,216)],no=[[(240,234),(260,234),(260,241),(240,241)]]),1); pan=sf.stoffa(sf.poli([(214,430),(234,436),(251,418),(271,436),(292,430),(297,500),(298,640),(328,644),(330,692),(280,692),(262,560),(252,535),(243,560),(230,692),(176,692),(174,644),(204,640),(208,500)]),1,sig=26,trama=(218,445,240,520),fine=5.)
-    # sotto: camicia, calzoni, cravatta, gilet, giacca
-    V=sf.mezzo((275,-4),(266,0),(255,7),(246,13.5),(230,20),(215,25),(200,30),(185,34),(150,36)); hem=np.array(sorted(((x*k,float(sf.Y(r))) for x,r in((0,411),(19,432),(41,423),(70,427))))); J=sf.mezzo((520,46),(440,43),(400,42),(370,45),(345,45),(320,39),(300,35),(285,33),(200,31),(180,30),(150,29))
-    ag=lambda P:np.minimum(np.abs(P[:,0])-I1(V,P[:,1]),P[:,1]-I1(hem,np.abs(P[:,0]))); aj=lambda P:np.abs(P[:,0])-I1(J,P[:,1])
-    sh=sotto(h,sf,cam,.004,1.20,.004,.002,tinta=lambda u,v,C,v0=0.:np.tile(lin('#cfc6ac'),(len(u),1))*(1+.05*nz(np.stack([u,v,0*u],1),40))[:,None],visto=ag,tris=420); T=braghe(h,sf,pan,[(540,253,300),(560,256,318),(600,262,326),(640,271,330),(690,277,331)],y0=.115,top=.985,cima=440,tris=2200)
-    gi=sotto(h,sf,gil,.013,float(sf.Y(440)),.012,.004,rilievo=.010,x1=.20,apre=ag,visto=lambda P:apre(P)-.05,bump=(700,.2),tris=900); gc=sotto(h,sf,gil,.020,float(sf.Y(505)),.014,.004,rilievo=.010,x1=.205,apre=aj,visto=lambda P:apre(P)-.05,bump=(700,.2),tris=700)
+    # camicia, calzoni, gilet, cravatta
+    V=sf.mezzo((275,-4),(266,0),(255,7),(246,13.5),(230,20),(215,25),(200,30),(185,34),(150,36)); hem=np.array(sorted(((x*k,float(sf.Y(r))) for x,r in((0,411),(19,432),(41,423),(70,427))))); 
+    ag=lambda P:np.minimum(np.abs(P[:,0])-I1(V,P[:,1]),P[:,1]-I1(hem,np.abs(P[:,0])))
+    from anziani2 import panno,MAN,RM,larghezze,chiuso_,apertura
+    st_,bi=panno('tela','#dedbd3',True); ap_=apertura((1.0,-.05),(1.42,-.004),(1.450,.028),(1.468,.085),(1.52,.13)); ap=lambda P:np.abs(P[:,0])-ap_(P); WS=larghezze(h,[(.90,.175),(1.0,.180),(1.15,.185),(1.3,.190)],.009)
+    def polso_sporco(P,N,C,d,q):                                                                            # l'inchiostro risale dal polsino
+        t=np.where(P[:,0]>0,arm_coord(P,'l')[0],arm_coord(P,'r')[0]); return mixc(C,np.tile(lin('#1a0c0e'),(len(P),1)),ss(.49,.56,t+.05*nz(P,24)+.02*nz(P,80))*(q['am']>.5)*.85),d
+    sh=giacchetto(h,st_,bi,WS,1.0,.545,*MAN['tela'],[(0,.058),(.08,.060),(.17,.057),(.27,.053),(.40,.049),(.48,.045),(.515,.040),(.56,.037)],D=[(1.0,.110),(1.2,.115)],off=.006,agio=.006,apre=ap,piu=.001,collo_m=.010,rilievo=.011,dietro=.6,tris=2600,bump=(900,.12),rough=.86,larghe=1.6,extra=chiuso_(.016,sopra=polso_sporco)); sh.fab=2
+    T=braghe(h,sf,pan,[(540,253,300),(560,256,318),(600,262,326),(640,271,330),(690,277,331)],y0=.115,top=.985,cima=440,tris=2200,rilievo=.0045)
+    gessato=T.color
+    def arancio(*a):                                                                                       # lo stesso gessato della foto, tinto: pieghe e righe restano
+        C=gessato(*a); l=C.mean(1); l=l/np.median(l); P=a[0]; C=np.clip(lin('#d2590f')*(.74+.26*np.clip(l,.25,2.2))[:,None],0,1); su=ss(.004,.010,P[:,1]-float(sf.Y(436)))*((P[:,2]<.02)|(np.abs(P[:,0])>.13)); return mixc(C,np.tile(lin('#12151c'),(len(P),1)),su) # sotto l'orlo del gilet la vita e' scura come lui
+    T.color=arancio
+    sg_,lg=panno('tela','#171a22',True)
+    def taglio(P,N,C,d,q):                                                                                  # gilet: tasche a filetto inclinate, pince, davanti abbottonato
+        X,Y=q['X'],q['Y']; fr=(q['Z']>q['zn']); a=np.abs(X); v=Y-(.945+.16*(a-.11)); b=np.maximum(np.abs(a-.120)-.038,np.abs(v)-.011); d=d+.0020*ss(.0010,-.0010,b)*fr; C=C*(1+.55*(b<0)*fr)[:,None]; C=C*(1-.75*ss(.0022,.0008,np.abs(b))*fr)[:,None]; return C*(1-.35*ss(.0016,.0005,np.abs(a-.098-.05*(Y-.95)))*(Y<1.17)*(b>0)*fr)[:,None],d
+    gi=giacchetto(h,sg_,lg,larghezze(h,[(.84,.190),(.95,.195),(1.05,.195),(1.2,.195),(1.34,.190)],.018),float(sf.Y(436)),.232,*MAN['tela'],[(0,.075),(.08,.080),(.17,.078),(.232,.076)],D=[(.84,.135),(.95,.135),(1.05,.138),(1.2,.140)],off=.019,agio=.012,apre=ag,piu=.012,collo_m=.022,rilievo=.005,dietro=.6,sotto=(T,),tris=2200,bump=(900,.12),rough=.82,larghe=.5,smanica=[(1.16,.27),(1.24,.245),(1.30,.176),(1.36,.160),(1.50,.158)],extra=chiuso_(.018,sopra=taglio)); gi.fab=2; gi.scosta=.016
     tie_=cravatta(h,sf,cra,bv_di(sh.hi),[(212,-4.5,4.5,.001),(218,-7,7,.003),(224,-9.5,9.5,.003),(234,-12,12,.003),(248,-13,13,.0015),(268,-12,12,-.003)]); bt=bv_di(tie_.hi); q=davanti_di(bt,0,float(sf.Y(237))); ND=nodo(h,sf,cra); cl_=Piece(join([rbox(q[0]+V3(-.004,0,.0028),(.0235,.0022,.0014),.0008),ell(q[0]+V3(.010,0,.0040),(.0070,.0040,.0022),lev=2)]),60,flat('#c9a54a'),.25,metal=.95,bump=None); fisso(cl_,W=tie_.w,c=q[0])
     # orologio
-    wv=misto(spine_01=.45,spine_02=.55); cy=float(sf.Y(352)); OR,z=orologio(h,bv_di(gi.hi),cy,43.5*k,wv); BG=bottoni(gi,sf,[(0,float(sf.Y(r))) for r in(276,296,401)],.0085,'#2a2622')
-    # cappotto
-    mR=[(.0,160,228,30),(.05,155,235,30),(.157,135,268,30),(.337,99,322,27),(.45,73,357,23),(.555,52,385,20),(.6,50,388,20)]; mL=[(s,504-x,y,w) for s,x,y,w in mR]; dR=[(s,1095+(252-x),y,w) for s,x,y,w in mR]; dL=[(s,2190-x,y,w) for s,x,y,w in dR]
-    W=sf.tab([(638,130,372),(600,133,371),(560,137,367),(490,140,362),(430,143,361),(370,148,355),(310,152,350),(250,152,352),(200,150,354)]); D=[(float(sf.Y(r)),w*k/2) for r,w in((638,200),(580,200),(490,180),(430,176),(370,172),(310,166),(260,150),(215,128))]; D=np.array(sorted(D)); yo=float(sf.Y(636))
-    g=giacchetto(h,sf,imp,W,yo,.560,mL,mR,[(0,.075),(.08,.078),(.17,.078),(.27,.076),(.40,.070),(.50,.064),(.565,.058)],D=D,off=.030,agio=.034,apre=apre,collo_m=.017,rilievo=.011,dietro=.5,gonna=True,tris=4200,bump=(520,.35),rough=.95,larghe=.8,ampio=1.7,piu=.012,extra=schiena(sb,imd,W,dL,dR,.009)); loosen(g,1.0,yo,.09); sfrangia(g,yo,.005); g.fab=3
-    ri=[toppa(h,g,sf,vel,[ris],s,.0075,460,spess=.0055) for s in(1,-1)]; c2=bavero(h,g,vel,1.468); [setattr(x,'fab',3) for x in ri+[c2]]
-    f1=fascia(h,g,sf,imp,1.,.012,.0030,orlo_y=yo,tris=460); BT=bottoni(g,sf,[((x-252)*k,float(sf.Y(r))) for x,r in((175.5,322),(172,371),(169,420),(326,322),(330,371),(333,420))],.0135)
-    # chi non se n'e' mai andato
-    A=lambda x,r:((x-252)*k,float(sf.Y(r)),0.); B=lambda x,r:((1095-x)*k,float(sf.Y(r)),0.); M=[(*A(186,578),-.25,0,1,38,1,1.),(*A(319,574),.25,0,1,142,-1,1.),(*B(1042,382),.1,0,-1,40,-1,1.),(*B(1152,388),-.1,0,-1,140,1,1.),(*B(1034,474),.1,0,-1,58,-1,1.),(*B(1136,558),-.1,0,-1,112,1,1.),(.02,float(sf.Y(528)),-.02,-1,0,.10,52,1,1.),(-.02,float(sf.Y(520)),-.06,1,0,-.25,128,-1,1.)]
-    MA=aggrappate(h,g,M)
-    CR=corona(L,lambda r:L.ey+.010+(136.5-r)*k*.96); F=scollo_pelle(L,L.flesh()); co=colletto(h,sf,cam,open_=.07,spacco=.30,alt=.036,giu=.046,punta=.030,r0=.004,tinta=lambda u,v,C,v0=0.:np.tile(lin('#d3cab0'),(len(u),1))*(1+.05*nz(np.stack([u,v,0*u],1),40))[:,None])
+    wv=misto(spine_01=.45,spine_02=.55); cy=float(sf.Y(352)); OR,z=orologio(h,bv_di(gi.hi),cy,43.5*k,wv); BG=bottoni(gi,sf,[(0,float(sf.Y(r))) for r in(283,300,404)],.0100,'#4a4c52')
+    RI=polsini(h,.524,.576,.019,'#dedbd3',tris=420); cp_=RI.color; RI.color=lambda P,N:mixc(cp_(P,N),np.tile(lin('#1a0c0e'),(len(P),1)),ss(-.25,.25,nz(P,24)+.5*nz(P,80)+22*(np.where(P[:,0]>0,arm_coord(P,'l')[0],arm_coord(P,'r')[0])-.558))*.88)
+    F=scollo_pelle(L,L.flesh()); co=colletto(h,sf,cam,open_=.07,spacco=.30,alt=.036,giu=.046,punta=.030,r0=.004,tinta=lambda u,v,C,v0=0.:np.tile(lin('#d3cab0'),(len(u),1))*(1+.05*nz(np.stack([u,v,0*u],1),40))[:,None])
+    F_=F[1]; c0_=F_.color
+    def inchiostro(P,N):
+        C=c0_(P,N); q=np.where(P[:,0]>0,arm_coord(P,'l')[0],arm_coord(P,'r')[0]); m=ss(.40,.52,q+.05*nz(P,22)+.02*nz(P,90)); return mixc(C,np.tile(lin('#16090b'),(len(P),1))*(1+.5*nz(P,60))[:,None],m*.94)
+    F_.color=inchiostro
     co.w=misto(spine_03=.84,neck_01=.16); co.rigido=1; co.presta=.35                         # colletto inamidato: non si piega, sta fermo sul petto
-    return F+[calzini(h,'#17161a'),T,sh,tie_,ND,cl_,co,gi,BG,gc]+OR+[polsini(h,.54,.578,.006,'#cfc6ac'),g,f1,*ri,c2,BT]+MA+CR+antinfortunistica('#1b1817','#100e0d','#3a332c',stile='derby',lacci_='#12100f',usura=1.8,k=1.05)
+    return F+[calzini(h,'#17161a'),T,sh,RI,tie_,ND,cl_,co,gi,BG]+OR+antinfortunistica('#1b1817','#100e0d','#3a332c',stile='derby',lacci_='#12100f',usura=1.8,k=1.05)
 BOSS=dict(direttore=b_direttore,ornella=b_ornella,righetti=b_righetti,nando=b_nando,wanda=b_wanda,ivo=b_ivo)
 TESTE=dict(direttore=testa_direttore,ornella=testa_ornella,righetti=testa_righetti,nando=testa_nando,wanda=testa_wanda,ivo=testa_ivo)
 if __name__=='__main__':                         # prova veloce delle sole teste

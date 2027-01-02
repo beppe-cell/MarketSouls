@@ -11,7 +11,7 @@ export const CONTATTI = {
   ivo: { fronte: [2.412, 1.773, 2.062] },
   ornella: { fronte: [2.164, 1.422, 1.843] },
   righetti: { fronte: [2.167, 1.491, 1.839] },
-  direttore: { fronte: [2.206, 1.222, 1.056] },
+  direttore: { fronte: [2.269, 1.579, 1.831] },
   scaffalista: { spalle: [2.416, 1.551, 1.926], fronte: [2.106, 1.447, 1.775] },
   cassiera: { spalle: [2.207, 1.525, 1.891], fronte: [2.090, 1.471, 1.901] },
   reclamo: { spalle: [2.195, 1.497, 1.897], fronte: [2.090, 1.476, 1.775] },

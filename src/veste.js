@@ -3,7 +3,7 @@
 export const VESTI = { divisa: 0, gilet: 1, giubbotto: 2, maglia: 3, grembiule: 4, tuta: 5, giacca: 6 };
 // vVe: distanza dal bordo della sagoma (metri, dentro positiva) e punto nella posa di riposo
 export const VESTE_VERT = `
-#ifdef STOFFA
+#ifdef VESTE
 uniform float uVeste; varying vec4 vVe;
 float sagoma(vec3 p) { float x = abs(p.x), g = smoothstep(-.055, .035, p.z);
   float giro = (p.y > 1.24 ? .168 + (1.48 - p.y) * .19 : .2136 + (1.24 - p.y) * .35) - x; // giromanica
@@ -18,7 +18,7 @@ float sagoma(vec3 p) { float x = abs(p.x), g = smoothstep(-.055, .035, p.z);
 float imbottitura(float y) { return sqrt(abs(sin((y - .862) * 49.1))); } // un trapunto ogni 6,4 cm
 #endif`;
 export const VESTE_MUOVE = `
-#ifdef STOFFA
+#ifdef VESTE
 vVe = vec4(-1., position); float fbV = floor(_cloth.y * 255. / 60. + .5); if (uVeste > .5 && (fbV == 1. || fbV == 2. && uVeste > 4.5 && uVeste < 5.5)) { float d = sagoma(position), f = 1. - .6 * smoothstep(.125, .20, abs(position.x)) * smoothstep(1.36, 1.22, position.y); vVe.x = d; // sui fianchi e' piu' sottile: il braccio ci passa accanto
   float s; if (uVeste > 3.5) { float x = abs(position.x), br = (x - .17) * .70 + (1.42 - position.y) * .714, man = step(.24, x), b = smoothstep(-.002, .010, d);
     if (uVeste < 4.5) s = .0045 * smoothstep(-.001, .004, d);
@@ -28,7 +28,7 @@ vVe = vec4(-1., position); float fbV = floor(_cloth.y * 255. / 60. + .5); if (uV
 #endif`;
 // materia: colore, ruvidezza, metallo e rilievo calcolati dal punto di riposo, quindi nitidi a ogni distanza. L'ombra delle pieghe resta quella dipinta sulla felpa
 export const VESTE_COLORE = `
-#ifdef STOFFA
+#ifdef VESTE
 if (vVe.x > 0.) { vec3 p = vVe.yzw; float x = abs(p.x), davanti = step(0., p.z), pu = length(fwidth(p)), li = clamp(dot(diffuseColor.rgb, vec3(.55, .25, .2)) / .30, .45, 1.12); vec3 up = normalize(vTy), dx = normalize(vTx), k; float ru = .8, me = 0., orlo = 1. - smoothstep(.007, .0085 + pu, vVe.x);
   if (uVeste > 3.5) { float man = step(.24, x), br = (x - .17) * .70 + (1.42 - p.y) * .714, gr = .5 + .5 * sin(p.x * 23. + p.y * 31.) * sin(p.y * 19. - p.x * 11.);
     if (uVeste < 4.5) { float t = abs(fract(p.x * 56.) - .5), str = 1. - smoothstep(.115, .125 + pu * 56., t); str = mix(str, .24, smoothstep(.004, .012, pu)); k = mix(vec3(.011, .021, .057), vec3(.69, .67, .60), str); ru = .86; // riga da macellaio: blu con filo bianco

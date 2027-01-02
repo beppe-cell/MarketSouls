@@ -190,7 +190,6 @@ export const FOES = {
       M('Righetti_Pratiche_1', { fire: .96, hit: undefined, proj: 'pratica', dmg: 15, n: 5, spread: .2, min: 4, max: 16, next: 5 }), M('Righetti_Pratiche_2', { fire: .76, hit: undefined, proj: 'pratica', dmg: 12, n: 4, spread: .2 }),
       M('Righetti_Protocollo_1', { reach: 3.62, arc: .9, dmg: 32, wave: 'carta', min: 0, max: 6.4, ph: 2 }), { clip: 'Idle_TalkingPhone_Loop', r: 1.3, fire: .9, end: 1.8, summon: 'reclamo', min: 0, max: 20, ph: 2, cd: 24 }] },
   direttore: { title: 'Il Direttore', glow: '#ff3a1a', name: 'Direttore Comm. Ettore Bonifazi', hp: 1180, ore: 5000, speed: 2.3, walk: 'Walk_Formal_Loop', run: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 99, poise: 170, scale: 2, weapon: 'timbro', boss: 2,
-    ali: { perno: [.20, 1.30, -.30, -9], da: [.32, .62], carica: [.22, -.26], colpo: [-.16, .40] },
     atk: [
       M('Direttore_Approvato_1', { reach: 4.23, arc: .75, dmg: 42, wave: 'timbro', min: 1.4, max: 5.3 }),
       M('Direttore_Respinto_1', { reach: 4.11, arc: 1.05, dmg: 23, min: 0, max: 4.8, next: 2 }), M('Direttore_Respinto_2', { reach: 4.11, arc: 1.15, dmg: 23, next: 3 }), M('Direttore_Respinto_3', { reach: 4.4, arc: .85, dmg: 38, wave: 'timbro', next2: 0 }),
