@@ -61,6 +61,20 @@ Regole degli strati, valide per ogni personaggio:
 - Mani, bottoni e placche hanno un peso solo: si spostano, non si piegano. Le due cinghie di una ginocchiera restano sulla loro gamba.
 - Prima della cottura piena basta `PROVA=1` (geometria e pesi, tre minuti) con `MODELLI=cartella compenetra.py` e `VECCHI=cartella maglie.cjs`.
 
+### Ultimo passo: `tools/blender/strati.py`
+
+Fra `assets/hi/<nome>.glb` e `tools/optimize.mjs`: legge il modello in alta e scrive `assets/hi/strati/<nome>.glb`. L'ottimizzatore parte da lì: `SRC=assets/hi/strati DST=assets node tools/optimize.mjs <nome>`.
+
+- La stoffa coperta rientra di 5 mm sotto quella che la copre, anche dove a riposo l'aveva già scavalcata, e nel disegno perde sempre il confronto di profondità. Quella coperta lontano dal bordo si toglie.
+- I pesi non si copiano da uno strato all'altro in questo passo: gli strati sono già accordati in cottura, e rifarlo portava Nando da 3,2 a 8,7 per mille di lati stirati (`maglie.cjs`). Sotto il cavallo ogni gamba del calzone segue solo la sua coscia.
+- Pelle, maniche, pezzi rigidi e scarpe sono fuori dalla regola. Le scarpe stanno sempre sotto l'orlo dei pantaloni.
+- Una stoffa coperta resta in ombra, non nera: lo shader (`src/cloth.js`) non scende sotto 0,42 di ombra cotta sui tessuti.
+- Direttore: la coscia alzata entrava nella pancia. Il gilet sale con la coscia e l'orologio si solleva intero, senza piegarsi (`src/legs.js`, `ALTO` e `RIGIDI`).
+
+- Chi porta un'arma non sta a braccia conserte: Righetti e l'Umarell si infilavano l'asta nell'altro avambraccio (5,3 cm). Ora Righetti riposa con `Idle_Loop`, l'Umarell appoggiato al bastone.
+
+Prova: `node tools/test/bucati.cjs [nomi]` disegna il modello con lo shader vero da quattro lati, in cinque animazioni, e conta i punti dove uno strato interno buca quello esterno. Limite 3 per mille nel fotogramma peggiore. Le coppie volute dal disegno (mani di Nando, dread di Wanda, monete di Ornella, tasti della cassiera) sono elencate in `VOLUTI`. Un personaggio per minuto circa con `CLIP=` di cinque animazioni; non lanciarla insieme all'ottimizzatore.
+
 ## 2 bis. Catena di una stanza
 
 | # | Passo | Dove |

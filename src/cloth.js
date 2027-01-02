@@ -72,7 +72,7 @@ export function shade(mat) {
   d.customProgramCacheKey = () => 'msd'; return d;
 }
 export function dress(mat, o = {}) {
-  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uArr: { value: 0 }, uWeave: { value: W }, uGone: { value: 0 }, uVeste: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
+  W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uArr: { value: 0 }, uWeave: { value: W }, uGone: { value: 0 }, uVeste: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uOro: { value: new T.Vector3 }, uAlto: { value: new T.Vector2(1, 0) }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
   const mostro = mat.name == 'mostro' && o.ali; if (mostro) { u.uAli = { value: new T.Vector2 }; u.uDa = { value: new T.Vector2(...o.ali.da) }; u.uPerno = { value: new T.Vector4(...o.ali.perno) }; } const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; mat.roughness = .74; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
   const eye = mat.name == 'eyes'; mat.normalScale?.set(1.15, 1.15 * Math.sign(mat.normalScale.y || 1)); // GLTFLoader inverte il verde quando mancano le tangenti: il segno va tenuto
@@ -106,7 +106,7 @@ export function dress(mat, o = {}) {
           roughnessFactor = clamp(roughnessFactor * .86 + di * .07 + ma * .04, .28, 1.); }`}`)
       .replace('#include <lights_physical_pars_fragment>', body ? PELLE : hair ? CAPELLI : '#include <lights_physical_pars_fragment>')
       .replace('#include <map_fragment>', (body ? ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, -1. )') : '#include <map_fragment>') + (eye ? OCCHIO : '')) /* un gradino piu' nitido: nei livelli ridotti i pezzi vicini dell'atlante sporcavano le cuciture, a tratti scuri attorno al logo */
-      .replace('#include <aomap_fragment>', eye ? 'float cav = 1.;' : `#include <aomap_fragment>
+      .replace('#include <aomap_fragment>', eye ? 'float cav = 1.;' : ShaderChunk.aomap_fragment.replace('* aoMapIntensity + 1.0;', '* aoMapIntensity + 1.0; if (vFab > .1) ambientOcclusion = max(ambientOcclusion, .42); /* la stoffa coperta a riposo resta in ombra, non nera, quando il movimento la scopre */') + `
         float cav = 1.;
         #ifdef USE_AOMAP
           cav = smoothstep(.10, .62, texture2D(aoMap, vAoMapUv, -1.).r); cav = mix(cav, .62 + .38 * cav, step(.1, vFab)); /* stoffa su stoffa: solo un'ombra di contatto */ reflectedLight.directDiffuse *= mix(.22, 1., cav); reflectedLight.directSpecular *= cav; ${body ? 'reflectedLight.indirectDiffuse *= 1. + gOrb * .5; reflectedLight.directDiffuse *= 1. + gOrb * .08;' : ''} // orbita: la luce rimbalzata da guance e naso, che la mappa d'ombra non conosce; bocca, orecchie, colletti: niente luce di taglio nelle cavita'
