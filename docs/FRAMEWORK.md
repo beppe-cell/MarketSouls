@@ -210,7 +210,7 @@ Con le spalle al muro l'occhio sale e guarda dall'alto. La griglia da 25 cm deci
 | Chiamate di disegno, veduta peggiore di ogni stanza | 300 | 158, più una quindicina per la catena finale | `tools/test/giro.cjs stanza [punti]` |
 | Triangoli per fotogramma, telefono: scena | 300 mila | 288 mila (prima 616) | `tools/test/costo.cjs` |
 | Triangoli per fotogramma, telefono: ombre | 40 mila | 25 mila (prima 102) | `tools/test/costo.cjs` |
-| Scaricato prima del titolo, telefono | 20 MB | 19,1 MB | `npm run pubblica`, poi `tools/test/telefono.cjs` |
+| Scaricato prima del titolo, telefono | 20 MB | **21,9 MB** (superficie curva da vicino) | `npm run pubblica`, poi `tools/test/telefono.cjs` |
 | Mandato alla scheda grafica in un fotogramma, giocando | 6 MB | 5,9 MB (prima 110) | `tools/test/scatti.cjs 0`, `1`, `2` |
 | Programmi compilati giocando | 1, e prima di mostrarlo | 1 (prima 15) | come sopra |
 | Memoria delle immagini in gioco, telefono | 150 MB | 129 MB, picco all'avvio 256 | `tools/test/tempi.cjs [x z]` |
