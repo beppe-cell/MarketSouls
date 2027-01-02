@@ -10,7 +10,7 @@ H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,H+'/blender']
 from glb import BN,save
 F=H+'/../assets/anims.glb'; b=open(F,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; g=json.loads(b[20:20+n]); blob=bytearray(b[28+n:])
 base=g.get('extras',{}).get('base')
-if base: g['accessors']=g['accessors'][:base[0]]; g['bufferViews']=g['bufferViews'][:base[1]]; blob=blob[:base[2]]; g['animations']=g['animations'][:base[3]]
+if base: g['accessors']=g['accessors'][:base[0]]; g['bufferViews']=g['bufferViews'][:base[1]]; blob=blob[:base[2]]; g['animations']=g['animations'][:base[3]]; g['extras'].pop('boss',None)   # le combo dei boss (clip_boss.py) stanno in coda: vanno rifatte dopo
 else: g['extras']={'base':[len(g['accessors']),len(g['bufferViews']),len(blob),len(g['animations'])]}
 N={x['name']:x for x in g['nodes'][:len(BN)]}; PAR={g['nodes'][c]['name']:x['name'] for x in g['nodes'][:len(BN)] for c in x.get('children',[])}
 rq={k:R.from_quat(N[k].get('rotation',[0,0,0,1])) for k in BN}; rt={k:np.array(N[k].get('translation',[0,0,0]),float) for k in BN}

@@ -1,4 +1,5 @@
 // Testi, armi, spille, nemici e disposizione del mondo. {nome} diventa il nome scelto da chi gioca (src/nome.js).
+import MOSSE from './mosse.json';
 export const LORE = {
   intro: [
     'Ipermercato ETERNA. Sempre aperti. Per sempre.',
@@ -130,6 +131,9 @@ const V = {
 };
 const poi = (a, next, chance = 1) => ({ ...a, next, chance }), solo = a => ({ ...a, wu: .34, min: 99, max: 99 });
 const lancio = (proj, dmg, o) => ({ clip: 'OverhandThrow', r: .85, wu: .55, fire: .36, end: 1.2, proj, dmg, min: 3.2, max: 12, ...o });
+// Colpi dei boss (tools/clip_boss.py): la clip ha gia' carica, pausa, colpo e ritorno ai suoi tempi, letti da mosse.json. Senza min e max e' il seguito di una combo.
+// next: il colpo dopo, sempre quello. next2: al suo posto in seconda fase, che allunga le combo gia' note invece di cambiarle.
+const M = (clip, o) => { const [d, a, b] = MOSSE[clip]; return { clip, mia: true, r: 1, wu: a, hit: [a, b], end: d, rm: 1, min: 99, max: 99, ...o, wu: o.fire ?? o.hit?.[0] ?? a }; };
 const P_ = 'Anziano_Passo_Loop', C_ = 'Anziano_Curvo_Loop', S_ = 'Anziano_Svelto_Loop', Z_ = 'Anziano_Zoppo_Loop';
 // ronda, svelto, quiete: ogni copia ne prende una secondo dove sta, cosi' due clienti uguali non camminano uguali
 const vacuo = { ronda: [C_, P_], svelto: [S_, Z_], quiete: ['Anziano_Attesa_Loop', 'Anziano_Schiena_Loop'], idle: 'Anziano_Attesa_Loop', speed: 1.05, see: 9, poise: 30, scale: 1, vacuo: true, hunch: .34 };
@@ -151,28 +155,48 @@ export const FOES = {
   cassiera: { model: ['cassiera'], name: 'Cassiera Sorridente', glow: '#ff5a3a', hp: 70, ore: 95, speed: 2.7, walk: 'Jog_Fwd_Loop', idle: 'Idle_No_Loop', see: 15, poise: 24, scale: .97, ranged: true,
     atk: [lancio('moneta', 14, {}), { clip: 'Melee_Hook', r: .62, hit: [.22, .34], end: .46, reach: 1.5, arc: .8, dmg: 14, push: .4, min: 0, max: 1.8 }] },
   // ---- mini boss: tre colleghi
-  nando: { name: 'Nando, Banco Salumi', glow: '#ff7a4a', mini: true, hp: 430, ore: 650, speed: 1.9, walk: 'Walk_Loop', idle: 'Zombie_Idle_Loop', see: 12, poise: 85, scale: 1.55, spin: true, passo: 1, // legato e col grembiule: niente affondi da atleta (src/stance.js)
-    atk: [{ clip: 'Sword_Attack', r: .60, hit: [.37, .52], end: 1.5, reach: 3.25, arc: .7, dmg: 40, push: 1.4, wave: 'carne', waveR: 4, min: 0, max: 4 }, { clip: 'Sword_Regular_A', r: .56, hit: [.18, .30], end: .43, reach: 3, arc: 1.1, dmg: 27, rm: .9, min: 0, max: 3.25, next: 2 }, { clip: 'Sword_Regular_B', r: .62, hit: [.20, .33], end: .53, reach: 3, arc: 1.1, dmg: 27, rm: 1, min: 99, max: 99, next: 0, chance: .45 }, { clip: 'Sword_Dash_RM', r: .58, hit: [.18, .44], end: 1.5, reach: 2.62, arc: .6, dmg: 34, rm: 1.2, min: 3.4, max: 8.75 }] },
+  nando: { name: 'Nando, Banco Salumi', glow: '#ff7a4a', mini: true, hp: 430, ore: 650, speed: 1.9, walk: 'Walk_Loop', idle: 'Zombie_Idle_Loop', see: 12, poise: 85, scale: 1.55, passo: 1, // legato e col grembiule: niente affondi da atleta (src/stance.js)
+    ali: { perno: [0, 2.05, -.28, 1.15], da: [.47, .60], carica: [0, -.34], colpo: [0, .55] }, // i prosciutti dondolano dalla rastrelliera
+    atk: [
+      M('Nando_Fette_1', { reach: 3, arc: 1.1, dmg: 21, min: 0, max: 3.3, next: 1 }), M('Nando_Fette_2', { reach: 3, arc: 1.1, dmg: 21, next: 2 }), M('Nando_Fette_3', { reach: 3.25, arc: .7, dmg: 34 }),
+      M('Nando_Mannaia_1', { reach: 3.25, arc: .7, dmg: 40, wave: 'carne', waveR: 4.6, min: 1, max: 4.2 }),
+      M('Nando_Carica_1', { reach: 2.9, arc: .7, dmg: 34, min: 3.3, max: 9 })] },
   wanda: { name: 'Wanda, Turno di Notte', glow: '#b7ff8a', mini: true, hp: 380, ore: 600, speed: 2.6, walk: 'Walk_Formal_Loop', idle: 'Sword_Idle', see: 11, poise: 55, scale: 1.4, weapon: 'spazzolone', strafe: true,
-    atk: [{ clip: 'Sword_Regular_A', r: .68, hit: [.18, .30], end: .43, reach: 3.19, arc: 1.1, dmg: 22, rm: 1, min: 0, max: 3.68, next: 1 }, { clip: 'Sword_Regular_B', r: .74, hit: [.20, .33], end: .53, reach: 3.19, arc: 1.1, dmg: 22, rm: 1, min: 99, max: 99 }, lancio('candeggina', 14, { lob: true, pool: true, min: 3, max: 11, r: .8 }), { clip: 'Sword_Attack', r: .62, hit: [.36, .50], end: 1.5, reach: 3.19, arc: 3.2, dmg: 28, wave: 'acqua', waveR: 6.14, min: 0, max: 4.91 }] },
+    ali: { perno: [.10, 1.40, -.30, 1.30], da: [.16, .36], carica: [.16, -.30], colpo: [-.05, .50] },
+    atk: [
+      M('Wanda_Passata_1', { reach: 3.19, arc: 1.1, dmg: 20, min: 0, max: 3.4, next: 1 }), M('Wanda_Passata_2', { reach: 3.19, arc: 1.1, dmg: 20, next: 2 }), M('Wanda_Passata_3', { hit: [.78, 1.22], giro: [.70, 1.32], reach: 3.3, arc: 3.2, dmg: 28, schizza: 1 }),
+      M('Wanda_Candeggina_1', { fire: .985, hit: undefined, da: 1, proj: 'candeggina', lob: true, pool: true, n: 2, spread: .34, dmg: 14, min: 3.6, max: 11 }),
+      M('Wanda_Straccio_1', { reach: 3.19, arc: .8, dmg: 28, wave: 'acqua', waveR: 6.1, min: 1, max: 4.9 }),
+      M('Wanda_Manico_1', { reach: 3.3, arc: .5, dmg: 26, min: 3, max: 6.5 })] },
   ivo: { name: 'Ivo, il Carrellista', glow: '#ffb03a', mini: true, hp: 470, ore: 750, speed: 2.1, walk: 'Push_Loop', idle: 'Push_Loop', see: 12, poise: 110, scale: 1.5, beacon: true,
-    atk: [{ charge: true, clip: 'Push_Loop', wind: .95, dur: 1.9, v: 8.4, reach: 2.58, arc: .7, dmg: 42, min: 3.4, max: 14, rec: 1.7 }, { clip: 'Push_Loop', shove: true, wind: .6, r: 1, hit: [.60, .82], end: 1.5, reach: 3.07, arc: .6, dmg: 28, push: 2.6, min: 0, max: 3.69 }, { clip: 'TreeChopping_Loop', r: .6, hit: [.12, .24], end: .95, reach: 3.2, arc: .8, dmg: 34, push: .8, wave: 'timbro', waveR: 4.18, min: 0, max: 3.69 }] },
+    atk: [
+      { charge: true, mia: true, clip: 'Ivo_Rincorsa_1', corre: 'Push_Loop', wind: 1.12, dur: 1.9, v: 8.4, reach: 2.58, arc: .7, dmg: 42, min: 3.8, max: 14, rec: 1.7 },
+      M('Ivo_Carico_1', { reach: 3.1, arc: .7, dmg: 26, min: 0, max: 3.6, next: 2 }), M('Ivo_Carico_2', { reach: 3.2, arc: .7, dmg: 36, wave: 'timbro', waveR: 4.2 }),
+      M('Ivo_Cesoia_1', { reach: 2.95, arc: 1.15, dmg: 30, min: 0, max: 3 }),
+      M('Ivo_Spinta_1', { reach: 3.2, arc: .6, dmg: 30, min: 1.5, max: 5 })] },
   ornella: { title: 'Responsabile di Reparto', glow: '#ffe28a', name: 'Ornella, Dipendente del Mese', hp: 760, ore: 1500, speed: 2.5, walk: 'Walk_Formal_Loop', run: 'Sprint_Loop', idle: 'Idle_Shield_Loop', see: 99, poise: 95, scale: 1.4, weapon: 'spazzolone', shield: 'cartello', boss: 1, strafe: true,
+    ali: { perno: [.12, 1.30, -.22, -9], da: [.22, .55], carica: [.30, -.22], colpo: [-.28, .42] }, // dieci braccia: si aprono mentre carica, si chiudono sul colpo
     atk: [
-      { clip: 'Sword_Regular_A', r: .72, hit: [.18, .30], end: .43, reach: 3.25, arc: .95, dmg: 24, rm: 1, min: 0, max: 3.87, next: 1 }, { clip: 'Sword_Regular_B', r: .80, hit: [.20, .33], end: .53, reach: 3.25, arc: 1, dmg: 24, rm: 1, push: .6, min: 99, max: 99, next: 2, chance: .75 }, { clip: 'Sword_Regular_C', r: .85, hit: [.58, .72], end: 1.95, reach: 3.5, arc: .8, dmg: 38, rm: 1, min: 99, max: 99 },
-      { clip: 'Sword_Dash_RM', r: .72, hit: [.20, .42], end: 1.5, reach: 2.87, arc: .6, dmg: 32, rm: 1.25, min: 3.5, max: 10 }, { clip: 'Shield_OneShot', r: .5, hit: [.05, .2], end: .8, reach: 2.37, arc: .8, dmg: 20, push: 1.2, min: 0, max: 2.37 },
-      { clip: 'Sword_Attack', r: .62, hit: [.36, .50], end: 1.5, reach: 3.37, arc: 3.2, dmg: 34, push: .3, wave: 'acqua', min: 0, max: 6.25, ph: 2 }] },
+      M('Ornella_Turno_1', { reach: 3.25, arc: 1, dmg: 22, min: 0, max: 3.8, next: 1 }), M('Ornella_Turno_2', { reach: 3.25, arc: 1, dmg: 22, next: 2, next2: 7 }), M('Ornella_Turno_3', { reach: 3.5, arc: .8, dmg: 38 }),
+      M('Ornella_Scatto_1', { reach: 3.1, arc: .7, dmg: 32, min: 3.8, max: 10 }),
+      M('Ornella_Cartello_1', { reach: 2.6, arc: .8, dmg: 18, min: 0, max: 2.4, next: 5 }), M('Ornella_Cartello_2', { reach: 3.4, arc: .55, dmg: 28 }),
+      M('Ornella_Applauso_1', { reach: 3.37, arc: 3.2, dmg: 34, wave: 'acqua', min: 0, max: 6.25, ph: 2 }),
+      M('Ornella_Straordinario_3', { reach: 3.5, arc: .8, dmg: 34, next: 8 }), M('Ornella_Straordinario_4', { hit: [.76, 1.20], giro: [.68, 1.30], reach: 3.4, arc: 3.2, dmg: 30, schizza: 1 })] },
   righetti: { title: 'Responsabile Risorse Umane', glow: '#cfe0ff', name: 'Dott. Righetti, Risorse Umane', hp: 900, ore: 2200, speed: 2.2, walk: 'Walk_Formal_Loop', run: 'Jog_Fwd_Loop', idle: 'Idle_FoldArms_Loop', see: 99, poise: 90, scale: 1.68, weapon: 'penna', boss: 1, blink: true,
+    ali: { perno: [.14, 1.34, -.26, -9], da: [.30, .62], carica: [.34, -.30], colpo: [-.30, .45] },
     atk: [
-      { clip: 'Sword_Dash_RM', r: .66, hit: [.20, .42], end: 1.5, reach: 3.75, arc: .38, dmg: 36, rm: 1.3, min: 2.5, max: 10.34 }, { clip: 'Sword_Regular_A', r: .62, hit: [.18, .30], end: .43, reach: 3.75, arc: .8, dmg: 25, rm: 1, min: 0, max: 4.14, next: 2 }, { clip: 'Sword_Regular_B', r: .68, hit: [.20, .33], end: .53, reach: 3.75, arc: .9, dmg: 25, rm: 1, min: 99, max: 99, next: 0, chance: .5 },
-      { clip: 'Spell_Simple_Shoot', r: .36, fire: .24, end: .5, proj: 'pratica', dmg: 17, n: 5, spread: .2, min: 3.5, max: 16 }, { clip: 'Sword_Attack', r: .58, hit: [.36, .50], end: 1.5, reach: 3.62, arc: 3.2, dmg: 32, wave: 'carta', min: 0, max: 6.46, ph: 2 }, { clip: 'Idle_TalkingPhone_Loop', r: 1.3, fire: .9, end: 1.8, summon: 'reclamo', min: 0, max: 20, ph: 2, cd: 24 }] },
-  direttore: { title: 'Il Direttore', glow: '#ff3a1a', name: 'Direttore Comm. Ettore Bonifazi', hp: 1250, ore: 5000, speed: 2.3, walk: 'Walk_Formal_Loop', run: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 99, poise: 170, scale: 2, weapon: 'timbro', boss: 2,
+      M('Righetti_Affondo_1', { reach: 3.9, arc: .38, dmg: 32, min: 3.5, max: 10.3 }),
+      M('Righetti_Firma_1', { reach: 3.75, arc: .85, dmg: 20, min: 0, max: 4.1, next: 2 }), M('Righetti_Firma_2', { reach: 3.75, arc: .9, dmg: 20, next: 3 }), M('Righetti_Firma_3', { reach: 4.1, arc: .42, dmg: 31, next2: 6 }),
+      M('Righetti_Pratiche_1', { fire: .96, hit: undefined, proj: 'pratica', dmg: 15, n: 5, spread: .2, min: 4, max: 16, next: 5 }), M('Righetti_Pratiche_2', { fire: .76, hit: undefined, proj: 'pratica', dmg: 12, n: 4, spread: .2 }),
+      M('Righetti_Protocollo_1', { reach: 3.62, arc: .9, dmg: 32, wave: 'carta', min: 0, max: 6.4, ph: 2 }), { clip: 'Idle_TalkingPhone_Loop', r: 1.3, fire: .9, end: 1.8, summon: 'reclamo', min: 0, max: 20, ph: 2, cd: 24 }] },
+  direttore: { title: 'Il Direttore', glow: '#ff3a1a', name: 'Direttore Comm. Ettore Bonifazi', hp: 1180, ore: 5000, speed: 2.3, walk: 'Walk_Formal_Loop', run: 'Jog_Fwd_Loop', idle: 'Sword_Idle', see: 99, poise: 170, scale: 2, weapon: 'timbro', boss: 2,
+    ali: { perno: [.20, 1.30, -.30, -9], da: [.32, .62], carica: [.22, -.26], colpo: [-.16, .40] },
     atk: [
-      { clip: 'Sword_Attack', r: .50, hit: [.38, .50], end: 1.5, reach: 4.23, arc: .75, dmg: 46, push: 1.6, wave: 'timbro', min: 0, max: 5.26 },
-      { clip: 'Sword_Regular_A', r: .55, hit: [.18, .30], end: .43, reach: 4.11, arc: 1.05, dmg: 32, rm: 1.2, min: 0, max: 4.8, next: 2 }, { clip: 'Sword_Regular_B', r: .62, hit: [.20, .33], end: .53, reach: 4.11, arc: 1.15, dmg: 32, rm: 1, push: 1, min: 99, max: 99, next: 3, chance: .7 }, { clip: 'Sword_Regular_C', r: .72, hit: [.58, .72], end: 1.95, reach: 4.46, arc: .85, dmg: 50, rm: 1.4, wave: 'timbro', min: 99, max: 99 },
-      { clip: 'Sword_Dash_RM', r: .62, hit: [.20, .44], end: 1.5, reach: 3.54, arc: .7, dmg: 42, rm: 1.9, min: 5, max: 13.71 },
-      { clip: 'Spell_Simple_Shoot', r: .33, fire: .24, end: .5, proj: 'cartellini', dmg: 20, min: 4, max: 16, ph: 2 },
-      { clip: 'TreeChopping_Loop', r: .7, hit: [.12, .24], end: .95, reach: 4.11, arc: 1.2, dmg: 34, push: 1, wave: 'timbro', min: 0, max: 5.03, ph: 2, next: 6, chance: .55 }] },
+      M('Direttore_Approvato_1', { reach: 4.23, arc: .75, dmg: 42, wave: 'timbro', min: 1.4, max: 5.3 }),
+      M('Direttore_Respinto_1', { reach: 4.11, arc: 1.05, dmg: 23, min: 0, max: 4.8, next: 2 }), M('Direttore_Respinto_2', { reach: 4.11, arc: 1.15, dmg: 23, next: 3 }), M('Direttore_Respinto_3', { reach: 4.4, arc: .85, dmg: 38, wave: 'timbro', next2: 0 }),
+      M('Direttore_Licenziamento_1', { reach: 3.9, arc: .7, dmg: 42, min: 5, max: 13.7 }),
+      M('Direttore_Cartellini_1', { fire: 1.02, hit: undefined, proj: 'cartellini', dmg: 20, n: 3, spread: .22, min: 4.5, max: 16, ph: 2 }),
+      M('Direttore_Timbratura_1', { reach: 4.11, arc: .9, dmg: 30, wave: 'timbro', waveR: 4.4, min: 0, max: 5, ph: 2, next: 7 }), M('Direttore_Timbratura_2', { reach: 4.11, arc: .9, dmg: 30, wave: 'timbro', waveR: 5, next: 8 }), M('Direttore_Timbratura_3', { reach: 4.11, arc: .9, dmg: 36, wave: 'timbro', waveR: 5.8 })] },
 };
 
 // Mondo: +x est, +z nord. Le stanze sono rettangoli [x0,x1,z0,z1].

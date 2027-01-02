@@ -306,3 +306,18 @@ Prima chi riusa di più ciò che esiste.
 - La mesh a riposo sta in posa "A", i nodi in posa a T: le posizioni delle ossa per lavorare sulla mesh si leggono da `legata(g)`, non dai nodi.
 - I pezzi rigidi pesano su un osso solo. Quelli alti (rastrelliera, bancale, ali) vanno sul busto e devono lasciare passare braccia e forche: il montante di Ivo e' largo 1,78 volte per questo.
 - Viste veloci: `guarda.py uscita.jpg file.glb`. In gioco, nell'arena e col protagonista accanto: `node tools/test/boss.cjs uscita nando,ivo idle:1 atk0:.85 walk:1`.
+
+## Combo dei boss
+
+Regole, dalle analisi dei souls ([Anatomy of an Enemy Attack in Dark Souls 3](https://www.gamedeveloper.com/game-platforms/anatomy-of-an-enemy-attack-in-dark-souls-3), [Enemy attacks and telegraphing](https://gamedeveloper.com/design/enemy-attacks-and-telegraphing)):
+
+- Ogni combo è una sequenza fissa. Il seguito non si tira a sorte. La seconda fase allunga le combo note (`next2` in `src/data.js`) o ne aggiunge, non cambia i tempi di quelle già viste.
+- Ogni colpo ha carica, pausa, colpo, posa finale e ritorno. La posa di carica è diversa per ogni tipo di colpo. Il ritorno dopo l'ultimo colpo è la finestra per rispondere.
+- Il rintocco e il luccichio arrivano sempre 0,42 s prima del contatto (`segna`). Chiaro: il colpo si para. Rosso: onda o carica, si schiva.
+- La mira si ferma 0,10 s prima del contatto, dopo essere calata negli ultimi 0,32 s: chi schiva sul tempo non viene inseguito.
+- La scelta va a turno: fra le combo adatte alla distanza parte quella ferma da più tempo.
+- Le parti cresciute addosso (braccia, ali, tubi, prosciutti) si caricano col corpo e frustano sul colpo. Il perno e le ampiezze stanno in `ali`, il movimento in `Foe.ali` e nello shader di `src/cloth.js`.
+
+Le clip nascono da `tools/clip_boss.py`: una serie di pose per combo, tagliata in una clip per colpo, così ogni colpo riparte dalla posa esatta del precedente. Lo script scrive anche `src/mosse.json` con i tempi di contatto che il gioco legge, quindi animazione e danno non possono divergere. Va rilanciato per ultimo, dopo `clip_stanche.py`, `clip_critiche.py` e `clip_anziani.py`.
+
+Prove: `snodi.cjs nemici nando,wanda,ivo,ornella,righetti,direttore` esegue le combo intere nelle due fasi; `duelli.cjs` misura la difficoltà.

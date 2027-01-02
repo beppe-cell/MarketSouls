@@ -18,6 +18,8 @@ function weave() { // quattro altezze: jersey fine, saia, feltro o spugna, magli
   const d = new Uint8Array(N * N * 4 * H.length); H.forEach((h, l) => { const q = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) q[y * N + x] = h(x / N, y / N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const g = (a, b) => q[((b + N) % N) * N + (a + N) % N], dx = (g(x + 1, y) - g(x - 1, y)) * 1.5, dy = (g(x, y + 1) - g(x, y - 1)) * 1.5, k = 1 / ipo(dx, dy, 1), i = (l * N * N + y * N + x) * 4; d[i] = 127 - dx * k * 127; d[i + 1] = 127 - dy * k * 127; d[i + 2] = 127 + k * 127; d[i + 3] = Math.max(0, Math.min(255, 150 + q[y * N + x] * 80)); } });
   const t = new T.DataArrayTexture(d, N, N, H.length); t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+// i pezzi cresciuti addosso ai boss girano attorno a un perno per lato, nella posa di riposo: uAli.x li apre, uAli.y li porta avanti. Vicino al corpo il peso e' nullo, quindi l'attacco non si stacca
+const ALI = `uniform vec2 uAli, uDa; uniform vec4 uPerno; float aliW; mat3 aliM(vec3 p) { aliW = smoothstep(uDa.x, uDa.y, abs(p.x)) * smoothstep(uPerno.w - .12, uPerno.w + .12, p.y); float a = uAli.x * aliW * clamp(p.x * 12., -1., 1.), b = uAli.y * aliW, c = cos(a), s = sin(a), d = cos(b), e = sin(b); return mat3(1., 0., 0., 0., d, e, 0., -e, d) * mat3(c, s, 0., -s, c, 0., 0., 0., 1.); }\n`;
 let W; export const shared = { time: { value: 0 } };
 const VERT = `attribute vec4 _cloth; uniform vec3 uPull, uSpin; uniform float uTime, uArr; varying float vFab;` + LEGS_VERT + STOFFA_VERT + VESTE_VERT;
 const MOVE = STOFFA_MUOVE + VESTE_MUOVE + `
@@ -69,12 +71,13 @@ export function shade(mat) {
 }
 export function dress(mat, o = {}) {
   W ??= weave(); const u = mat.userData.u = { uPull: { value: new T.Vector3 }, uSpin: { value: new T.Vector3 }, uTime: shared.time, uArr: { value: 0 }, uWeave: { value: W }, uGone: { value: 0 }, uVeste: { value: 0 }, uHit: { value: 0 }, uRim: { value: new T.Color(o.rim ?? '#000') }, uLeg: { value: Array.from({ length: 6 }, () => new T.Vector4) } };
-  const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; mat.roughness = .74; }
+  const mostro = mat.name == 'mostro' && o.ali; if (mostro) { u.uAli = { value: new T.Vector2 }; u.uDa = { value: new T.Vector2(...o.ali.da) }; u.uPerno = { value: new T.Vector4(...o.ali.perno) }; } const hair = mat.name == 'hair', body = mat.name == 'body'; if (hair) { mat.alphaTest = .32; mat.side = T.DoubleSide; mat.alphaToCoverage = !!o.msaa; mat.roughness = .74; }
   if (mat.name == 'eyes' && o.glow) { mat.emissive = new T.Color(o.glow); mat.emissiveMap = mat.map; mat.emissiveIntensity = o.glowK ?? 2.2; }
   const eye = mat.name == 'eyes'; mat.normalScale?.set(1.15, 1.15 * Math.sign(mat.normalScale.y || 1)); // GLTFLoader inverte il verde quando mancano le tangenti: il segno va tenuto
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = body ? moves(s.vertexShader) : s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT + (hair ? '\nvarying vec3 vFilo; varying float vRadice;' : eye ? '\nvarying vec4 vOcc;' : '')).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n vFab = 0.;' + (hair ? FILO : '') + (eye ? ' vOcc = _cloth;' : MOVE));
+    if (mostro) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + ALI).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n mat3 aM = aliM(position); objectNormal = aM * objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\n { vec3 pv = vec3(sign(position.x) * uPerno.x, uPerno.yz); transformed = aM * (transformed - pv) + pv; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n uniform highp sampler2DArray uWeave; uniform float uGone, uHit; uniform vec3 uRim; varying float vFab; ${body ? "\n#ifdef STOFFA\n varying float vPiega; uniform float uVeste; varying vec4 vVe;\n#endif\n varying vec3 vRest, vRestN, vTx, vTy; float gPelle = 0., gOrb = 0., gPoro = 1.; vec3 gLiscia = vec3(0., 0., 1.);" : hair ? "vec3 gFilo; varying vec3 vFilo; varying float vRadice;" : eye ? "varying vec4 vOcc;" : ""} float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n float gn = 1.; if (uGone > 0.) { gn = h21(floor(vMapUv * 210.)) * .55 + h21(floor(vMapUv * 60.)) * .45; if (gn < uGone) discard; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -101,7 +104,7 @@ export function dress(mat, o = {}) {
       .replace('#include <opaque_fragment>', `${eye ? CORNEA : ''} float rm = cav * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.); outgoingLight += ${hair ? '' : `(vFab > .1 ? diffuseColor.rgb * rm * .55 : vFab > .05 ? diffuseColor.rgb * rm * .30 : vec3(0.)) +`} uRim * rm; { float lu = dot(outgoingLight, vec3(.3, .55, .15)); outgoingLight = mix(outgoingLight, vec3(.10, .004, .002) + vec3(1.25, .12, .07) * lu, uHit * .55) + vec3(.8, .035, .015) * uHit * rm * .55; } /* lampo rosso: tinge senza cancellare volume e pieghe, acceso sui bordi */ if (uGone > 0. && gn < uGone + .07) outgoingLight = vec3(2.2, .75, .18);
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'ms' + mat.name + (o.msaa ? 1 : 0); return mat;
+  mat.customProgramCacheKey = () => 'ms' + mat.name + (o.msaa ? 1 : 0) + (mostro ? 'a' : ''); return mat;
 }
 // molla smorzata: i lembi inseguono il corpo in ritardo
 export class Sway {
