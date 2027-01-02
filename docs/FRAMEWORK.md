@@ -297,3 +297,12 @@ Prima chi riusa di più ciò che esiste.
 - La media di ogni stanza resta quella decisa a mano: il calcolo sposta luce e colore dentro la stanza. `CONTRASTO` e `COLORE` in `tinta.py` accentuano il risultato fisico.
 - Costo: due letture per punto di schermo, 111 KB. Attenzione alle immagini per programma: l'iPhone ne ammette 16, il corpo del protagonista ne usa 15 (`tools/test/campioni.cjs`).
 - Prova: `tools/test/luce.cjs`, stessa inquadratura senza e con.
+
+## Mostrificazione dei boss
+
+- Secondo passaggio, dopo il modello umano: `tools/blender/mostro.py nome` parte da `assets/hi/umano/<nome>.glb`, cambia le proporzioni (`muta.py`, tabella `FORMA`) e fonde i pezzi mostruosi (`pezzi`) in una primitiva a parte col materiale `mostro`. Poi `node tools/optimize.mjs nome`, `prese.py nome:oggetto:lato`, `giunti.py`, `compenetra.py --ott`, `critici.cjs misura nome scrivi` (le distanze vanno riportate in `src/contatti.js`).
+- Ogni boss ha una sola idea, leggibile dalla sagoma nera, e nasce dal suo lavoro: Nando arrosto legato e rastrelliera di prosciutti, Wanda frangia di mocio e lance a coda di scorpione, Ivo carrello elevatore col bancale sulla schiena, Ornella dieci braccia di manichino e raggiera, Righetti ali di carta e faldoni, il Direttore le mani dei dipendenti che escono dal cappotto.
+- Taglia (`scale` in `FOES`): 1,40-1,68 i colleghi e i responsabili, 2,0 il Direttore. `reach`, `max` e `waveR` seguono la stessa proporzione; l'ingombro segue `scale`.
+- La mesh a riposo sta in posa "A", i nodi in posa a T: le posizioni delle ossa per lavorare sulla mesh si leggono da `legata(g)`, non dai nodi.
+- I pezzi rigidi pesano su un osso solo. Quelli alti (rastrelliera, bancale, ali) vanno sul busto e devono lasciare passare braccia e forche: il montante di Ivo e' largo 1,78 volte per questo.
+- Viste veloci: `guarda.py uscita.jpg file.glb`. In gioco, nell'arena e col protagonista accanto: `node tools/test/boss.cjs uscita nando,ivo idle:1 atk0:.85 walk:1`.
